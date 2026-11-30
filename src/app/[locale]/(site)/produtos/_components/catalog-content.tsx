@@ -267,17 +267,21 @@ function CatalogContentInner({
             )}
 
             <div className="min-w-0 flex-1">
-              {
-                <CatalogDesktopActions
-                  onToggleFilters={() => setSidebarOpen(true)}
-                />
-              }
+              <CatalogDesktopActions
+                onToggleFilters={() => setSidebarOpen(true)}
+                hasCategory={activeCategory !== "todos"}
+                showAll={showAll}
+                onShowAll={() => setShowAll(true)}
+                onBackToLines={() => setShowAll(false)}
+              />
 
-              {
-                <CatalogMobileActions
-                  onToggleFilters={() => setSidebarOpen(true)}
-                />
-              }
+              <CatalogMobileActions
+                onToggleFilters={() => setSidebarOpen(true)}
+                hasCategory={activeCategory !== "todos"}
+                showAll={showAll}
+                onShowAll={() => setShowAll(true)}
+                onBackToLines={() => setShowAll(false)}
+              />
 
               {!isDesktop && (
                 <CatalogMobileFilterSheet

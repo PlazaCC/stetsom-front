@@ -36,7 +36,7 @@ export function CatalogLinesGrid({
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
-      {/* "Ver todos os produtos" card — mesmo formato dos cards de linha. */}
+      {/* "Exibir todos" card — mesmo formato dos cards de linha. */}
       <button
         type="button"
         onClick={onSelectAll}
