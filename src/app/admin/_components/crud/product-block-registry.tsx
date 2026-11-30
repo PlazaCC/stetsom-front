@@ -266,14 +266,23 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
     icon: Code,
     defaultData: { content: "" },
     Form: ({ data, onChange }) => (
-      <AdminTextEditor
-        value={str(data, "content")}
-        onChange={(v) => onChange({ ...data, content: v })}
-        placeholder="<section>...</section>"
-        rows={10}
-        monospace
-        renderPreview={(html) => <HtmlBlockPreview html={html} />}
-      />
+      <div className="space-y-2">
+        <AdminTextEditor
+          value={str(data, "content")}
+          onChange={(v) => onChange({ ...data, content: v })}
+          placeholder="<section>...</section>"
+          rows={10}
+          monospace
+          renderPreview={(html) => <HtmlBlockPreview html={html} />}
+        />
+        <p className="text-xs text-muted-foreground">
+          Apenas HTML + CSS seguro. Animações CSS (<code>@keyframes</code>,{" "}
+          <code>transition</code>) funcionam, inclusive em{" "}
+          <code>&lt;style&gt;</code>. Scripts (<code>&lt;script&gt;</code>),
+          JavaScript e eventos inline (<code>onclick</code>, <code>onload</code>
+          …) são removidos por segurança.
+        </p>
+      </div>
     ),
   },
   MODEL3D: {
