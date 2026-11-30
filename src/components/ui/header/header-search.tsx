@@ -13,12 +13,15 @@ import { useSearchSuggestions } from "./use-search-suggestions";
 
 /** Desktop pill container — flat, translucent on the transparent header. */
 const searchPillVariants = cva(
-  "flex items-center gap-2 rounded-full px-3 py-1.5 transition-all focus-within:w-56",
+  // The border is always present (transparent over the hero) so only its
+  // colour changes between states — toggling the border width/style would
+  // flash and shift the box. Colour timing matches the bar (150ms easeInOut).
+  "flex items-center gap-2 rounded-full border px-3 py-1.5 transition-[width,background-color,border-color] duration-150 ease-in-out focus-within:w-56",
   {
     variants: {
       isWhite: {
-        true: "w-36 border border-border bg-muted",
-        false: "w-36 bg-white/20",
+        true: "w-36 border-border bg-muted",
+        false: "w-36 border-transparent bg-white/20",
       },
     },
     defaultVariants: { isWhite: true },
