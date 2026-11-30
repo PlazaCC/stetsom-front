@@ -13,6 +13,7 @@ import { useGetApiCategoriesAdmin, useGetApiTemplates } from "@/api/stetsom";
 import type { Template } from "@/api/stetsom";
 import { LayoutTemplate } from "lucide-react";
 import { TemplateCreateAction } from "./_components/template-create-action";
+import { TemplateDownloadAction } from "./_components/template-download-action";
 import { TemplateDuplicateAction } from "./_components/template-duplicate-action";
 
 export default function AdminTemplatesPage() {
@@ -55,6 +56,7 @@ export default function AdminTemplatesPage() {
       className: "text-right",
       render: (t) => (
         <AdminRowActions>
+          <TemplateDownloadAction template={t} />
           <TemplateDuplicateAction template={t} />
           <AdminRowAction
             href={`/admin/categorias/${t.category_id}/templates/${t.id}`}
