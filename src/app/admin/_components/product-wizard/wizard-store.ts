@@ -412,7 +412,11 @@ export function wizardReducer(
         !state.slugTouched &&
         state.mode === "create"
       ) {
-        next.slug = slugify(action.patch.name?.pt ?? "");
+        // Export-only products may have no Portuguese name, so seed the slug
+        // from the first available locale that has content.
+        next.slug = slugify(
+          primaryNameValue(next.name, next.available_locales),
+        );
       }
       if ("slug" in action.patch) {
         next.slugTouched = true;
@@ -536,22 +540,44 @@ export function deriveStatus(
 }
 
 /**
- * Locales the product is published in. `pt` is always included — it is the
- * fallback locale and the only one the API requires.
- *
- * This used to be inferred from whichever fields happened to have content;
- * publishing is now an explicit choice made in the publish step, and the API
- * rejects a locale whose name is blank.
+ * Locales the product is published in. This is the explicit choice made in the
+ * publish step — `pt` is no longer forced, so an export-only product can be
+ * scoped to other languages and hidden from the Portuguese site. The API
+ * rejects a scoped locale whose name is blank, and requires Portuguese only
+ * when the list is empty (visible everywhere through the pt fallback).
  */
 export function publishedLocales(state: WizardState): LocaleInput[] {
-  const set = new Set<WizardLocale>(["pt", ...state.available_locales]);
-  return [...set];
+  return [...new Set(state.available_locales)];
+}
+
+/** True when any locale carries content, so pt-less products aren't treated as empty. */
+function hasLocalizedContent(value: I18nString | null | undefined): boolean {
+  return Boolean(value?.pt?.trim() || value?.en?.trim() || value?.es?.trim());
+}
+
+/** The product name used to seed the slug: the first available locale with content. */
+function primaryNameValue(
+  name: I18nString,
+  available_locales: WizardLocale[],
+): string {
+  for (const loc of [
+    ...available_locales,
+    "pt",
+    "en",
+    "es",
+  ] as WizardLocale[]) {
+    const value = name[loc]?.trim();
+    if (value) return value;
+  }
+  return "";
 }
 
 export function selectProductSlug(
-  state: Pick<WizardState, "slug" | "name">,
+  state: Pick<WizardState, "slug" | "name" | "available_locales">,
 ): string {
-  return state.slug || slugify(state.name.pt);
+  return (
+    state.slug || slugify(primaryNameValue(state.name, state.available_locales))
+  );
 }
 
 export function buildPayload(
@@ -571,7 +597,9 @@ export function buildPayload(
     sku: state.sku.trim() || null,
     name: state.name,
     slug: selectProductSlug(state),
-    description: state.description.pt ? state.description : undefined,
+    description: hasLocalizedContent(state.description)
+      ? state.description
+      : undefined,
     category_id: state.category_id,
     line_id: state.line_id || null,
     template_id: state.template_id || null,
@@ -596,8 +624,11 @@ export function buildPayload(
           group_id: s.group_id,
           value: s.value,
           // Sent as null when blank so clearing it in the CMS actually removes
-          // the line beneath the value.
-          description: s.description?.pt?.trim() ? s.description : null,
+          // the line beneath the value. Kept when any locale has content so a
+          // pt-less export product's localized line survives.
+          description: hasLocalizedContent(s.description)
+            ? s.description
+            : null,
           order: s.order,
           highlighted: s.highlighted,
         })),

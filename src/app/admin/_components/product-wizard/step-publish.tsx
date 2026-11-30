@@ -65,14 +65,13 @@ export function StepPublish({
   dispatch,
   compact = false,
 }: StepPublishProps) {
-  /** pt is the fallback locale and is always published. */
   function isPublished(locale: WizardLocale): boolean {
-    return locale === "pt" || state.available_locales.includes(locale);
+    return state.available_locales.includes(locale);
   }
 
   /** A locale can only be published once its own product name is filled in. */
   function canPublish(locale: WizardLocale): boolean {
-    return locale === "pt" || Boolean(state.name[locale]?.trim());
+    return Boolean(state.name[locale]?.trim());
   }
 
   function toggleLocale(locale: WizardLocale, enabled: boolean) {
@@ -91,33 +90,44 @@ export function StepPublish({
       <PublishSection
         icon={Languages}
         title="Publicar nos idiomas"
-        description="Português é sempre publicado. Os outros idiomas exigem o nome do produto traduzido."
+        description="Escolha em quais idiomas o produto aparece. Cada idioma exige o nome do produto traduzido. Produtos de exportação podem ficar sem português."
       >
         <div className="flex flex-col gap-2.5">
           {LOCALES.map((loc) => {
-            const locked = loc.id === "pt";
-            const blocked = !canPublish(loc.id);
+            const published = isPublished(loc.id);
+            // Turning a locale on requires its name; turning it off is always
+            // allowed, except for the last remaining locale — a product must
+            // stay visible somewhere.
+            const missingName = !published && !canPublish(loc.id);
+            const isLastPublished =
+              published && state.available_locales.length === 1;
+            const disabled = missingName || isLastPublished;
 
             return (
               <label
                 key={loc.id}
                 className={cn(
                   "flex items-center gap-2.5 text-sm text-foreground",
-                  locked || blocked ? "cursor-not-allowed" : "cursor-pointer",
+                  disabled ? "cursor-not-allowed" : "cursor-pointer",
                 )}
               >
                 <Switch
                   size="sm"
-                  checked={isPublished(loc.id)}
-                  disabled={locked || blocked}
+                  checked={published}
+                  disabled={disabled}
                   onCheckedChange={(checked) => toggleLocale(loc.id, checked)}
                 />
-                <span className={cn(blocked && "text-muted-foreground")}>
+                <span className={cn(missingName && "text-muted-foreground")}>
                   {loc.label}
                 </span>
-                {blocked && (
+                {missingName && (
                   <span className="text-xs text-muted-foreground">
                     — preencha o nome em {loc.label.toLowerCase()}
+                  </span>
+                )}
+                {isLastPublished && (
+                  <span className="text-xs text-muted-foreground">
+                    — pelo menos um idioma é obrigatório
                   </span>
                 )}
               </label>
