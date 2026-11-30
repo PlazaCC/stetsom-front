@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CatalogShowAllLink } from "./catalog-show-all-link";
-import { CompareTriggerButton } from "./product-compare/compare-trigger-button";
 
 interface CatalogMobileActionsProps {
   onToggleFilters: () => void;
@@ -34,7 +33,6 @@ export function CatalogMobileActions({
         <SlidersHorizontal size={14} />
         {t("filters")}
       </Button>
-      <CompareTriggerButton />
       {/* Own row on narrow screens so it never squeezes the two buttons. */}
       <CatalogShowAllLink
         hasCategory={hasCategory}

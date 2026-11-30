@@ -6,11 +6,7 @@ import type {
 } from "@/api/stetsom/model";
 import { Container } from "@/components/ui/container";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
-import { useLocale, useTranslations } from "next-intl";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getApiProducts } from "@/api/stetsom/endpoints/products-public/products-public";
-import { toApiLocale } from "@/i18n/locale";
-import { useRef } from "react";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { CatalogHero } from "./catalog-hero";
 import {
@@ -61,7 +57,6 @@ function CatalogContentInner({
   lineCards = null,
 }: CatalogContentProps) {
   const t = useTranslations("Catalog");
-  const locale = toApiLocale(useLocale());
 
   const {
     activeCategory,
@@ -153,48 +148,19 @@ function CatalogContentInner({
     );
   }, [categories, activeCategorySlug]);
 
-  const { mode, selectedSlugs, selectedItems, sidebarOpen, setSidebarOpen } =
-    useCompareContext();
-  const prioritySlug = selectedSlugs[0];
-  const previousPriority = useRef(prioritySlug);
-  useEffect(() => {
-    if (prioritySlug && prioritySlug !== previousPriority.current && page !== 1)
-      setPage(1);
-    previousPriority.current = prioritySlug;
-  }, [prioritySlug, page, setPage]);
-  const compareParams = {
-    locale,
-    q: search || undefined,
-    category: activeCategorySlug,
-    line: activeLine === "todas" ? undefined : activeLine,
-    sort: sort === "newest" ? ("newest" as const) : ("relevance" as const),
-    page,
-    pageSize: 24,
-    include_discontinued: showDiscontinued,
-    is_export: showExport || undefined,
-    priority_product: prioritySlug,
-  };
-  const comparisonCatalog = useQuery({
-    queryKey: ["compare-catalog", compareParams],
-    queryFn: ({ signal }) => getApiProducts(compareParams, signal),
-    enabled: mode !== "idle",
-    placeholderData: keepPreviousData,
-  });
-  const displayedCatalog =
-    mode === "idle" ? catalog : (comparisonCatalog.data ?? catalog);
-  const productCards = displayedCatalog?.items ?? [];
+  const { sidebarOpen, setSidebarOpen } = useCompareContext();
+  const productCards = catalog?.items ?? [];
   const hasActiveFilters =
     activeCategory !== "todos" ||
     activeLine !== "todas" ||
     Boolean(search) ||
     showDiscontinued ||
     showExport;
-  const isCatalogEmpty = displayedCatalog?.total === 0 && !hasActiveFilters;
+  const isCatalogEmpty = catalog?.total === 0 && !hasActiveFilters;
   // Etapa intermediária da taxonomia: categoria escolhida sem linha selecionada
   // mostra as linhas da categoria em cards (em vez do grid de produtos). Com
   // busca ou filtros ligados, vai direto aos produtos — mesma regra da página.
   const isLineCardsView =
-    mode === "idle" &&
     lineCards !== null &&
     activeCategory !== "todos" &&
     activeLine === "todas" &&
@@ -202,11 +168,6 @@ function CatalogContentInner({
     !search &&
     !showDiscontinued &&
     !showExport;
-
-  const catalogMap = useMemo(
-    () => new Map(selectedItems.map((item) => [item.slug, item])),
-    [selectedItems],
-  );
 
   const changeSidebarOpen = (open: boolean) => {
     setSidebarOpen(open);
@@ -225,7 +186,7 @@ function CatalogContentInner({
   return (
     <div>
       <CatalogHero
-        totalProducts={displayedCatalog.total}
+        totalProducts={catalog.total}
         totalLines={isLineCardsView ? lineCards?.lines.length : undefined}
       />
 
@@ -305,20 +266,7 @@ function CatalogContentInner({
                 />
               )}
 
-              {mode !== "idle" &&
-              comparisonCatalog.isError &&
-              !comparisonCatalog.isFetching ? (
-                <p role="alert" className="py-12 text-center">
-                  {t("compareLoadError")}{" "}
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={() => comparisonCatalog.refetch()}
-                  >
-                    {t("compareRetry")}
-                  </button>
-                </p>
-              ) : isLineCardsView ? (
+              {isLineCardsView ? (
                 <CatalogLinesGrid
                   lines={lineCards?.lines ?? []}
                   allProductsCoverUrl={lineCards?.allProductsCoverUrl ?? null}
@@ -327,11 +275,9 @@ function CatalogContentInner({
                 />
               ) : (
                 <CatalogProductsList
-                  isLoading={mode !== "idle" && comparisonCatalog.isFetching}
-                  placeholderCount={productCards.length || 8}
                   products={productCards}
                   currentPage={page}
-                  totalPages={displayedCatalog?.totalPages ?? 0}
+                  totalPages={catalog?.totalPages ?? 0}
                   onPageChange={setPage}
                   isCatalogEmpty={isCatalogEmpty}
                 />
@@ -342,7 +288,7 @@ function CatalogContentInner({
       </section>
 
       {/* Compare modal overlay */}
-      <CompareModal catalogMap={catalogMap} />
+      <CompareModal />
     </div>
   );
 }

@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
-import { Check, Lock } from "lucide-react";
-import type { ComponentProps } from "react";
+import { GitCompareArrows } from "lucide-react";
+import type { ComponentProps, MouseEvent } from "react";
 
 type ProductCardHref = ComponentProps<typeof Link>["href"];
 
@@ -31,15 +31,13 @@ interface ProductCardProps {
   img?: string;
   href?: ProductCardHref;
   variantDirection?: "row" | "column";
-  /** When true, the entire card becomes a compare toggle instead of navigating. */
-  compareMode?: boolean;
-  isCompareSelected?: boolean;
-  compareDisabled?: boolean;
-  compareBlocked?: boolean;
-  onCompareToggle?: () => void;
+  /**
+   * When provided, a "Comparar" button appears in the top-left corner on hover
+   * (always visible on touch devices) that opens the comparison popup instead
+   * of navigating. Only wired where a CompareProvider is present (the catalog).
+   */
+  onCompare?: () => void;
   compareLabel?: string;
-  compareSelectedLabel?: string;
-  compareBlockedLabel?: string;
 }
 
 export function ProductCard({
@@ -51,19 +49,23 @@ export function ProductCard({
   img,
   href = { pathname: "/produtos" },
   variantDirection = "row",
-  compareMode = false,
-  isCompareSelected = false,
-  compareDisabled = false,
-  compareBlocked = false,
-  onCompareToggle,
+  onCompare,
   compareLabel = "Comparar",
-  compareSelectedLabel = "Selecionado",
-  compareBlockedLabel = "Outra categoria",
 }: ProductCardProps) {
   const uniqueVariants = variants ? Array.from(new Set(variants)) : [];
 
-  const cardContent = (
-    <>
+  const handleCompare = (event: MouseEvent<HTMLButtonElement>) => {
+    // Sits inside the card's <Link>; keep it from navigating.
+    event.preventDefault();
+    event.stopPropagation();
+    onCompare?.();
+  };
+
+  return (
+    <Link
+      href={href}
+      className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-white transition-all hover:border-brand hover:shadow-md"
+    >
       {/* Image area */}
       <div className="relative flex flex-1 items-center justify-center p-4">
         {img ? (
@@ -81,39 +83,31 @@ export function ProductCard({
         )}
 
         {/* Status badge (e.g. NOVO, DESCONTINUADO) */}
-        {badge && !compareMode && (
+        {badge && (
           <span
             className={cn(
               productStatusBadgeVariants({ tone: badgeTone }),
-              "absolute top-2 left-2",
+              "absolute top-2 right-2",
             )}
           >
             {badge}
           </span>
         )}
 
-        {/* Compare badge overlay */}
-        {compareMode && (
-          <span
+        {/* Compare trigger — revealed on hover (desktop) / always on touch. */}
+        {onCompare && (
+          <button
+            type="button"
+            onClick={handleCompare}
+            title={compareLabel}
             className={cn(
-              "absolute top-2 right-2 flex items-center gap-1 rounded-sm px-2 py-0.5 font-sans-condensed text-2xs leading-tight font-semibold uppercase transition-colors",
-              isCompareSelected
-                ? "bg-brand-dark text-white"
-                : compareBlocked
-                  ? "bg-muted text-muted-foreground"
-                  : compareDisabled
-                    ? "cursor-not-allowed bg-muted text-muted-foreground"
-                    : "bg-brand text-brand-dark",
+              "absolute top-2 left-2 z-10 flex items-center gap-1 rounded-sm bg-brand px-2 py-1 font-sans-condensed text-2xs leading-tight font-black text-white uppercase shadow-xs transition-opacity hover:bg-brand-dark",
+              "opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100",
             )}
           >
-            {isCompareSelected && <Check size={10} />}
-            {compareBlocked && <Lock size={10} />}
-            {isCompareSelected
-              ? compareSelectedLabel
-              : compareBlocked
-                ? compareBlockedLabel
-                : compareLabel}
-          </span>
+            <GitCompareArrows size={12} />
+            {compareLabel}
+          </button>
         )}
       </div>
 
@@ -145,37 +139,6 @@ export function ProductCard({
           </div>
         )}
       </div>
-    </>
-  );
-
-  if (compareMode) {
-    return (
-      <button
-        type="button"
-        onClick={onCompareToggle}
-        disabled={compareDisabled || compareBlocked}
-        className={cn(
-          "flex w-full cursor-pointer flex-col overflow-hidden rounded-lg border bg-white text-left transition-all",
-          isCompareSelected
-            ? "border-brand-dark ring-1 ring-brand-dark"
-            : compareBlocked
-              ? "border-border opacity-60"
-              : "border-border hover:border-brand hover:shadow-md",
-          (compareDisabled || compareBlocked) &&
-            "cursor-not-allowed opacity-60",
-        )}
-      >
-        {cardContent}
-      </button>
-    );
-  }
-
-  return (
-    <Link
-      href={href}
-      className="group flex flex-col overflow-hidden rounded-lg border border-border bg-white transition-all hover:border-brand hover:shadow-md"
-    >
-      {cardContent}
     </Link>
   );
 }

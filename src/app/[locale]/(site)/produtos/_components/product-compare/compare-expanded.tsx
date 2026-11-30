@@ -3,8 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeftRight, X } from "lucide-react";
-import { useCompareContext, type ComparePreview } from "./compare-provider";
+import { useCompareContext, type CompareSlotIndex } from "./compare-provider";
 import { CompareColumn } from "./compare-column";
+import { CompareColumnSelector } from "./compare-column-selector";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { getApiProductsSlug } from "@/api/stetsom/endpoints/products-public/products-public";
@@ -21,16 +22,11 @@ import { buildSpecSections, hasGroupedSections } from "@/lib/specs/table";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-interface CompareExpandedProps {
-  /** Map of slug → ProductCardItem for lookup */
-  catalogMap: Map<string, ComparePreview>;
-}
-
 /** Fetches full product details for a slug using the public API. */
-function useProductDetail(slug: string, locale: LocaleInput) {
+function useProductDetail(slug: string | null, locale: LocaleInput) {
   return useQuery({
     queryKey: ["compare-product", slug, locale],
-    queryFn: ({ signal }) => getApiProductsSlug(slug, { locale }, signal),
+    queryFn: ({ signal }) => getApiProductsSlug(slug!, { locale }, signal),
     enabled: !!slug,
   });
 }
@@ -53,6 +49,160 @@ function CompareColumnSkeleton() {
       <Skeleton className="mb-2 h-3 w-full" />
       <Skeleton className="mb-2 h-3 w-3/4" />
       <Skeleton className="mt-4 h-20 w-full" />
+    </div>
+  );
+}
+
+/** Error placeholder for a column whose product failed to load. */
+function CompareColumnError({ onReplace }: { onReplace: () => void }) {
+  const t = useTranslations("Catalog");
+  return (
+    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-border bg-white p-8 text-center">
+      <p className="font-sans text-sm text-muted-foreground">
+        {t("compareLoadError")}
+      </p>
+      <Button variant="brand-outline" size="sm" onClick={onReplace}>
+        <ArrowLeftRight size={14} />
+        {t("compareReplace")}
+      </Button>
+    </div>
+  );
+}
+
+export function CompareExpanded() {
+  const t = useTranslations("Catalog");
+  const apiLocale = toApiLocale(useLocale());
+  const { slots, closeCompare, setSlot, clearSlot } = useCompareContext();
+
+  const [slugA, slugB] = slots;
+
+  const resultA = useProductDetail(slugA, apiLocale);
+  const resultB = useProductDetail(slugB, apiLocale);
+
+  const dataA = resultA.data;
+  const dataB = resultB.data;
+
+  const productA: CompareProductData | null =
+    slugA && dataA?.product
+      ? {
+          slug: slugA,
+          name: dataA.product.name,
+          description: dataA.product.description,
+          category: dataA.category?.name ?? "",
+          images: dataA.product.images ?? [],
+          variants: dataA.product.variants ?? [],
+        }
+      : null;
+
+  const productB: CompareProductData | null =
+    slugB && dataB?.product
+      ? {
+          slug: slugB,
+          name: dataB.product.name,
+          description: dataB.product.description,
+          category: dataB.category?.name ?? "",
+          images: dataB.product.images ?? [],
+          variants: dataB.product.variants ?? [],
+        }
+      : null;
+
+  const selectedSlugs = slots.filter((s): s is string => Boolean(s));
+
+  /** Renders a single column: product card, selector, skeleton, or error. */
+  const renderColumn = (index: CompareSlotIndex) => {
+    const slug = slots[index];
+    const result = index === 0 ? resultA : resultB;
+    const product = index === 0 ? productA : productB;
+
+    if (slug) {
+      if (product) {
+        return (
+          <CompareColumn product={product} onReplace={() => clearSlot(index)} />
+        );
+      }
+      if (result.isError) {
+        return <CompareColumnError onReplace={() => clearSlot(index)} />;
+      }
+      return <CompareColumnSkeleton />;
+    }
+
+    // Empty slot → embedded same-category selector, anchored by the other column.
+    const otherIndex = (1 - index) as CompareSlotIndex;
+    const otherSlug = slots[otherIndex];
+    const otherResult = otherIndex === 0 ? resultA : resultB;
+    const otherData = otherIndex === 0 ? dataA : dataB;
+    const categorySlug = otherSlug ? (otherData?.category?.slug ?? null) : null;
+    const categoryName = otherSlug ? (otherData?.category?.name ?? null) : null;
+    const awaitingCategory =
+      !!otherSlug && !categorySlug && !otherResult.isError;
+
+    return (
+      <CompareColumnSelector
+        categorySlug={categorySlug}
+        categoryName={categoryName}
+        awaitingCategory={awaitingCategory}
+        excludeSlugs={selectedSlugs}
+        onSelect={(product) => setSlot(index, product)}
+      />
+    );
+  };
+
+  const bothSlotsFilled = !!slugA && !!slugB;
+  const bothLoaded = !!productA && !!productB;
+
+  return (
+    <div className="max-h-[calc(100vh-2rem)] overflow-y-auto rounded-card bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+        <span className="font-sans-condensed text-xs font-black text-brand-dark uppercase sm:text-sm">
+          {t("compare")}
+        </span>
+        <button
+          type="button"
+          onClick={closeCompare}
+          className="flex cursor-pointer items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-brand-dark sm:text-sm"
+        >
+          <X size={14} className="sm:hidden" />
+          <X size={16} className="hidden sm:block" />
+          {t("compareClose")}
+        </button>
+      </div>
+
+      <div className="p-3 sm:p-4">
+        {/* Desktop: two columns side by side */}
+        <div className="hidden gap-4 md:flex md:flex-row">
+          {renderColumn(0)}
+          {renderColumn(1)}
+        </div>
+
+        {/* Mobile */}
+        <div className="flex flex-col gap-3 md:hidden">
+          {bothSlotsFilled ? (
+            bothLoaded ? (
+              <UnifiedCompareMobile
+                productA={productA}
+                productB={productB}
+                onReplaceA={() => clearSlot(0)}
+                onReplaceB={() => clearSlot(1)}
+              />
+            ) : resultA.isError || resultB.isError ? (
+              <>
+                {renderColumn(0)}
+                {renderColumn(1)}
+              </>
+            ) : (
+              <>
+                <CompareColumnSkeleton />
+                <CompareColumnSkeleton />
+              </>
+            )
+          ) : (
+            <>
+              {renderColumn(0)}
+              {renderColumn(1)}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -133,107 +283,6 @@ function MobileProductHeader({
   );
 }
 
-export function CompareExpanded({ catalogMap }: CompareExpandedProps) {
-  const t = useTranslations("Catalog");
-  const locale = useLocale();
-  const apiLocale = toApiLocale(locale);
-  const { selectedSlugs, exitCompareMode, removeProduct } = useCompareContext();
-
-  const [slugA, slugB] = selectedSlugs;
-
-  const resultA = useProductDetail(slugA, apiLocale);
-  const resultB = useProductDetail(slugB, apiLocale);
-
-  const isLoading = resultA.isLoading || resultB.isLoading;
-  const isError = resultA.isError || resultB.isError;
-
-  const dataA = resultA.data;
-  const dataB = resultB.data;
-
-  const productA: CompareProductData | null = dataA?.product
-    ? {
-        slug: slugA,
-        name: dataA.product.name,
-        description: dataA.product.description,
-        category: dataA.category?.name ?? catalogMap.get(slugA)?.category ?? "",
-        images: dataA.product.images ?? [],
-        variants: dataA.product.variants ?? [],
-      }
-    : null;
-
-  const productB: CompareProductData | null = dataB?.product
-    ? {
-        slug: slugB,
-        name: dataB.product.name,
-        description: dataB.product.description,
-        category: dataB.category?.name ?? catalogMap.get(slugB)?.category ?? "",
-        images: dataB.product.images ?? [],
-        variants: dataB.product.variants ?? [],
-      }
-    : null;
-
-  return (
-    <div className="max-h-[calc(100vh-2rem)] overflow-y-auto rounded-card bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-6 sm:py-4">
-        <span className="font-sans-condensed text-xs font-black text-brand-dark uppercase sm:text-sm">
-          {t("compare")}
-        </span>
-        <button
-          type="button"
-          onClick={exitCompareMode}
-          className="flex cursor-pointer items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-brand-dark sm:text-sm"
-        >
-          <X size={14} className="sm:hidden" />
-          <X size={16} className="hidden sm:block" />
-          {t("compareClose")}
-        </button>
-      </div>
-
-      <div className="p-3 sm:p-4">
-        {isLoading ? (
-          <div className="flex flex-col gap-4 md:flex-row md:gap-4">
-            <CompareColumnSkeleton />
-            <CompareColumnSkeleton />
-          </div>
-        ) : isError ? (
-          <div className="rounded-lg bg-white p-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              {t("compareLoadError")}
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* Desktop: two full CompareColumn components */}
-            <div className="hidden flex-col gap-4 md:flex md:flex-row">
-              {productA && (
-                <CompareColumn
-                  product={productA}
-                  onReplace={() => removeProduct(slugA)}
-                />
-              )}
-              {productB && (
-                <CompareColumn
-                  product={productB}
-                  onReplace={() => removeProduct(slugB)}
-                />
-              )}
-            </div>
-
-            {/* Mobile: compact side-by-side + unified specs table */}
-            <UnifiedCompareMobile
-              productA={productA}
-              productB={productB}
-              onReplaceA={() => removeProduct(slugA)}
-              onReplaceB={() => removeProduct(slugB)}
-              className="md:hidden"
-            />
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /** Mobile unified comparison: stacked product headers + single specs table. */
 function UnifiedCompareMobile({
   productA,
@@ -242,8 +291,8 @@ function UnifiedCompareMobile({
   onReplaceB,
   className,
 }: {
-  productA: CompareProductData | null;
-  productB: CompareProductData | null;
+  productA: CompareProductData;
+  productB: CompareProductData;
   onReplaceA: () => void;
   onReplaceB: () => void;
   className?: string;
@@ -251,37 +300,29 @@ function UnifiedCompareMobile({
   const t = useTranslations("Catalog");
 
   const defaultA =
-    productA?.variants?.sort((a, b) => a.order - b.order)[0]?.variant_id ?? "";
+    [...productA.variants].sort((a, b) => a.order - b.order)[0]?.variant_id ??
+    "";
   const defaultB =
-    productB?.variants?.sort((a, b) => a.order - b.order)[0]?.variant_id ?? "";
+    [...productB.variants].sort((a, b) => a.order - b.order)[0]?.variant_id ??
+    "";
 
   const [variantA, setVariantA] = useState<string>(defaultA);
   const [variantB, setVariantB] = useState<string>(defaultB);
 
-  const activeA = productA?.variants?.length
-    ? (productA.variants
-        .sort((a, b) => a.order - b.order)
-        .find((v) => v.variant_id === variantA) ??
-      productA.variants.sort((a, b) => a.order - b.order)[0])
-    : null;
+  const sortedA = [...productA.variants].sort((a, b) => a.order - b.order);
+  const sortedB = [...productB.variants].sort((a, b) => a.order - b.order);
 
-  const activeB = productB?.variants?.length
-    ? (productB.variants
-        .sort((a, b) => a.order - b.order)
-        .find((v) => v.variant_id === variantB) ??
-      productB.variants.sort((a, b) => a.order - b.order)[0])
-    : null;
+  const activeA = sortedA.find((v) => v.variant_id === variantA) ?? sortedA[0];
+  const activeB = sortedB.find((v) => v.variant_id === variantB) ?? sortedB[0];
 
   // Unified layout: the groups and attributes of every variant of BOTH
   // products. Compared products share a category, so their groups line up;
   // anything only one of them records still gets a row, with "—" on the other.
   const specSections = buildSpecSections([
-    ...(productA?.variants ?? []),
-    ...(productB?.variants ?? []),
+    ...productA.variants,
+    ...productB.variants,
   ]);
   const showGroupTitles = hasGroupedSections(specSections);
-
-  if (!productA || !productB) return null;
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>

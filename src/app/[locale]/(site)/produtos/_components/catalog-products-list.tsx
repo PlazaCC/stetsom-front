@@ -28,18 +28,7 @@ export function CatalogProductsList({
   placeholderCount = 8,
 }: CatalogProductsListProps) {
   const t = useTranslations("Catalog");
-  const compare = useCompareContext();
-  const {
-    mode,
-    selectedSlugs,
-    selectedCategory,
-    selectProduct,
-    isProductSelected,
-    resolvingFirst,
-    firstLoadError,
-  } = compare;
-
-  const isSelecting = mode === "selecting";
+  const { openCompare } = useCompareContext();
 
   if (!isLoading && products.length === 0) {
     return (
@@ -97,24 +86,15 @@ export function CatalogProductsList({
                     params: { slug: product.slug },
                   }}
                   variantDirection="column"
-                  compareMode={isSelecting}
-                  isCompareSelected={isProductSelected(product.slug)}
-                  compareDisabled={
-                    (resolvingFirst ||
-                      firstLoadError ||
-                      selectedSlugs.length >= 2) &&
-                    !isProductSelected(product.slug)
+                  onCompare={() =>
+                    openCompare({
+                      slug: product.slug,
+                      name: product.name,
+                      category: product.category,
+                      thumbnail_url: product.thumbnail_url,
+                    })
                   }
-                  compareBlocked={
-                    isSelecting &&
-                    selectedCategory !== null &&
-                    selectedCategory !== product.category &&
-                    !isProductSelected(product.slug)
-                  }
-                  onCompareToggle={() => selectProduct(product)}
                   compareLabel={t("compareBadge")}
-                  compareSelectedLabel={t("compareBadgeSelected")}
-                  compareBlockedLabel={t("compareBlockedBadge")}
                 />
               ))}
         </div>
