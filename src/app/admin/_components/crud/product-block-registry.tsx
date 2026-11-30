@@ -2,7 +2,7 @@
 
 import { BlockTextEditor } from "@/components/editor/block-text/block-text-editor";
 import { YouTubeEmbed } from "@/components/ui/youtube-embed";
-import { getYouTubeEmbedUrl } from "@/lib/utils/product";
+import { getYouTubeEmbedUrl, toSafeLinkUrl } from "@/lib/utils/product";
 import { Box, Code, FileText, ImageIcon, Images, Video } from "lucide-react";
 import type { BlockRegistry } from "./block-manager";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import {
 import { AdminTextarea } from "./admin-input";
 import { AdminTextEditor } from "./admin-text-editor";
 import { HtmlBlockPreview } from "./html-block-preview";
+import { ImageGuidance } from "./image-guidance";
 import { LibraryAssetPicker } from "./library-asset-picker";
 import {
   readLibraryAssetRef,
@@ -79,10 +80,45 @@ function HeadingFields({
   );
 }
 
+/** Optional link for the IMAGE block — turns the image into a link. */
+function ImageLinkField({
+  data,
+  onChange,
+}: {
+  data: Record<string, unknown>;
+  onChange: (data: Record<string, unknown>) => void;
+}) {
+  const url = str(data, "url");
+  const invalid = url.trim() !== "" && !toSafeLinkUrl(url);
+  return (
+    <div>
+      <label className={fieldLabel}>Link da imagem (opcional)</label>
+      <Input
+        inputMode="url"
+        value={url}
+        onChange={(e) => onChange({ ...data, url: e.target.value })}
+        placeholder="https://www.exemplo.com.br/pagina"
+        aria-invalid={invalid}
+      />
+      <p
+        className={
+          invalid
+            ? "mt-1 text-xs text-destructive"
+            : "mt-1 text-xs text-muted-foreground"
+        }
+      >
+        {invalid
+          ? "URL inválida — use um endereço http(s) ou um caminho do site (ex.: /produtos)."
+          : "Se preenchido, a imagem vira um link. Links externos abrem em nova aba."}
+      </p>
+    </div>
+  );
+}
+
 /**
  * Product page-block types and their editors. Data shapes follow the ClickUp
  * data model (products.page_blocks[].data):
- *   IMAGE   { library_id, file_url?, title?, description? }
+ *   IMAGE   { library_id, file_url?, title?, description?, alt?, url? }
  *   VIDEO   { url, title?, description? }
  *   HTML    { content }
  *   MODEL3D { modelFile, file_url?, backgroundColor, backgroundImage, backgroundImageUrl }
@@ -169,6 +205,9 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
           </Select>
         </div>
         <HeadingFields data={data} onChange={onChange} />
+        <ImageGuidance
+          variant={str(data, "layout") === "side" ? "side" : "full"}
+        />
         <LibraryAssetPicker
           type="IMAGE"
           variant="image"
@@ -182,6 +221,17 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
             onChange(writeLibraryAssetRef(data, IMAGE_BLOCK_ASSET_KEYS, a))
           }
         />
+        <div>
+          <label className={fieldLabel}>
+            Texto alternativo (acessibilidade)
+          </label>
+          <Input
+            value={str(data, "alt")}
+            onChange={(e) => onChange({ ...data, alt: e.target.value })}
+            placeholder="Descreva a imagem para leitores de tela"
+          />
+        </div>
+        <ImageLinkField data={data} onChange={onChange} />
       </div>
     ),
   },

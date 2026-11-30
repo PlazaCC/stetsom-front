@@ -162,6 +162,7 @@
     "noRelated": "Nenhum produto relacionado disponível.",
     "blockTextDefaultTitle": "Detalhes do produto",
     "blockGalleryAlt": "imagem da galeria",
+    "blockImageNewTab": "(abre em uma nova aba)",
     "blockTextUnavailable": "Descrição indisponível para este bloco.",
     "blockVideoLabel": "Vídeo",
     "blockVideoFeatured": "{productName} em destaque",

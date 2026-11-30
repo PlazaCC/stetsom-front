@@ -3,6 +3,10 @@ type ImageBlockData = {
   file_url?: string;
   caption?: string;
   layout?: "full" | "side";
+  /** Author-supplied alternative text (overrides the generated default). */
+  alt?: string;
+  /** Validated link target; when set the image renders as a link. */
+  url?: string;
 };
 type GalleryBlockData = { images: string[] };
 type Model3dBlockData = {
@@ -54,6 +58,7 @@ export const BLOCK_BEM_CLASSES: Record<
       "blockImage__description",
       "blockImage__content",
       "blockImage__item",
+      "blockImage__link",
       "blockImage__image",
       "blockImage__caption",
     ],
@@ -102,15 +107,49 @@ export function toBlockHeading(data: Record<string, unknown>): {
   return { title: str(data.title), description: str(data.description) };
 }
 
+/**
+ * Validate an author-supplied link. Returns a safe, normalized href or
+ * `undefined` when the value is empty/invalid. Only `http(s)` URLs and
+ * site-relative paths (`/produtos/...`) are allowed — `javascript:`, `data:`
+ * and other schemes are rejected. A bare domain (`stetsom.com.br`) is
+ * normalized to `https://`.
+ */
+export function toSafeLinkUrl(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const value = raw.trim();
+  if (!value) return undefined;
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(value)
+    ? value
+    : `https://${value.replace(/^\/\//, "")}`;
+  try {
+    const url = new URL(candidate);
+    const isHttp = url.protocol === "http:" || url.protocol === "https:";
+    const hasDomain =
+      url.hostname.includes(".") || url.hostname === "localhost";
+    return isHttp && hasDomain ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** True when `href` leaves the site (so it should open in a new tab). */
+export function isExternalLink(href: string): boolean {
+  return /^https?:\/\//i.test(href);
+}
+
 export function toImageBlockData(
   data: Record<string, unknown>,
 ): ImageBlockData {
-  const fileUrl = data.file_url;
+  const str = (v: unknown): string | undefined =>
+    typeof v === "string" && v.trim().length > 0 ? v.trim() : undefined;
   return {
-    file_url:
-      typeof fileUrl === "string" && fileUrl.length > 0 ? fileUrl : undefined,
+    file_url: str(data.file_url),
     caption: typeof data.caption === "string" ? data.caption : undefined,
     layout: data.layout === "side" ? "side" : "full",
+    alt: str(data.alt),
+    url: toSafeLinkUrl(data.url),
   };
 }
 

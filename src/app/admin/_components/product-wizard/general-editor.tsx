@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { GripVertical, Info } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
+import { ImageGuidance } from "@/app/admin/_components/crud/image-guidance";
 import { ImageGallery } from "./image-gallery";
 import type { WizardAction, WizardImage, WizardState } from "./wizard-store";
 import type { EditorTarget } from "./editor-target";
@@ -347,6 +348,7 @@ export function GeneralEditor({
             </TooltipContent>
           </Tooltip>
         </div>
+        <ImageGuidance variant="gallery" />
         <ImageGallery
           images={state.images}
           onChange={(images: WizardImage[]) =>
