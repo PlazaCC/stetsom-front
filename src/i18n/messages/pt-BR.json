@@ -91,7 +91,7 @@
     "products": "<number>{count}</number> <label>produtos</label>",
     "lines": "<number>{count}</number> <label>linhas</label>",
     "sortBy": "Ordenar por",
-    "sortRelevance": "Mais relevantes",
+    "sortRelevance": "Ordem alfabética (A–Z)",
     "sortNewest": "Mais recentes",
     "search": "Buscar",
     "productType": "Tipo de produto",
