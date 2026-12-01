@@ -66,7 +66,20 @@ export function SupportCards({
     <section className="w-full bg-off-white py-8 lg:py-12">
       <Container className="flex justify-center">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {cards.map((card) => {
+          {cards.map((card, index) => {
+            const title = card.title ?? "";
+            const description = card.description ?? "";
+            const plainTitle = decodeHtmlEntities(
+              title.replace(/<[^>]*>/g, " "),
+            ).trim();
+            const plainDescription = decodeHtmlEntities(
+              description.replace(/<[^>]*>/g, " "),
+            ).trim();
+            // A freshly added card can arrive empty in the active locale; skip
+            // it so the published page never renders (or crashes on) a blank
+            // card.
+            if (!plainTitle && !plainDescription) return null;
+
             const action = inferAction(card);
             const { href: internalHref, icon: fallbackIcon } = ACTIONS[action];
             const href =
@@ -81,12 +94,10 @@ export function SupportCards({
             );
 
             return (
-              <div key={card.title} className={cardClass}>
+              <div key={`${plainTitle}-${index}`} className={cardClass}>
                 <a
                   href={href}
-                  aria-label={decodeHtmlEntities(
-                    card.title.replace(/<[^>]*>/g, " "),
-                  ).trim()}
+                  aria-label={plainTitle || plainDescription}
                   target={isExternal ? "_blank" : undefined}
                   rel={isExternal ? "noopener noreferrer" : undefined}
                   className="absolute inset-0 z-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
@@ -103,11 +114,11 @@ export function SupportCards({
                 <div className="pointer-events-none relative z-10 [&_a]:pointer-events-auto">
                   <RichText
                     headingLevel={3}
-                    content={card.title}
+                    content={title}
                     className="font-sans-condensed text-xl font-bold text-brand-dark uppercase lg:text-3xl"
                   />
                   <RichText
-                    content={card.description}
+                    content={description}
                     className="max-w-2xs flex-1 text-xs leading-tight text-text-subtle lg:text-sm lg:leading-relaxed"
                   />
                 </div>
