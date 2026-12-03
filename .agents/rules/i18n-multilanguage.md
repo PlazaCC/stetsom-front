@@ -17,8 +17,15 @@ applyTo: 'src/**/*.{ts,tsx}'
 | Client Component | `import { useTranslations } from 'next-intl'` → `useTranslations('NS')` | `useLocale()` |
 
 - Navigation: always import `Link`, `useRouter`, `usePathname` from `@/i18n/navigation` — never from `next/link` / `next/navigation`
-- All visible UI text in `src/i18n/messages/*.json` — add to all 3 files simultaneously
+- All visible UI text on the **public site** belongs in `src/i18n/messages/*.json` — add it to all 3 locales simultaneously
 - Dynamic API content (product names, descriptions) is localized at the data layer, not in message files
+
+## Scope: Public Site and CMS
+
+- Public website routes under `src/app/[locale]/` are localized in `pt-BR`, `en`, and `es`.
+- The CMS under `src/app/admin/` is exclusively `pt-BR`. Keep CMS interface labels, help text, empty states, validation, and feedback concise in Portuguese in the CMS components; do not add CMS-only strings to the public locale JSON files or use `next-intl` for CMS chrome.
+- `I18nString` and `I18nInput` in the CMS are for multilingual content that will appear on the public site. They do not make the CMS interface multilingual.
+- Do not report Portuguese CMS interface text as an i18n defect. Apply the public-site localization requirements only to public routes and user-facing content rendered there.
 
 ## I18nString — API Multilingual Fields
 
@@ -72,7 +79,7 @@ src/lib/mock/
 | `Footer` | footer.tsx | Columns, copyright, legal |
 | `Catalog` | catalog-content/sidebar | Full catalog UI |
 | `ProductDetail` | product-detail-content, block-renderer | Product page |
-| `Support.*` | suporte/_components/* | Contact, FAQ, docs, service centers |
+| `Support.*` | suporte/_components/* | Public contact, FAQ, docs, service centers |
 | `About` | sobre/page.tsx, our-foundations | About page |
 | `NotFound` | not-found.tsx | 404 page |
 | `LanguageSwitcher` | language-switcher.tsx | Locale selector labels |
@@ -80,8 +87,8 @@ src/lib/mock/
 
 ## Checklist — New Translatable Content
 
-- [ ] Added to all 3 message files (pt-BR · en · es)
-- [ ] Component uses `useTranslations` (client) or `getTranslations` (server)
+- [ ] Public-site strings added to all 3 message files (pt-BR · en · es)
+- [ ] Public-site component uses `useTranslations` (client) or `getTranslations` (server)
 - [ ] Mock: `-i18n.ts` function updated with I18nString `{ pt, en?, es? }` format
 - [ ] API route: accepts `?locale=xx` param
 - [ ] React Query queryKey includes locale if data varies by language

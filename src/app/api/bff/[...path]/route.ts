@@ -30,6 +30,7 @@ const FORWARDED_HEADERS = [
   "x-ratelimit-limit",
   "x-ratelimit-remaining",
   "x-ratelimit-reset",
+  "retry-after",
 ] as const;
 
 async function handle(

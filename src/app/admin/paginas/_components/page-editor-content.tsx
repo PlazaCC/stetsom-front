@@ -117,9 +117,10 @@ export function PageEditorContent({
   const { data: serviceCenters = [] } = useGetApiPartnerLocations(undefined, {
     query: { enabled: isSupport },
   });
-  const { data: departments = [] } = useGetApiContactDepartments({
-    query: { enabled: isSupport },
-  });
+  const { data: departments = [] } = useGetApiContactDepartments(
+    { locale: "pt" },
+    { query: { enabled: isSupport } },
+  );
   const { data: faqItems = [] } = useGetApiFaqs();
   const { data: downloadCategories } = useGetApiDownloadsCategories(undefined, {
     query: { enabled: isSupport },

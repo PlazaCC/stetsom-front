@@ -74,7 +74,7 @@ export function FeaturedProductCard({
         */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 hidden flex-col items-center justify-center gap-3 bg-black/60 p-4 text-center opacity-0 backdrop-blur-sm transition-opacity duration-300 lg:flex lg:group-hover:opacity-100"
+          className="absolute inset-0 hidden flex-col items-center justify-center gap-3 bg-black/60 p-4 text-center opacity-0 backdrop-blur-sm transition-opacity duration-300 lg:flex lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100"
         >
           <span
             className={cn(

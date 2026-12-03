@@ -53,14 +53,12 @@ async function lineCardsFor(
   categories: PublicCategory[],
   categorySlug: string,
 ): Promise<{
-  allProductsCoverUrl: string | null;
   lines: CatalogLineCardData[];
 }> {
   const category = categories.find((item) => item.slug === categorySlug);
-  if (!category) return { allProductsCoverUrl: null, lines: [] };
+  if (!category) return { lines: [] };
 
   return {
-    allProductsCoverUrl: category.all_products_cover_url,
     lines: [...category.lines]
       .sort((a, b) => a.order - b.order)
       .map((line) => ({

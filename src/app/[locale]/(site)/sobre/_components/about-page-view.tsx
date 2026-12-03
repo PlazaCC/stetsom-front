@@ -45,6 +45,7 @@ export function AboutPageView({
       {!heroData.hidden && (
         <AboutHeroSection
           editable={editable}
+          locale={locale}
           section={{
             url: heroData.url,
             imageAlt: heroData.imageAlt,

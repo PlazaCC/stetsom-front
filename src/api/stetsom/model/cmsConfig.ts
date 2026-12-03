@@ -23,9 +23,9 @@ export interface CmsConfig {
   social_linkedin?: string;
   /** Contact form department routing — each entry maps a slug to an internal email */
   contact_departments?: DepartmentConfigItem[];
-  /** Logo variant for light backgrounds, by locale */
+  /** Shared light logo used over dark backgrounds; legacy locale values are stored in the pt/en/es shape */
   logo_dark?: CmsConfigLogoDark;
-  /** Logo variant for dark backgrounds, by locale */
+  /** Shared dark logo used over light backgrounds; legacy locale values are stored in the pt/en/es shape */
   logo_white?: CmsConfigLogoWhite;
   updated_at: string;
   updated_by: string;

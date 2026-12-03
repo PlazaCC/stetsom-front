@@ -332,16 +332,16 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
         {
           kind: "asset",
           key: "video_url",
-          label: "Vídeo de fundo",
+          label: "Vídeo institucional de fundo",
           variant: "file",
           assetType: "VIDEO",
           accept: VIDEO_ACCEPT,
-          hint: "Vídeo de fundo 16:9. No celular, mantenha o assunto na faixa central de 36% da largura.",
+          hint: "Vídeo de fundo em loop, sem áudio, no formato 16:9. No celular, mantenha o assunto na faixa central de 36% da largura.",
         },
         {
           kind: "asset",
           key: "fullVideo_url",
-          label: "Vídeo do botão",
+          label: "Vídeo aberto pelo botão",
           variant: "file",
           assetType: "VIDEO",
           accept: VIDEO_ACCEPT,
@@ -481,11 +481,10 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
               label: "Ano",
               placeholder: "1989",
             },
-            { kind: "i18n", key: "title", label: "Título", rich: "title" },
             {
               kind: "i18n",
-              key: "shortTitle",
-              label: "Título curto",
+              key: "title",
+              label: "Título do card",
               rich: "title",
             },
             {

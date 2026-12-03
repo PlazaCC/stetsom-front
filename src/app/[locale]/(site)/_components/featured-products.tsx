@@ -40,6 +40,11 @@ export function FeaturedProducts({
       id="featured-products"
       className="flex w-full scroll-mt-section-scroll flex-col gap-6 bg-background pt-4 pb-12 sm:gap-8"
     >
+      <Container>
+        <h2 className="font-sans-condensed text-section-title font-black uppercase">
+          {t("featuredHeading")}
+        </h2>
+      </Container>
       {!isEmpty && (
         <FeaturedTabStrip
           categories={categories}

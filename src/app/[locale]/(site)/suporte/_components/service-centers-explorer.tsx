@@ -1,6 +1,10 @@
 "use client";
 
-import type { GetApiPartnerLocations200Item } from "@/api/stetsom";
+import {
+  getApiGeocodeSearch,
+  type GetApiPartnerLocations200Item,
+} from "@/api/stetsom";
+import { OrvalApiError } from "@/api/stetsom/orval-client";
 import { PublicEmptyState } from "@/components/ui/public-empty-state";
 import { cn } from "@/lib/utils";
 import {
@@ -12,7 +16,14 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { GeocodeDropdown } from "./geocode-dropdown";
 import { getMappableLocations } from "./service-center-map-data";
 import type { MappablePartnerLocation } from "./service-center-map-data";
@@ -47,6 +58,14 @@ const GEO_OPTS: PositionOptions = {
   maximumAge: 300000,
 };
 
+// Matches the q limit in the geocode OpenAPI contract.
+const MAX_SEARCH_LENGTH = 120;
+type SearchError =
+  | "locationSearchTooLong"
+  | "locationSearchInvalid"
+  | "locationSearchLimited"
+  | "locationSearchUnavailable";
+
 interface ServiceCentersExplorerProps {
   serviceCenters: GetApiPartnerLocations200Item[];
 }
@@ -65,13 +84,33 @@ export function ServiceCentersExplorer({
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [geocodeLoading, setGeocodeLoading] = useState(false);
   const [fitAllCount, setFitAllCount] = useState(0);
+  const [searchError, setSearchError] = useState<SearchError | null>(null);
+  const searchErrorId = useId();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const locationRequest = useRef<symbol | null>(null);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  function cancelSearch() {
+    clearTimeout(debounceTimer.current);
+    abortControllerRef.current?.abort();
+  }
 
   const handleGeoSuccess = (pos: GeolocationPosition) => {
-    setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    const coordinates = toValidLatLng(
+      pos.coords.latitude,
+      pos.coords.longitude,
+    );
+    if (!coordinates) {
+      setGeoStatus("unavailable");
+      return;
+    }
+    setSelectedId(null);
+    setSuggestionsOpen(false);
+    setUserLocation(coordinates);
+    resetScroll();
     setSelectedLocation({
       displayName: t("currentLocation"),
       city: "",
@@ -99,12 +138,31 @@ export function ServiceCentersExplorer({
       setGeoStatus("unsupported");
       return;
     }
+    setSearchError(null);
     setGeoStatus("loading");
-    navigator.geolocation.getCurrentPosition(
-      handleGeoSuccess,
-      handleGeoError,
-      GEO_OPTS,
-    );
+    cancelSearch();
+    setSuggestions([]);
+    setSuggestionsOpen(false);
+    const request = Symbol();
+    locationRequest.current = request;
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          if (locationRequest.current !== request) return;
+          locationRequest.current = null;
+          handleGeoSuccess(position);
+        },
+        (error) => {
+          if (locationRequest.current !== request) return;
+          locationRequest.current = null;
+          handleGeoError(error);
+        },
+        GEO_OPTS,
+      );
+    } catch {
+      locationRequest.current = null;
+      setGeoStatus("unavailable");
+    }
   };
 
   const geoMessage =
@@ -120,58 +178,58 @@ export function ServiceCentersExplorer({
 
   const showDropdown = suggestionsOpen || geocodeLoading;
 
-  const fetchGeocode = useCallback(async (q: string) => {
-    const searchQuery = q;
-    if (searchQuery.trim().length < 2) {
-      setSuggestions([]);
-      setSuggestionsOpen(false);
-      return;
-    }
-    abortControllerRef.current?.abort();
+  async function fetchGeocode(query: string) {
     const controller = new AbortController();
     abortControllerRef.current = controller;
     setGeocodeLoading(true);
     try {
-      const res = await fetch(
-        `/api/bff/geocode/search?q=${encodeURIComponent(searchQuery)}`,
-        { signal: controller.signal },
+      const { results } = await getApiGeocodeSearch(
+        { q: query },
+        controller.signal,
       );
-      if (!res.ok) {
-        setSuggestions([]);
-        return;
-      }
-      const data: { results: GeocodeSuggestion[] } = await res.json();
-      setSuggestions(data.results);
+      if (controller.signal.aborted) return;
+      setSuggestions(results);
       setSuggestionsOpen(true);
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setSuggestions([]);
+      if (controller.signal.aborted) return;
+      const status = error instanceof OrvalApiError ? error.status : 0;
+      setSearchError(
+        status === 429
+          ? "locationSearchLimited"
+          : status === 422 || status === 400
+            ? "locationSearchInvalid"
+            : "locationSearchUnavailable",
+      );
     } finally {
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
         setGeocodeLoading(false);
       }
     }
-  }, []);
-
-  const debounceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  }
 
   const handleInputChange = (raw: string) => {
-    abortControllerRef.current?.abort();
+    locationRequest.current = null;
+    setGeoStatus("idle");
+    setSearchError(null);
+    cancelSearch();
     setQuery(raw);
 
     setSelectedLocation(null);
-    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    setSuggestions([]);
+    setSuggestionsOpen(false);
 
-    if (raw.trim().length >= 2) {
-      debounceTimer.current = setTimeout(() => fetchGeocode(raw), 300);
-    } else {
-      setSuggestions([]);
-      setSuggestionsOpen(false);
+    const searchQuery = raw.trim();
+    if (searchQuery.length > MAX_SEARCH_LENGTH) {
+      setSearchError("locationSearchTooLong");
+    } else if (searchQuery.length >= 2) {
+      debounceTimer.current = setTimeout(() => fetchGeocode(searchQuery), 300);
     }
   };
 
   const selectSuggestion = (suggestion: GeocodeSuggestion) => {
+    locationRequest.current = null;
+    setGeoStatus("idle");
     setQuery(suggestion.displayName);
     setSelectedLocation(suggestion);
     setSelectedId(null);
@@ -263,8 +321,8 @@ export function ServiceCentersExplorer({
 
   useEffect(() => {
     return () => {
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
-      abortControllerRef.current?.abort();
+      locationRequest.current = null;
+      cancelSearch();
     };
   }, []);
 
@@ -295,6 +353,11 @@ export function ServiceCentersExplorer({
               type="text"
               inputMode="search"
               value={query}
+              aria-invalid={
+                searchError === "locationSearchTooLong" ||
+                searchError === "locationSearchInvalid"
+              }
+              aria-describedby={searchError ? searchErrorId : undefined}
               onChange={(e) => {
                 handleInputChange(e.target.value);
                 resetScroll();
@@ -309,16 +372,8 @@ export function ServiceCentersExplorer({
               <button
                 type="button"
                 onClick={() => {
-                  setQuery("");
-                  setSelectedLocation(null);
-                  setSuggestions([]);
-                  setSuggestionsOpen(false);
-                  if (debounceTimer.current) {
-                    clearTimeout(debounceTimer.current);
-                    debounceTimer.current = undefined;
-                  }
-                  abortControllerRef.current?.abort();
                   inputRef.current?.focus();
+                  handleInputChange("");
                 }}
                 aria-label={t("clearSearch")}
                 className="flex min-h-11 min-w-11 items-center justify-center"
@@ -351,7 +406,11 @@ export function ServiceCentersExplorer({
             className="flex items-center gap-1.5 text-2xs font-bold tracking-[0.6px] text-brand uppercase transition-colors hover:text-brand-dark"
           >
             <LocateFixed size={14} className="shrink-0" />
-            {geoStatus === "loading" ? t("locating") : t("useMyLocation")}
+            {geoStatus === "loading"
+              ? t("locating")
+              : geoMessage
+                ? t("locationRetry")
+                : t("useMyLocation")}
           </button>
           <span className="text-2xs text-text-subtle">
             {t("resultsCount", {
@@ -361,7 +420,22 @@ export function ServiceCentersExplorer({
         </div>
 
         {geoMessage && (
-          <p className="text-2xs text-text-subtle">{geoMessage}</p>
+          <p
+            role="status"
+            className="border-l-2 border-brand bg-off-white px-3 py-2 text-xs text-text-subtle"
+          >
+            {geoMessage} {t("locationSearchHint")}
+          </p>
+        )}
+
+        {searchError && (
+          <p
+            id={searchErrorId}
+            role="status"
+            className="text-xs text-text-subtle"
+          >
+            {t(searchError, { max: MAX_SEARCH_LENGTH })}
+          </p>
         )}
 
         {mappable.length === 0 ? (

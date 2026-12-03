@@ -61,7 +61,7 @@ export function MensagensContent({ activeTab }: MensagensContentProps) {
 
   function departmentLabel(slug: string): string {
     const match = configuredDepts.find((d) => d.slug === slug);
-    return match?.label ?? slug;
+    return match?.label.pt ?? slug;
   }
 
   function markAsRead(id: string) {
@@ -185,15 +185,27 @@ export function MensagensContent({ activeTab }: MensagensContentProps) {
   ];
 
   const settingsAction = (
-    <AdminActionBar>
+    <AdminActionBar className="flex-wrap">
       <button
         type="button"
-        onClick={() => setRoutingOpen(true)}
-        className="flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
+        disabled={configQuery.isPending || configQuery.isFetching}
+        onClick={async () => {
+          if (configQuery.data || (await configQuery.refetch()).isSuccess) {
+            setRoutingOpen(true);
+          }
+        }}
+        className="flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
       >
         <Settings className="size-4" />
-        Configurar encaminhamento
+        {configQuery.isPending || configQuery.isFetching
+          ? "Carregando encaminhamento..."
+          : "Configurar encaminhamento"}
       </button>
+      {configQuery.isError && (
+        <span className="text-sm text-destructive" role="alert">
+          Não foi possível carregar os departamentos. Tente novamente.
+        </span>
+      )}
     </AdminActionBar>
   );
 

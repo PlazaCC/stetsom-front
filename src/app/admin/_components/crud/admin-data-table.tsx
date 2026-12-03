@@ -111,9 +111,9 @@ export function AdminDataTable<T>({
 
   React.useEffect(() => {
     if (!isReordering && previousDataRef.current !== data) {
+      previousDataRef.current = data;
       setOrderedData(data);
     }
-    previousDataRef.current = data;
   }, [data, isReordering]);
 
   const isReorderDisabled = Boolean(reorder?.disabled || isReordering);

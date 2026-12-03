@@ -42,6 +42,7 @@ export default async function SobrePage() {
     <div>
       {!heroData.hidden && (
         <AboutHeroSection
+          locale={locale}
           section={{
             url: heroData.url,
             imageAlt: heroData.imageAlt,

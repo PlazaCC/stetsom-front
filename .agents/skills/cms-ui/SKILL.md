@@ -30,6 +30,11 @@ before adding a screen, form, dialog, table, or any `src/components/ui` primitiv
   and `next/link`.
 - Prefer named components and early returns over long JSX expressions and nested
   ternaries. Promote selectors used by multiple features to the Admin shared folder.
+- **Language:** the CMS is exclusively pt-BR. Keep interface labels, help, validation,
+  empty states, and feedback as concise Portuguese strings in CMS components; do not
+  add CMS-only copy to the public site's locale JSON files or use `next-intl` for CMS
+  chrome. `I18nInput` is for multilingual content published on the public site, not
+  for translating the CMS interface. See `.claude/rules/i18n-multilanguage.md`.
 
 ## Installing a component
 
@@ -168,8 +173,9 @@ Rules:
   Never `fetch()` stetsom-api directly (`.claude/rules/api-integration.md`).
 - Surface API failures with `toApiError(err)` from `@/api/stetsom/orval-client`; branch on
   `err.code`, display `err.message`, never branch on the message text.
-- Every visible label/placeholder goes through next-intl messages and mock i18n uses the
-  `pt` key, not `pt-BR` (`.claude/rules/i18n-multilanguage.md`).
+- Keep CMS labels/placeholders in concise pt-BR. Public-site labels use next-intl
+  messages, and mock i18n uses the `pt` key, not `pt-BR`
+  (`.claude/rules/i18n-multilanguage.md`).
 
 ## Reference rules
 

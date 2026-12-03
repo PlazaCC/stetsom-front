@@ -13,9 +13,9 @@ export interface PublicConfigInput {
   company_whatsapp: string;
   company_address: string;
   warranty_float: PublicWarrantyFloatConfigInput;
-  /** Logo URL for light backgrounds, resolved to the requested locale */
+  /** Light logo URL for dark backgrounds, shared across locales */
   logo_dark?: string;
-  /** Logo URL for dark backgrounds, resolved to the requested locale */
+  /** Dark logo URL for light backgrounds, shared across locales */
   logo_white?: string;
   social_instagram?: string;
   social_facebook?: string;

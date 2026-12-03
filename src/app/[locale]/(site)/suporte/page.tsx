@@ -67,7 +67,9 @@ export default async function SuportePage({
         }) satisfies GetApiPagesSlug200,
     ),
     getApiPartnerLocations().catch(() => [] as GetApiPartnerLocations200Item[]),
-    getApiContactDepartments().catch(() => [] as PublicDepartmentItem[]),
+    getApiContactDepartments({ locale: apiLocale }).catch(
+      () => [] as PublicDepartmentItem[],
+    ),
     getApiFaqs({ locale: apiLocale }).catch(() => [] as FaqItem[]),
     getApiLegalPagesPublic({ locale: apiLocale }).catch(() => []),
     getApiConfigPublic({ locale: apiLocale }).catch(() => undefined),

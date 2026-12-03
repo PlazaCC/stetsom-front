@@ -4,7 +4,16 @@ import { SectionLabel } from "@/components/ui/section-label";
 import Image from "next/image";
 import { EditableSection } from "../../_components/editable-section";
 
+function keepPowerPhraseTogether(title?: string) {
+  // The CMS may wrap either word in inline formatting.
+  return title?.replace(
+    /\b(na)((?:<\/(?:span|strong|b|em|i|u|s)>)*)(?:[\s\u00a0]+|&nbsp;|<br\s*\/?\s*>)+((?:<(?:span|strong|b|em|i|u|s)\b[^>]*>\s*)*)(potência)\b/giu,
+    "$1$2\u00a0$3$4",
+  );
+}
+
 interface AboutHeroSectionProps {
+  locale: string;
   editable?: boolean;
   section: {
     url?: string;
@@ -22,6 +31,7 @@ interface AboutHeroSectionProps {
 
 export function AboutHeroSection({
   section,
+  locale,
   editable = false,
 }: Readonly<AboutHeroSectionProps>) {
   return (
@@ -45,8 +55,12 @@ export function AboutHeroSection({
               <SectionLabel label={section.label ?? ""} />
               <RichText
                 headingLevel={1}
-                content={section.title}
-                className="mt-1 font-sans-condensed text-5xl font-black text-white uppercase md:leading-18.5 lg:text-display-2xl"
+                content={
+                  locale === "pt-BR"
+                    ? keepPowerPhraseTogether(section.title)
+                    : section.title
+                }
+                className="mt-1 font-sans-condensed text-[clamp(2rem,12vw,3rem)] font-black text-white uppercase md:leading-18.5 lg:text-display-2xl"
               />
               <RichText
                 className="mt-4 max-w-125 text-base text-text-subtle-dark"

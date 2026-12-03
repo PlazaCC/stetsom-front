@@ -12,33 +12,86 @@ import {
   AdminRowAction,
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
-import type { Banner, BannersPayload } from "@/api/stetsom/model";
+import type { Banner, GetApiBannersParams } from "@/api/stetsom/model";
 import {
   getGetApiBannersQueryKey,
   patchApiBannersId,
   patchApiBannersIdPosition,
+  useGetApiBanners,
 } from "@/api/stetsom";
 import type { PatchApiBannersIdBodyStatus } from "@/api/stetsom/model";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Image as ImageIcon, Plus } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { formatDateRange } from "./banner-form";
 
 function toLocaleDisplay(locale: string): string {
-  if (locale === "pt-BR" || locale === "pt") return "PT";
-  if (locale === "en") return "EN";
-  return "ES";
+  return locale === "pt-BR" ? "PT" : locale.toUpperCase();
 }
 
-export function BannersContent({
-  initialBanners,
-}: {
-  initialBanners: BannersPayload;
-}) {
+const EMPTY_BANNERS: Banner[] = [];
+
+export function BannersContent() {
   const queryClient = useQueryClient();
   const toast = useAdminToast();
-  const banners = initialBanners.items;
+  const [locale, setLocale] = useState<GetApiBannersParams["locale"]>();
+  const [status, setStatus] = useState<GetApiBannersParams["status"]>();
+  const { data, isLoading, isError } = useGetApiBanners({
+    limit: 200,
+    locale,
+    status,
+  });
+  const banners = data?.items ?? EMPTY_BANNERS;
+  const hasFilters = Boolean(locale || status);
+  const repositionBanner = useMutation({
+    mutationFn: ({ id, position }: { id: string; position: number }) =>
+      patchApiBannersIdPosition(id, { position }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: getGetApiBannersQueryKey() }),
+    onError: (error) =>
+      toast.apiError(error, "Não foi possível reordenar os banners"),
+  });
+
+  const selectClass =
+    "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm";
+  const toolbar = (
+    <div className="flex flex-wrap items-center gap-2">
+      <select
+        aria-label="Idioma"
+        className={selectClass}
+        value={locale ?? ""}
+        disabled={repositionBanner.isPending}
+        onChange={(event) =>
+          setLocale(
+            (event.target.value || undefined) as GetApiBannersParams["locale"],
+          )
+        }
+      >
+        <option value="">Todos os idiomas</option>
+        <option value="pt">Português</option>
+        <option value="en">Inglês</option>
+        <option value="es">Espanhol</option>
+      </select>
+      <select
+        aria-label="Status"
+        className={selectClass}
+        value={status ?? ""}
+        disabled={repositionBanner.isPending}
+        onChange={(event) =>
+          setStatus(
+            (event.target.value || undefined) as GetApiBannersParams["status"],
+          )
+        }
+      >
+        <option value="">Todos os status</option>
+        <option value="ACTIVE">Ativo</option>
+        <option value="INACTIVE">Inativo</option>
+        <option value="SCHEDULED">Agendado</option>
+      </select>
+    </div>
+  );
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: getGetApiBannersQueryKey() });
@@ -52,13 +105,6 @@ export function BannersContent({
       id: string;
       body: { status: PatchApiBannersIdBodyStatus };
     }) => patchApiBannersId(id, body),
-  });
-
-  const repositionBanner = useMutation({
-    mutationFn: ({ id, position }: { id: string; position: number }) =>
-      patchApiBannersIdPosition(id, { position }),
-    onError: (error) =>
-      toast.apiError(error, "Não foi possível reordenar os banners"),
   });
 
   // The API already lists banners by `order`, the same sequence the home hero uses.
@@ -108,10 +154,11 @@ export function BannersContent({
     },
     {
       key: "available_locales",
-      header: "Idioma",
+      header: "Idiomas",
       render: (banner) => (
         <span className="text-xs text-muted-foreground">
-          {toLocaleDisplay(banner.available_locales?.[0] ?? "pt-BR")}
+          {banner.available_locales?.map(toLocaleDisplay).join(", ") ||
+            "Todos os idiomas"}
         </span>
       ),
     },
@@ -179,24 +226,31 @@ export function BannersContent({
       <AdminDataTable
         columns={columns}
         data={banners}
+        isLoading={isLoading}
+        error={isError ? "Não foi possível carregar os banners." : undefined}
         keyExtractor={(banner) => banner.id}
-        emptyTitle="Nenhum banner cadastrado"
-        emptyDescription="Crie um banner para destacar campanhas na página inicial."
+        emptyTitle={
+          hasFilters ? "Nenhum banner encontrado" : "Nenhum banner cadastrado"
+        }
+        emptyDescription={
+          hasFilters
+            ? "Altere os filtros para ver outros banners."
+            : "Crie um banner para destacar campanhas na página inicial."
+        }
         emptyIcon={ImageIcon}
-        emptyAction={createBannerAction}
+        emptyAction={hasFilters ? undefined : createBannerAction}
+        toolbar={toolbar}
         action={<AdminActionBar>{createBannerAction}</AdminActionBar>}
         reorder={{
-          disabled: banners.length !== initialBanners.total,
-          disabledReason:
-            "A ordem só pode ser alterada quando todos os banners estão carregados.",
+          disabled: hasFilters || banners.length !== data?.total,
+          disabledReason: hasFilters
+            ? "Limpe os filtros para reordenar os banners."
+            : "A ordem só pode ser alterada quando todos os banners estão carregados.",
           getLabel: (banner) => banner.name,
           onMove: async ({ item, toIndex }) => {
             await repositionBanner.mutateAsync({
               id: item.id,
               position: toIndex,
-            });
-            await queryClient.invalidateQueries({
-              queryKey: getGetApiBannersQueryKey(),
             });
           },
         }}

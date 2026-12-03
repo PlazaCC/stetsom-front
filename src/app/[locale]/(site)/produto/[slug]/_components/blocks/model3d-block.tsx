@@ -34,6 +34,8 @@ export function Model3DBlock({ block, rootProps }: BlockComponentProps) {
         backgroundColor={backgroundColor}
         backgroundImage={backgroundImage}
         loadingLabel={t("blockModel3dLoading")}
+        touchOrbitLabel={t("blockModel3dTouchOrbit")}
+        stopTouchOrbitLabel={t("blockModel3dStopTouchOrbit")}
       />
     </BlockArticle>
   );

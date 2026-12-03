@@ -21,6 +21,7 @@ import type {
 import type {
   ApiErrorPayload,
   ContactSubmitResponse,
+  GetApiContactDepartmentsParams,
   PostApiContactBody,
   PublicDepartmentItem,
 } from "../../model";
@@ -30,38 +31,47 @@ import { orvalClient } from "../../orval-client";
 /**
  * @summary List contact form departments
  */
-export const getApiContactDepartments = (signal?: AbortSignal) => {
+export const getApiContactDepartments = (
+  params?: GetApiContactDepartmentsParams,
+  signal?: AbortSignal,
+) => {
   return orvalClient<PublicDepartmentItem[]>({
     url: `/api/contact/departments`,
     method: "GET",
+    params,
     signal,
   });
 };
 
-export const getGetApiContactDepartmentsQueryKey = () => {
-  return [`/api/contact/departments`] as const;
+export const getGetApiContactDepartmentsQueryKey = (
+  params?: GetApiContactDepartmentsParams,
+) => {
+  return [`/api/contact/departments`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetApiContactDepartmentsQueryOptions = <
   TData = Awaited<ReturnType<typeof getApiContactDepartments>>,
   TError = ApiErrorPayload,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<
-      Awaited<ReturnType<typeof getApiContactDepartments>>,
-      TError,
-      TData
-    >
-  >;
-}) => {
+>(
+  params?: GetApiContactDepartmentsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiContactDepartments>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
   const { query: queryOptions } = options ?? {};
 
   const queryKey =
-    queryOptions?.queryKey ?? getGetApiContactDepartmentsQueryKey();
+    queryOptions?.queryKey ?? getGetApiContactDepartmentsQueryKey(params);
 
   const queryFn: QueryFunction<
     Awaited<ReturnType<typeof getApiContactDepartments>>
-  > = ({ signal }) => getApiContactDepartments(signal);
+  > = ({ signal }) => getApiContactDepartments(params, signal);
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof getApiContactDepartments>>,
@@ -79,6 +89,7 @@ export function useGetApiContactDepartments<
   TData = Awaited<ReturnType<typeof getApiContactDepartments>>,
   TError = ApiErrorPayload,
 >(
+  params: undefined | GetApiContactDepartmentsParams,
   options: {
     query: Partial<
       UseQueryOptions<
@@ -104,6 +115,7 @@ export function useGetApiContactDepartments<
   TData = Awaited<ReturnType<typeof getApiContactDepartments>>,
   TError = ApiErrorPayload,
 >(
+  params?: GetApiContactDepartmentsParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -129,6 +141,7 @@ export function useGetApiContactDepartments<
   TData = Awaited<ReturnType<typeof getApiContactDepartments>>,
   TError = ApiErrorPayload,
 >(
+  params?: GetApiContactDepartmentsParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -150,6 +163,7 @@ export function useGetApiContactDepartments<
   TData = Awaited<ReturnType<typeof getApiContactDepartments>>,
   TError = ApiErrorPayload,
 >(
+  params?: GetApiContactDepartmentsParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -163,7 +177,7 @@ export function useGetApiContactDepartments<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
-  const queryOptions = getGetApiContactDepartmentsQueryOptions(options);
+  const queryOptions = getGetApiContactDepartmentsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

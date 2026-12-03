@@ -121,6 +121,7 @@ export * from "./getApiBannersParams";
 export * from "./getApiBannersStatus";
 export * from "./getApiCategoriesParams";
 export * from "./getApiConfigPublicParams";
+export * from "./getApiContactDepartmentsParams";
 export * from "./getApiDownloads200";
 export * from "./getApiDownloads200ItemsItem";
 export * from "./getApiDownloads200ItemsItemProduct";

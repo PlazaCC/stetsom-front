@@ -100,7 +100,7 @@ export function EditorFooter({
   return (
     <div
       className={cn(
-        "z-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4",
+        "z-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-3 py-3 sm:px-6 sm:py-4",
         className,
       )}
     >
@@ -116,7 +116,7 @@ export function EditorFooter({
         )}
       </div>
 
-      <div className="flex flex-1 items-center justify-end gap-3">
+      <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:gap-3">
         {hasMenu && (
           <DropdownMenu>
             <DropdownMenuTrigger

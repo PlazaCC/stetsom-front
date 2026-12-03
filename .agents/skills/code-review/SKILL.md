@@ -94,6 +94,8 @@ Check each changed file against the rules in `.claude/rules/`:
 - `pnpm` — never `npm install` or `yarn add`
 - No comments unless WHY is non-obvious
 - No features beyond what the task requires
+- Apply i18n checks only to public-site UI; the CMS is pt-BR-only and its Portuguese
+  copy is intentional (`.claude/rules/i18n-multilanguage.md`).
 
 ---
 

@@ -46,7 +46,6 @@ interface CatalogContentProps {
    * instead of a product grid; `null`/absent on the Novidades and line views.
    */
   lineCards?: {
-    allProductsCoverUrl: string | null;
     lines: CatalogLineCardData[];
   } | null;
 }
@@ -160,8 +159,11 @@ function CatalogContentInner({
   // Etapa intermediária da taxonomia: categoria escolhida sem linha selecionada
   // mostra as linhas da categoria em cards (em vez do grid de produtos). Com
   // busca ou filtros ligados, vai direto aos produtos — mesma regra da página.
+  const hasLines = categories.some(
+    ({ slug, lines }) => slug === activeCategorySlug && lines.length > 0,
+  );
   const isLineCardsView =
-    lineCards !== null &&
+    Boolean(lineCards?.lines.length) &&
     activeCategory !== "todos" &&
     activeLine === "todas" &&
     !showAll &&
@@ -230,7 +232,7 @@ function CatalogContentInner({
             <div className="min-w-0 flex-1">
               <CatalogDesktopActions
                 onToggleFilters={() => setSidebarOpen(true)}
-                hasCategory={activeCategory !== "todos"}
+                hasCategory={hasLines}
                 showAll={showAll}
                 onShowAll={() => setShowAll(true)}
                 onBackToLines={() => setShowAll(false)}
@@ -238,7 +240,7 @@ function CatalogContentInner({
 
               <CatalogMobileActions
                 onToggleFilters={() => setSidebarOpen(true)}
-                hasCategory={activeCategory !== "todos"}
+                hasCategory={hasLines}
                 showAll={showAll}
                 onShowAll={() => setShowAll(true)}
                 onBackToLines={() => setShowAll(false)}
@@ -269,9 +271,7 @@ function CatalogContentInner({
               {isLineCardsView ? (
                 <CatalogLinesGrid
                   lines={lineCards?.lines ?? []}
-                  allProductsCoverUrl={lineCards?.allProductsCoverUrl ?? null}
                   onSelectLine={setActiveLine}
-                  onSelectAll={() => setShowAll(true)}
                 />
               ) : (
                 <CatalogProductsList
