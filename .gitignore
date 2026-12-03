@@ -12,6 +12,9 @@
 
 # testing
 /coverage
+/.sonar-local/
+/.scannerwork/
+/.pnpm-store/
 
 # next.js
 /.next/

@@ -1,0 +1,11 @@
+# SonarQube local
+
+Run `pnpm sonar` from this repository root. This repository owns its scanner script, Docker Compose file, project configuration, local issue report, metric snapshot, and readable summary; it does not call files from `stetsom-api`.
+
+Requirements: Node.js 20+ and Docker Desktop/Engine with Compose. The local Community Build dashboard is <http://localhost:9000>. No external Sonar account, GitHub Actions job, application/server environment variable, or deploy change is needed.
+
+The runner automatically reads the saved local credentials shared by both repositories: `%LOCALAPPDATA%\stetsom-sonar\credentials.json` on Windows, or `$XDG_STATE_HOME/stetsom-sonar/credentials.json` (`~/.local/state/...` by default) elsewhere. It can migrate the ignored legacy `.sonar-local/credentials.json` from this repository. On a fresh Sonar instance, it initializes the local admin password and analysis token once, then reuses them without prompting for a login. The password and token are never printed or committed. The runner disables forced authentication so public projects can be browsed anonymously; this instance is bound to `127.0.0.1:9000` and is intended only for local audits. Keep it loopback-only. The saved admin credentials remain available for administration, and the setting can be restored with `pnpm sonar:auth:on`. If an existing Sonar database has no saved credentials, Sonar cannot reveal the old password; restore the ignored credential file or reset the local instance before running. Raw issues and scanner logs stay in ignored `.sonar-local/reports/`; the sanitized JSON and readable Markdown summary are generated in `docs/quality/`. README badge values are refreshed from the metric snapshot; no badge image assets are generated.
+
+`pnpm sonar:check` performs only the lightweight consistency check for this repository. It does not start Docker, contact SonarQube, run tests, or scan. `node scripts/sonar.mjs --skip-scan` refreshes the local snapshot and summary from the running dashboard without starting a scan.
+
+Coverage is read from `coverage/lcov.info`. A Sonar value of 0% without that report means coverage has not been measured. See [local quality targets](QUALITY_SONAR.md) before interpreting the baseline.

@@ -41,6 +41,13 @@ Full schema rules: `.agents/rules/product-data-schema.md` and `.agents/rules/api
 
 A knowledge graph lives in `graphify-out/` (`GRAPH_REPORT.md`, `graph.html`, `graph.json`). Read it before exploring unfamiliar parts of the codebase. Regenerate with `/graphify` (Claude Code). See `.agents/rules/graphify.md` for per-agent capabilities.
 
+## Local Sonar
+
+- For Sonar tasks, first read `.agents/rules/sonar-workflow.md` and the committed `docs/quality/SONAR_SUMMARY.md` / `SONAR_ISSUES.md` reports.
+- `pnpm sonar` runs the full local analysis; `pnpm sonar:check` only validates local artifacts and the numeric README badges.
+- The local Quality Gate targets Security, Reliability, and Maintainability A; at least 80% measured LCOV coverage; duplication below 3%; zero open bugs, vulnerabilities, and code smells; and 100% hotspot review. Current reports are not a pass until all targets are met.
+- Sonar stays out of GitHub Actions and requires no hosted Sonar account. Raw reports and credentials remain ignored under `.sonar-local/` / local user state.
+
 ## AI-Driven Workflow
 
 **Cycle:** `/brainstorm` → implement on `develop` → `/release` (PR develop→main) → preview → merge.

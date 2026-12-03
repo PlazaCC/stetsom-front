@@ -12,7 +12,11 @@
     "api:generate": "orval",
     "api:watch": "orval --watch",
     "mock:dump": "node scripts/dump-mock-data.mjs",
-    "mock:validate": "node scripts/validate-mock-data.mjs"
+    "mock:validate": "node scripts/validate-mock-data.mjs",
+    "sonar": "node scripts/sonar.mjs",
+    "sonar:check": "node scripts/sonar.mjs --check",
+    "sonar:auth:on": "node scripts/sonar.mjs --auth-on",
+    "sonar:auth:off": "node scripts/sonar.mjs --auth-off"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

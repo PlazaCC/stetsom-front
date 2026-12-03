@@ -1,0 +1,556 @@
+{
+  "project": "Stetsom Frontend",
+  "key": "stetsom-front-local",
+  "analysisDate": "2026-12-03T06:50:11+0000",
+  "issues": [
+    {
+      "severity": "MAJOR",
+      "type": "BUG",
+      "rule": "typescript:S3923",
+      "file": "src/app/[locale]/(site)/_components/featured-tab-strip.tsx",
+      "line": 48,
+      "message": "This conditional operation returns the same value whether the condition is \"true\" or \"false\".",
+      "effort": "15min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6848",
+      "file": "src/app/[locale]/(site)/produto/[slug]/_components/product-detail-view.tsx",
+      "line": 153,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/[locale]/(site)/produto/[slug]/page.tsx",
+      "line": 34,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/[locale]/(site)/produtos/_components/catalog-filter-fields.tsx",
+      "line": 130,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/[locale]/(site)/produtos/_components/catalog-filter-fields.tsx",
+      "line": 146,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/[locale]/(site)/produtos/_components/catalog-filter-fields.tsx",
+      "line": 186,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/[locale]/(site)/produtos/_components/catalog-filter-fields.tsx",
+      "line": 230,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "CRITICAL",
+      "type": "VULNERABILITY",
+      "rule": "typescript:S5852",
+      "file": "src/app/[locale]/(site)/sobre/_components/about-hero-section.tsx",
+      "line": 10,
+      "message": "Fix this regular expression that is vulnerable to exponential backtracking, as it can lead to denial of service.",
+      "effort": "30min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/[locale]/(site)/sobre/_components/quality-video-hero.tsx",
+      "line": 133,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6848",
+      "file": "src/app/[locale]/(site)/sobre/_components/quality-video-hero.tsx",
+      "line": 183,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/[locale]/(site)/sobre/_components/timeline-carousel-card.tsx",
+      "line": 39,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/[locale]/(site)/sobre/_components/timeline-carousel-card.tsx",
+      "line": 48,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/[locale]/(site)/suporte/_components/support-cards.tsx",
+      "line": 36,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/[locale]/(site)/suporte/_components/support-cards.tsx",
+      "line": 73,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/[locale]/(site)/suporte/_components/support-cards.tsx",
+      "line": 76,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6848",
+      "file": "src/app/admin/_components/admin-sidebar.tsx",
+      "line": 193,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6848",
+      "file": "src/app/admin/_components/crud/admin-tag-input.tsx",
+      "line": 44,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6848",
+      "file": "src/app/admin/_components/crud/block-manager.tsx",
+      "line": 284,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6848",
+      "file": "src/app/admin/_components/crud/block-manager.tsx",
+      "line": 288,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/block-style-form.tsx",
+      "line": 83,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/block-style-form.tsx",
+      "line": 101,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/block-style-form.tsx",
+      "line": 125,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/block-style-form.tsx",
+      "line": 138,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 63,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 71,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 95,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 142,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 150,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 157,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 191,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 230,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 252,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 261,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 322,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/app/admin/_components/crud/product-block-registry.tsx",
+      "line": 343,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/admin/_components/crud/status-badge.tsx",
+      "line": 59,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/admin/_components/crud/status-badge.tsx",
+      "line": 120,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/admin/_components/product-wizard/spec-table.tsx",
+      "line": 718,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/admin/_components/product-wizard/spec-table.tsx",
+      "line": 829,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S7773",
+      "file": "src/app/admin/_components/session-expiry-warning.tsx",
+      "line": 36,
+      "message": "Prefer `Number.NaN` over `NaN`.",
+      "effort": "2min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "BUG",
+      "rule": "typescript:S9383",
+      "file": "src/app/admin/_components/session-expiry-warning.tsx",
+      "line": 72,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "BUG",
+      "rule": "typescript:S9383",
+      "file": "src/app/admin/_components/session-expiry-warning.tsx",
+      "line": 74,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/admin/configuracoes/_components/legal-pages-content.tsx",
+      "line": 183,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/admin/mensagens/_components/department-routing-modal.tsx",
+      "line": 38,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/admin/paginas/_components/banners-summary-panel.tsx",
+      "line": 146,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "VULNERABILITY",
+      "rule": "typescript:S2245",
+      "file": "src/app/admin/paginas/_components/section-form-renderer.tsx",
+      "line": 73,
+      "message": "Make sure that using this pseudorandom number generator is safe here.",
+      "effort": "10min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6845",
+      "file": "src/app/admin/paginas/_components/section-form-renderer.tsx",
+      "line": 493,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "BUG",
+      "rule": "typescript:S7727",
+      "file": "src/app/admin/paginas/_components/section-form-renderer.tsx",
+      "line": 712,
+      "message": "Do not pass function `itemId` directly to `.map(…)`.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/admin/paginas/_components/section-form-renderer.tsx",
+      "line": 727,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/app/admin/parceiros/_components/parceiros-content.tsx",
+      "line": 93,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "CRITICAL",
+      "type": "BUG",
+      "rule": "typescript:S2871",
+      "file": "src/app/admin/parceiros/_components/parceiros-content.tsx",
+      "line": 743,
+      "message": "Provide a compare function to avoid sorting elements alphabetically.",
+      "effort": "10min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "BUG",
+      "rule": "css:S4656",
+      "file": "src/app/globals.css",
+      "line": 259,
+      "message": "Duplicate property \"border\"",
+      "effort": "1min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S6853",
+      "file": "src/components/ui/label.tsx",
+      "line": 9,
+      "message": "A form label must be associated with a control.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "BUG",
+      "rule": "typescript:S3923",
+      "file": "src/components/ui/section-label.tsx",
+      "line": 26,
+      "message": "This conditional operation returns the same value whether the condition is \"true\" or \"false\".",
+      "effort": "15min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "BUG",
+      "rule": "typescript:S3923",
+      "file": "src/components/ui/section-label.tsx",
+      "line": 31,
+      "message": "This conditional operation returns the same value whether the condition is \"true\" or \"false\".",
+      "effort": "15min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S7767",
+      "file": "src/hooks/use-local-draft.ts",
+      "line": 65,
+      "message": "Use `Math.trunc` instead of `| 0`.",
+      "effort": "5min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/lib/redirects/path.ts",
+      "line": 40,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/lib/utils/block-text.ts",
+      "line": 30,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/lib/utils/product.ts",
+      "line": 305,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/lib/utils/product.ts",
+      "line": 307,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    },
+    {
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "rule": "typescript:S8786",
+      "file": "src/lib/warranty-float.ts",
+      "line": 38,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "effort": "20min"
+    }
+  ]
+}
