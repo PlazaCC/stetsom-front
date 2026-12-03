@@ -8,15 +8,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  Cpu,
-  LayoutDashboard,
-  type LucideIcon,
-  Star,
-  Volume2,
-  Waves,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
+import { getCategoryFallbackIcon } from "@/lib/category-icons";
 
 interface CategoryOption {
   name: string;
@@ -28,25 +22,20 @@ type CategoryIcon =
   | { kind: "lucide"; Icon: LucideIcon; size: number }
   | { kind: "image"; src: string; width: number; height: number };
 
-const TODOS_ICON: CategoryIcon = { kind: "lucide", Icon: Star, size: 32 };
-
-const DEFAULT_CATEGORY_ICON: CategoryIcon = {
-  kind: "lucide",
-  Icon: LayoutDashboard,
-  size: 67,
-};
-
-const STATIC_CATEGORY_ICONS: Record<string, CategoryIcon> = {
-  amplificadores: { kind: "lucide", Icon: Volume2, size: 67 },
-  processadores: { kind: "lucide", Icon: Cpu, size: 67 },
-  crossovers: { kind: "lucide", Icon: Waves, size: 67 },
-};
-
 function resolveCategoryIcon(cat: CategoryOption): CategoryIcon {
-  if (cat.slug === "todos") return TODOS_ICON;
+  if (cat.slug === "todos")
+    return {
+      kind: "lucide",
+      Icon: getCategoryFallbackIcon(cat.slug),
+      size: 32,
+    };
   if (cat.iconUrl)
-    return { kind: "image", src: cat.iconUrl, width: 96, height: 68 };
-  return STATIC_CATEGORY_ICONS[cat.slug] ?? DEFAULT_CATEGORY_ICON;
+    return { kind: "image", src: cat.iconUrl, width: 96, height: 96 };
+  return {
+    kind: "lucide",
+    Icon: getCategoryFallbackIcon(cat.slug),
+    size: 67,
+  };
 }
 
 interface CatalogCategoryBarProps {

@@ -67,19 +67,17 @@ export function ProductCard({
       className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-white transition-all hover:border-brand hover:shadow-md"
     >
       {/* Image area */}
-      <div className="relative flex flex-1 items-center justify-center p-4">
+      <div className="relative aspect-square w-full shrink-0">
         {img ? (
-          <div className="relative h-32.5 w-full">
-            <Image
-              src={img}
-              alt={name}
-              fill
-              sizes="160px"
-              className="object-contain"
-            />
-          </div>
+          <Image
+            src={img}
+            alt={name}
+            fill
+            sizes="(min-width: 1280px) 20vw, (min-width: 768px) 28vw, 45vw"
+            className="object-contain p-4"
+          />
         ) : (
-          <div className="h-20 w-24 rounded bg-muted" />
+          <div className="absolute inset-1/4 rounded bg-muted" />
         )}
 
         {/* Status badge (e.g. NOVO, DESCONTINUADO) */}

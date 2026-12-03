@@ -30,14 +30,7 @@ export function FeaturedProductCard({
       )}
     >
       {/* Mini-banner — full-bleed inside the card */}
-      <div
-        className={cn(
-          "relative w-full",
-          isSpotlight
-            ? "aspect-square lg:aspect-10/9"
-            : "aspect-square lg:aspect-auto lg:min-h-0 lg:flex-1",
-        )}
-      >
+      <div className={cn("relative aspect-square w-full shrink-0")}>
         {imageUrl ? (
           <Image
             src={imageUrl}

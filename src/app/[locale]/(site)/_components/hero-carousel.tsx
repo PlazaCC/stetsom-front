@@ -99,19 +99,19 @@ export default function HeroCarousel({ slides }: Readonly<HeroCarouselProps>) {
           const bannerContent = (
             <>
               <Image
-                className="absolute inset-0 object-cover sm:hidden"
+                className="absolute inset-0 object-cover xl:hidden"
                 src={mobileSrc}
                 alt="Banner Stetsom"
                 fill
-                sizes="(min-width: 640px) 0px, 100vw"
+                sizes="(min-width: 1280px) 0px, 100vw"
                 priority={index === 0}
               />
               <Image
-                className="absolute inset-0 hidden object-cover sm:block"
+                className="absolute inset-0 hidden object-cover xl:block"
                 src={slide.desktop_image_url}
                 alt="Banner Stetsom"
                 fill
-                sizes="(max-width: 639px) 0px, 100vw"
+                sizes="(max-width: 1279px) 0px, 100vw"
                 priority={index === 0}
               />
 

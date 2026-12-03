@@ -54,7 +54,9 @@ export function AssetGridCard({ asset, onEdit, onDelete }: AssetGridCardProps) {
           <img
             src={fileUrl}
             alt={assetAltText(asset)}
-            className="size-full object-cover"
+            loading="lazy"
+            decoding="async"
+            className="size-full object-contain p-2"
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = "none";
             }}

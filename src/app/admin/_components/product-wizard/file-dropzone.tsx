@@ -24,6 +24,7 @@ interface FileDropzoneProps {
   icon: LucideIcon;
   files: WizardFile[];
   accept?: string;
+  hint?: string;
   multiple?: boolean;
   onAdd: (file: WizardFile) => void;
   onRemove: (id: string) => void;
@@ -38,6 +39,7 @@ export function FileDropzone({
   icon: Icon,
   files,
   accept = ".pdf",
+  hint,
   multiple = true,
   onAdd,
   onRemove,
@@ -86,6 +88,7 @@ export function FileDropzone({
           </span>
         </button>
       )}
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
 
       {files.length > 0 && (
         <ul className="space-y-2">
@@ -118,6 +121,7 @@ export function FileDropzone({
           type={type}
           listTypes={adoptsUnsorted ? [type, LibraryAssetType.PDF] : undefined}
           accept={accept}
+          hint={hint}
           onClose={() => setPickerOpen(false)}
           onPick={(asset) => void addPicked(asset)}
         />

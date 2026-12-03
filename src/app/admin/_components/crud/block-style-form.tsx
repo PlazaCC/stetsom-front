@@ -102,6 +102,7 @@ export function BlockStyleForm({
         <LibraryAssetPicker
           type="IMAGE"
           variant="image"
+          hint="Fundo responsivo 16:9. Em celular, reserve 40% de cada lado e 10% acima/abaixo para o cover."
           value={
             readLibraryAssetRef(
               style as Record<string, unknown>,

@@ -1,5 +1,6 @@
 import type { LibraryAsset } from "@/api/stetsom/model";
 import { LibraryAssetType } from "@/api/stetsom/model";
+import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
 import {
   BadgeCheck,
   Box,
@@ -46,7 +47,7 @@ export interface TabConfig {
   canUpload?: boolean;
 }
 
-const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/svg+xml";
+const IMAGE_ACCEPT = CMS_IMAGE_ACCEPT;
 const PDF_ACCEPT = "application/pdf";
 /** Office and plain-text documents — mirrors the OTHER mimes allowed by the API. */
 const DOCUMENT_ACCEPT = [
@@ -136,7 +137,7 @@ export const UPLOAD_CONFIG: Record<Tab, TabConfig> = {
     libraryType: LibraryAssetType.FEATURED_PRODUCT_COVER,
   },
   "category-icons": {
-    accept: "image/svg+xml,image/png,image/webp",
+    accept: IMAGE_ACCEPT,
     uploadLabel: "Enviar ícones",
     emptyLabel: "Nenhum ícone de categoria encontrado.",
     emptyDescription:
@@ -325,6 +326,9 @@ export function isImageAsset(asset: LibraryAsset): boolean {
   return (
     asset.type === LibraryAssetType.IMAGE ||
     asset.type === LibraryAssetType.CATEGORY_ICON ||
-    asset.type === LibraryAssetType.FEATURED_PRODUCT_COVER
+    asset.type === LibraryAssetType.FEATURED_PRODUCT_COVER ||
+    asset.type === LibraryAssetType.CDS_AND_PHOTOS ||
+    asset.type === LibraryAssetType.WALLPAPERS_AND_BANNERS ||
+    asset.type === LibraryAssetType.LOGOS
   );
 }

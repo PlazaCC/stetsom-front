@@ -30,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
-import type { LibraryUrlOnlyRef } from "@/app/admin/_components/crud/library-asset-ref";
+import type { LibraryAssetRef } from "@/app/admin/_components/crud/library-asset-ref";
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
 import { Plus, Trash2 } from "lucide-react";
 import { getApiProductsAdminId, useGetApiCategoriesAdmin } from "@/api/stetsom";
@@ -175,9 +175,16 @@ function Field({ field, data, onChange, showErrors }: FieldProps) {
       );
 
     case "asset": {
-      // Page-section `data` only persists a flat URL for this field kind —
-      // the public renderer never reads a sibling `library_id`.
-      const value: LibraryUrlOnlyRef = { file_url: asStr(data[field.key]) };
+      // Store the library ID as the source of truth and keep its current URL as
+      // a compatibility fallback for existing page renderers and previews.
+      const libraryIdKey =
+        field.key === "url"
+          ? "library_id"
+          : field.key.replace(/_url$/, "_library_id");
+      const value: LibraryAssetRef = {
+        library_id: asStr(data[libraryIdKey]),
+        file_url: asStr(data[field.key]),
+      };
       return (
         <LibraryAssetPicker
           label={field.label}
@@ -185,10 +192,19 @@ function Field({ field, data, onChange, showErrors }: FieldProps) {
           listTypes={field.listTypes}
           variant={field.variant ?? "image"}
           accept={field.accept}
+          hint={field.hint}
           value={value}
-          onChange={(asset) =>
-            onChange({ ...data, [field.key]: asset?.file_url ?? "" })
-          }
+          onChange={(asset) => {
+            const next = { ...data };
+            if (asset) {
+              next[libraryIdKey] = asset.library_id;
+              next[field.key] = asset.file_url;
+            } else {
+              delete next[libraryIdKey];
+              delete next[field.key];
+            }
+            onChange(next);
+          }}
         />
       );
     }
@@ -584,7 +600,7 @@ function FeaturedTabEditor({
                     (cover) => cover.product_id === product.id,
                   )?.cover_library_id,
                 }}
-                hint="Imagem quadrada (1:1), recomendada em 1200 × 1200 px; mantenha o conteúdo centralizado. Máximo: 10 MB."
+                hint="Capa 1:1, ideal 1200 × 1200 px. Com cover, zoom de 5% e cantos arredondados, reserve 13% de cada borda."
                 onChange={(asset) =>
                   onChange({
                     ...tab,

@@ -7,10 +7,7 @@
  */
 
 export type PostApiProductsBodyName = {
-  /**
-   * @minLength 1
-   * @maxLength 2000
-   */
+  /** @maxLength 2000 */
   pt: string;
   /** @maxLength 2000 */
   en?: string;

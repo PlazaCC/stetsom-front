@@ -60,7 +60,7 @@ export function CatalogProductsList({
                   aria-hidden="true"
                   className="flex flex-col overflow-hidden rounded-lg border border-border bg-white"
                 >
-                  <div className="flex h-40.5 items-center justify-center p-4">
+                  <div className="relative flex aspect-square w-full shrink-0 items-center justify-center">
                     <Skeleton className="h-28 w-3/4" />
                   </div>
                   <div className="flex flex-col gap-2 border-t border-border bg-card p-3">

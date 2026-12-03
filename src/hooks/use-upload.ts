@@ -11,6 +11,10 @@ import {
   postApiLibraryIdVersions,
 } from "@/api/stetsom";
 import { fetchWithSessionRefresh } from "@/lib/api/session-refresh";
+import {
+  CMS_ALLOWED_MIME_TYPES,
+  CMS_UPLOAD_MAX_SIZES,
+} from "@/lib/cms/constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
@@ -57,27 +61,9 @@ function makePreviewUrl(file: File): string | undefined {
   return file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
 }
 
-const ALLOWED_MIMES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/svg+xml",
-  "video/mp4",
-  "video/webm",
-  "application/pdf",
-  "model/gltf-binary",
-  "model/gltf+json",
-  "application/zip",
-  "application/x-zip-compressed",
-  // Documents — the "Outros" shelf. Must mirror ALLOWED_MIME_TYPES in the API.
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "text/plain",
-  "text/csv",
-]);
+const ALLOWED_MIMES = new Set<string>(
+  Object.values(CMS_ALLOWED_MIME_TYPES).flat(),
+);
 
 /** Canonical MIME by file extension. Browsers are inconsistent for these
  *  binary types — `.glb`/`.gltf`/`.zip` are often left empty or reported with
@@ -145,6 +131,31 @@ export function useLibraryUpload() {
     );
   }
 
+  function validateFile(entryId: string, file: File): string | undefined {
+    const mimeType = resolveMimeType(file);
+    if (!ALLOWED_MIMES.has(mimeType)) {
+      patch(entryId, {
+        status: "error",
+        error: `Tipo "${mimeType}" não permitido.`,
+      });
+      return undefined;
+    }
+
+    const mimeGroup = Object.entries(CMS_ALLOWED_MIME_TYPES).find(([, mimes]) =>
+      (mimes as readonly string[]).includes(mimeType),
+    )?.[0] as keyof typeof CMS_UPLOAD_MAX_SIZES | undefined;
+    const maxSize = mimeGroup ? CMS_UPLOAD_MAX_SIZES[mimeGroup] : undefined;
+    if (maxSize !== undefined && file.size > maxSize) {
+      patch(entryId, {
+        status: "error",
+        error: `Arquivo acima do limite de ${maxSize / 1048576} MB.`,
+      });
+      return undefined;
+    }
+
+    return mimeType;
+  }
+
   /** Steps 1–2 of the upload flow: presign + PUT to storage. Shared by the
    *  "create asset" and "add version" paths. */
   async function presignAndPut(
@@ -206,14 +217,8 @@ export function useLibraryUpload() {
   ): Promise<boolean> {
     const { id } = entry;
 
-    const mimeType = resolveMimeType(file);
-    if (!ALLOWED_MIMES.has(mimeType)) {
-      patch(id, {
-        status: "error",
-        error: `Tipo "${mimeType}" não permitido.`,
-      });
-      return false;
-    }
+    const mimeType = validateFile(id, file);
+    if (!mimeType) return false;
 
     try {
       const { presign, dims } = await presignAndPut(id, file);
@@ -268,14 +273,8 @@ export function useLibraryUpload() {
   ): Promise<boolean> {
     const { id } = entry;
 
-    const mimeType = resolveMimeType(file);
-    if (!ALLOWED_MIMES.has(mimeType)) {
-      patch(id, {
-        status: "error",
-        error: `Tipo "${mimeType}" não permitido.`,
-      });
-      return false;
-    }
+    const mimeType = validateFile(id, file);
+    if (!mimeType) return false;
 
     try {
       const { presign, dims } = await presignAndPut(id, file);

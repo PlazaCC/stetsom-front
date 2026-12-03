@@ -211,6 +211,11 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
         <LibraryAssetPicker
           type="IMAGE"
           variant="image"
+          hint={
+            str(data, "layout") === "side"
+              ? "Imagem 4:3 ou 1:1; o layout mantém a proporção. Margem extra: 0%."
+              : "Imagem horizontal 16:9, ideal 1920 × 1080 px; o layout mantém a proporção. Margem extra: 0%."
+          }
           value={
             readLibraryAssetRef(
               data,
@@ -302,6 +307,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
           type="MODEL3D"
           variant="file"
           accept=".glb,model/gltf-binary"
+          hint="Modelo 3D em .glb (até 100 MB). Verifique se o arquivo abre corretamente antes de publicar."
           value={
             readLibraryAssetRef(
               data,
@@ -338,6 +344,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
           <LibraryAssetPicker
             type="IMAGE"
             variant="image"
+            hint="Fundo 16:9. O visualizador preserva essa proporção; margem extra: 0%."
             value={
               readLibraryAssetRef(
                 data,
@@ -370,6 +377,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
               key={i}
               type="IMAGE"
               variant="image"
+              hint="Miniatura 1:1, com cantos arredondados. Reserve 8% de cada borda."
               value={img}
               onChange={(a) => {
                 const next = [...images];
@@ -384,6 +392,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
             type="IMAGE"
             variant="image"
             value={null}
+            hint="Miniatura 1:1, com cantos arredondados. Reserve 8% de cada borda."
             onChange={(a) => {
               if (a)
                 onChange({

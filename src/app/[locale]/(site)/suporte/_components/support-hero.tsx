@@ -1,5 +1,6 @@
 import { Container } from "@/components/ui/container";
 import { RichText } from "@/components/editor/block-text/rich-text";
+import Image from "next/image";
 
 type SupportHeroData = {
   image?: string;
@@ -18,6 +19,16 @@ interface SupportHeroProps {
 export function SupportHero({ hero }: Readonly<SupportHeroProps>) {
   return (
     <section className="relative hero-offset w-full overflow-hidden bg-brand-dark">
+      {hero.image && (
+        <Image
+          src={hero.image}
+          alt=""
+          fill
+          sizes="100vw"
+          aria-hidden="true"
+          className="object-cover opacity-35"
+        />
+      )}
       <div className="bg-radial-dark absolute inset-0" />
       <div className="bg-gradient-fade-black absolute inset-0" />
       <Container className="relative z-10 flex h-full flex-col justify-center pb-6 md:flex-row md:items-end md:justify-between">

@@ -31,7 +31,9 @@ function AssetThumb({ asset }: { asset: LibraryAsset }) {
       <img
         src={url}
         alt={assetAltText(asset)}
-        className="size-9 shrink-0 rounded-md object-cover"
+        loading="lazy"
+        decoding="async"
+        className="size-9 shrink-0 rounded-md bg-muted object-contain p-0.5"
       />
     );
   }

@@ -24,6 +24,9 @@ export function AssetTypeIcon({
       return <Box className={className} />;
     case LibraryAssetType.IMAGE:
     case LibraryAssetType.FEATURED_PRODUCT_COVER:
+    case LibraryAssetType.CDS_AND_PHOTOS:
+    case LibraryAssetType.WALLPAPERS_AND_BANNERS:
+    case LibraryAssetType.LOGOS:
       return <ImageIcon className={className} />;
     case LibraryAssetType.CATEGORY_ICON:
       return <Shapes className={className} />;

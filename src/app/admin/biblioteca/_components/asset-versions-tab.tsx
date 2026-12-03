@@ -2,13 +2,45 @@
 
 import { deleteApiLibraryIdVersionsVersionId } from "@/api/stetsom";
 import type { AssetVersion, LibraryAsset } from "@/api/stetsom/model";
+import { LibraryAssetType } from "@/api/stetsom/model";
 import { Button } from "@/components/ui/button";
+import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { useLibraryUpload } from "@/hooks/use-upload";
 import { cn } from "@/lib/utils";
 import { Trash2, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { formatBytes, formatDate } from "./lib";
+
+const IMAGE_ASSET_TYPES = new Set<LibraryAssetType>([
+  LibraryAssetType.IMAGE,
+  LibraryAssetType.CATEGORY_ICON,
+  LibraryAssetType.FEATURED_PRODUCT_COVER,
+  LibraryAssetType.CDS_AND_PHOTOS,
+  LibraryAssetType.WALLPAPERS_AND_BANNERS,
+  LibraryAssetType.LOGOS,
+]);
+
+function versionAccept(type: LibraryAssetType): string {
+  if (IMAGE_ASSET_TYPES.has(type)) return CMS_IMAGE_ACCEPT;
+  switch (type) {
+    case LibraryAssetType.VIDEO:
+      return "video/mp4,video/webm";
+    case LibraryAssetType.MODEL3D:
+      return "model/gltf-binary,model/gltf+json,.glb,.gltf";
+    case LibraryAssetType.IMAGE_PACK:
+      return "application/zip,application/x-zip-compressed,.zip";
+    case LibraryAssetType.PDF:
+    case LibraryAssetType.MANUAL:
+    case LibraryAssetType.CATALOG:
+    case LibraryAssetType.CERTIFICATE:
+      return "application/pdf";
+    case LibraryAssetType.OTHER:
+      return ".doc,.docx,.xls,.xlsx,.txt,.csv";
+    default:
+      return CMS_IMAGE_ACCEPT;
+  }
+}
 
 interface AssetVersionsTabProps {
   asset: LibraryAsset;
@@ -131,7 +163,19 @@ export function AssetVersionsTab({ asset, onUploaded }: AssetVersionsTabProps) {
           <UploadCloud />
           {busy ? "Enviando nova versão…" : "Enviar nova versão"}
         </Button>
-        <input ref={inputRef} type="file" hidden onChange={handleFile} />
+        {IMAGE_ASSET_TYPES.has(asset.type) ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Mantenha a proporção e o enquadramento da imagem atual. Tamanho
+            máximo: 10 MB.
+          </p>
+        ) : null}
+        <input
+          ref={inputRef}
+          type="file"
+          accept={versionAccept(asset.type)}
+          hidden
+          onChange={handleFile}
+        />
       </div>
     </div>
   );

@@ -102,10 +102,11 @@ export function LibraryUploadDialog({
     () => items.reduce((total, item) => total + item.file.size, 0),
     [items],
   );
+  const entriesById = new Map(
+    entries.map((entry) => [entry.id, entry] as const),
+  );
   const uploadEntries = items.map((item) =>
-    item.uploadId
-      ? entries.find((entry) => entry.id === item.uploadId)
-      : undefined,
+    item.uploadId ? entriesById.get(item.uploadId) : undefined,
   );
   const pendingItems = items.filter((item) => !item.uploadId);
   const canSubmit = pendingItems.length > 0 && !isUploading;
@@ -139,13 +140,15 @@ export function LibraryUploadDialog({
     const created = uploadItems(
       pendingItems.map(({ file, type }) => ({ file, type })),
     );
+    const uploadIds = new Map<string, string>();
+    pendingItems.forEach((item, index) => {
+      const uploadId = created[index]?.id;
+      if (uploadId) uploadIds.set(item.id, uploadId);
+    });
     setItems((current) =>
       current.map((item) => ({
         ...item,
-        uploadId:
-          item.uploadId ??
-          created[pendingItems.findIndex((pending) => pending.id === item.id)]
-            ?.id,
+        uploadId: item.uploadId ?? uploadIds.get(item.id),
       })),
     );
   }
@@ -267,6 +270,8 @@ export function LibraryUploadDialog({
                             <img
                               src={item.previewUrl}
                               alt=""
+                              loading="lazy"
+                              decoding="async"
                               className="size-full object-cover"
                             />
                           ) : (

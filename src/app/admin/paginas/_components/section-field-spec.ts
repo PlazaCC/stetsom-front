@@ -49,6 +49,8 @@ export type FieldSpec = (
       listTypes?: GetApiLibraryType[];
       variant?: "image" | "file";
       accept?: string;
+      /** Instructions shown beside the selected asset and in the upload tab. */
+      hint?: string;
     }
   | {
       kind: "list";
@@ -169,7 +171,13 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       icon: LayoutTemplate,
       kind: "editable",
       fields: [
-        { kind: "asset", key: "image_url", label: "Imagem", variant: "image" },
+        {
+          kind: "asset",
+          key: "image_url",
+          label: "Imagem",
+          variant: "image",
+          hint: "Imagem 4:3. O layout corta até 4% acima/abaixo; reserve 5% nessas bordas.",
+        },
         { kind: "text", key: "imageAlt", label: "Texto alternativo da imagem" },
         { kind: "i18n", key: "label", label: "Rótulo" },
         { kind: "i18n", key: "title", label: "Título", rich: "title" },
@@ -265,6 +273,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           key: "url",
           label: "Imagem de fundo",
           variant: "image",
+          hint: "Fundo 16:9. No celular, o cover corta até 33% de cada lado; mantenha o assunto na faixa central de 34%.",
         },
         { kind: "text", key: "imageAlt", label: "Texto alternativo" },
         { kind: "i18n", key: "label", label: "Rótulo" },
@@ -327,6 +336,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           variant: "file",
           assetType: "VIDEO",
           accept: VIDEO_ACCEPT,
+          hint: "Vídeo de fundo 16:9. No celular, mantenha o assunto na faixa central de 36% da largura.",
         },
         {
           kind: "asset",
@@ -335,6 +345,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           variant: "file",
           assetType: "VIDEO",
           accept: VIDEO_ACCEPT,
+          hint: "Envie o vídeo completo em orientação horizontal. Inclua áudio se ele for necessário para a experiência.",
         },
         {
           kind: "i18n",
@@ -349,6 +360,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           key: "image_url",
           label: "Imagem de capa",
           variant: "image",
+          hint: "Capa 16:9. No celular, o cover corta até 32% de cada lado; reserve essa margem.",
         },
         { kind: "text", key: "imageAlt", label: "Texto alternativo" },
         {
@@ -488,6 +500,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
               key: "image_url",
               label: "Imagem",
               variant: "image",
+              hint: "Imagem 4:3. O card corta até 13% de cada lado; reserve 15% nas laterais e 5% acima/abaixo.",
             },
             {
               kind: "text",
@@ -515,7 +528,13 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       icon: Building2,
       kind: "editable",
       fields: [
-        { kind: "asset", key: "image_url", label: "Imagem", variant: "image" },
+        {
+          kind: "asset",
+          key: "image_url",
+          label: "Imagem",
+          variant: "image",
+          hint: "Fundo 16:9. Em celular, reserve 40% de cada lado e 10% acima/abaixo para o cover.",
+        },
         { kind: "text", key: "imageAlt", label: "Texto alternativo da imagem" },
         { kind: "i18n", key: "label", label: "Rótulo" },
         { kind: "i18n", key: "title", label: "Título", rich: "title" },
@@ -550,6 +569,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           key: "image_url",
           label: "Imagem de fundo",
           variant: "image",
+          hint: "Fundo 16:9. Em celular, reserve 40% de cada lado e 10% acima/abaixo; a faixa esquerda mede 14 px.",
         },
         { kind: "text", key: "badge", label: "Selo (badge)" },
         { kind: "i18n", key: "label", label: "Rótulo" },

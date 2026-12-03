@@ -25,11 +25,12 @@ import { LinesManager, type DisplayLine } from "./lines-manager";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { slugify } from "@/lib/utils/slugify";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toApiError } from "@/api/stetsom/orval-client";
 import { useApiFormErrors } from "@/lib/forms/api-form-errors";
+import { getCategoryFallbackIcon } from "@/lib/category-icons";
 
 interface CategoryFormProps {
   categoryId?: string;
@@ -143,6 +144,8 @@ export function CategoryForm({ categoryId }: CategoryFormProps) {
 
   const isSaving = saveMutation.isPending;
   const canSave = Boolean(draft.name.pt.trim());
+  const defaultCategorySlug = draft.slug.pt || slugify(draft.name.pt);
+  const defaultCategoryIcon = getCategoryFallbackIcon(defaultCategorySlug);
 
   return (
     <>
@@ -232,9 +235,16 @@ export function CategoryForm({ categoryId }: CategoryFormProps) {
             <AdminFormSectionContent>
               <div className="grid gap-5 lg:grid-cols-2">
                 <LibraryAssetPicker
-                  label="Ícone"
+                  label="Ícone da categoria"
                   type="CATEGORY_ICON"
+                  previewFit="contain"
+                  fallbackPreview={createElement(defaultCategoryIcon, {
+                    size: 40,
+                    className: "text-brand-dark",
+                    "aria-hidden": true,
+                  })}
                   value={draft.icon}
+                  hint="Ícone quadrado em SVG, PNG ou WebP. Exibido inteiro; margem extra: 0%."
                   onChange={(icon) =>
                     setDraft((current) => ({ ...current, icon }))
                   }
@@ -243,6 +253,7 @@ export function CategoryForm({ categoryId }: CategoryFormProps) {
                   label="Capa de Todos os produtos"
                   type="IMAGE"
                   value={draft.allProductsCover}
+                  hint="Imagem quadrada (1:1), ideal 1200 × 1200 px. O card usa contain; margem extra: 0%."
                   onChange={(allProductsCover) =>
                     setDraft((current) => ({ ...current, allProductsCover }))
                   }

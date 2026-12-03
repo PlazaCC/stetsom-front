@@ -30,6 +30,7 @@ import { useGetApiLibraryId } from "@/api/stetsom";
 import { currentAssetUrl } from "@/app/admin/_components/crud/library-asset-ref";
 import { toApiLocale, toDisplayLocale } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
+import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
 import { Image as ImageIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -72,15 +73,14 @@ export const EMPTY_FORM_STATE: BannerFormState = {
 
 /**
  * Recommended art sizes, derived from the home hero (`hero-carousel.tsx`): it is
- * full-width and 800px tall from `lg`, and 520px tall below `sm`, where the
- * mobile image takes over. Images are cropped with `object-cover`, so keep text
- * and products inside the central area.
+ * 800px tall from `lg`, 620px from `sm`, and 520px below `sm`. The mobile art is
+ * used below `xl`; at 1279x620px it loses about 32% from the top and bottom.
  */
 export const BANNER_IMAGE_HINTS = {
   desktop:
-    "Recomendado: 1920 × 800 px (12:5). Mantenha textos e produtos no centro da arte.",
+    "Desktop: 1920 × 800 px (12:5). Reserve 20% de cada lateral para o cover em telas a partir de 1280 px.",
   mobile:
-    "Recomendado: 1080 × 1440 px (3:4). Usada em telas menores que 640 px; sem ela, a imagem desktop é recortada.",
+    "Mobile/tablet: 1080 × 1440 px (3:4). Reserve 33% acima/abaixo e 10% de cada lado. Sem ela, em celular de 320 px o desktop perde 37% de cada lateral.",
 } as const;
 
 /** ISO datetime → "YYYY-MM-DD" in local time, for `<input type="date">`. The
@@ -501,7 +501,7 @@ export function BannerForm({
                     value={{ library_id: draft.desktop_image_library_id }}
                     type="IMAGE"
                     variant="image"
-                    accept="image/*"
+                    accept={CMS_IMAGE_ACCEPT}
                     hint={BANNER_IMAGE_HINTS.desktop}
                     fieldPath="desktop_image_library_id"
                     error={errors.desktop_image_library_id}
@@ -524,7 +524,7 @@ export function BannerForm({
                     }
                     type="IMAGE"
                     variant="image"
-                    accept="image/*"
+                    accept={CMS_IMAGE_ACCEPT}
                     hint={BANNER_IMAGE_HINTS.mobile}
                     fieldPath="mobile_image_library_id"
                     error={errors.mobile_image_library_id}

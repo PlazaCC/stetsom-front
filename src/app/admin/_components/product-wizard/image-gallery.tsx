@@ -7,6 +7,7 @@ import { LibraryPickerModal } from "@/app/admin/_components/crud/library-asset-p
 import type { LibraryPickedAsset } from "@/app/admin/_components/crud/library-asset-ref";
 import { reindexByOrder } from "@/lib/utils/reindex";
 import type { WizardImage } from "./wizard-store";
+import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
 import { useState } from "react";
 
 interface ImageGalleryProps {
@@ -130,7 +131,8 @@ export function ImageGallery({ images, onChange }: ImageGalleryProps) {
       {pickerOpen && (
         <LibraryPickerModal
           type="IMAGE"
-          accept="image/*"
+          accept={CMS_IMAGE_ACCEPT}
+          hint="Imagem quadrada (1:1), mínimo 1200 × 1200 px (ideal 1600 × 1600 px). Reserve 6% de cada borda para as miniaturas arredondadas."
           onClose={() => setPickerOpen(false)}
           onPick={(asset) => {
             addImage(asset);

@@ -23,7 +23,13 @@ export function Logo({
       height={height}
       priority={priority}
       className={className}
-      style={{ width: "auto", height: `${height}px` }}
+      style={{
+        width: `min(${width}px, calc(100vw - 8rem))`,
+        height: "auto",
+        maxHeight: `${height}px`,
+        objectFit: "contain",
+        flexShrink: 0,
+      }}
       unoptimized
     />
   );

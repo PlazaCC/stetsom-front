@@ -10,15 +10,8 @@ import { Header } from "@/components/ui/header";
 import Footer from "@/components/ui/footer";
 import { WarrantyFloat } from "@/components/ui/warranty-float";
 import { toApiLocale } from "@/i18n/locale";
+import { DEFAULT_BRAND_LOGOS } from "@/lib/brand";
 import { getLocale } from "next-intl/server";
-
-// Fallback logos shown when the admin hasn't published a CMS logo for a
-// locale yet. No Spanish artwork exists, so `es` reuses the English mark.
-const FALLBACK_LOGOS: Record<string, { dark: string; white: string }> = {
-  "pt-BR": { dark: "/logo-pt-br-white.svg", white: "/logo-pt-br-black.svg" },
-  en: { dark: "/logo-en-white.svg", white: "/logo-en-black.svg" },
-  es: { dark: "/logo-en-white.svg", white: "/logo-en-black.svg" },
-};
 
 export default async function SiteLayout({
   children,
@@ -35,9 +28,8 @@ export default async function SiteLayout({
     getPublicCatalogCategories(apiLocale).catch(() => [] as PublicCategory[]),
   ]);
 
-  const fallbackLogos = FALLBACK_LOGOS[locale] ?? FALLBACK_LOGOS["pt-BR"];
-  const logoDark = config.logo_dark ?? fallbackLogos.dark;
-  const logoWhite = config.logo_white ?? fallbackLogos.white;
+  const logoDark = config.logo_dark ?? DEFAULT_BRAND_LOGOS.onDark;
+  const logoWhite = config.logo_white ?? DEFAULT_BRAND_LOGOS.onLight;
 
   return (
     <>

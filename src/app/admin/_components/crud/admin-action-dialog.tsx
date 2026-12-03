@@ -32,6 +32,8 @@ interface AdminActionDialogProps {
   cancelAction?: AdminDialogAction;
   primaryAction?: AdminDialogAction;
   footerStart?: React.ReactNode;
+  footerEnd?: React.ReactNode;
+  headerContent?: React.ReactNode;
   bodyClassName?: string;
   contentClassName?: string;
   showCloseButton?: boolean;
@@ -72,6 +74,8 @@ export function AdminActionDialog({
   cancelAction,
   primaryAction,
   footerStart,
+  footerEnd,
+  headerContent,
   bodyClassName,
   contentClassName,
   showCloseButton = true,
@@ -79,7 +83,9 @@ export function AdminActionDialog({
   const isPending = Boolean(
     cancelAction?.isLoading || primaryAction?.isLoading,
   );
-  const hasFooter = Boolean(cancelAction || primaryAction || footerStart);
+  const hasFooter = Boolean(
+    cancelAction || primaryAction || footerStart || footerEnd,
+  );
 
   return (
     <Dialog
@@ -102,6 +108,7 @@ export function AdminActionDialog({
           {description ? (
             <DialogDescription>{description}</DialogDescription>
           ) : null}
+          {headerContent}
         </DialogHeader>
 
         <div
@@ -120,7 +127,8 @@ export function AdminActionDialog({
             className="flex shrink-0 flex-col-reverse gap-3 border-t border-border bg-muted/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0">{footerStart}</div>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="flex min-w-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              {footerEnd}
               {cancelAction ? <ActionButton action={cancelAction} /> : null}
               {primaryAction ? <ActionButton action={primaryAction} /> : null}
             </div>

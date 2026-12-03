@@ -10,19 +10,19 @@ const GUIDANCE = {
   gallery: {
     ratio: "1:1 (quadrada)",
     size: "mínimo 1200 × 1200 px (ideal 1600 × 1600 px)",
-    tip: "A primeira foto é a capa do produto e aparece nos cards do catálogo.",
+    tip: "Foto principal em contain; reserve 6% de cada borda para miniaturas arredondadas.",
   },
   /** IMAGE block, layout "Imagem Full" — spans the page width. */
   full: {
     ratio: "16:9 (horizontal)",
     size: "mínimo 1600 px de largura (ideal 1920 × 1080 px)",
-    tip: "A imagem ocupa toda a largura; mantenha o assunto principal no centro.",
+    tip: "A imagem mantém a proporção original; margem extra: 0%.",
   },
   /** IMAGE block, layout "Imagem Side" — half width next to the text. */
   side: {
     ratio: "4:3 ou 1:1",
     size: "mínimo 1000 px de largura (ideal 1200 × 900 px)",
-    tip: "A imagem ocupa metade da largura no desktop e a largura total no mobile.",
+    tip: "A imagem mantém a proporção original; margem extra: 0%.",
   },
 } as const;
 

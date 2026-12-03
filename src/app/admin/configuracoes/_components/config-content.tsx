@@ -7,6 +7,7 @@ import type {
   I18nString,
   PatchApiConfigBody,
 } from "@/api/stetsom/model";
+import Image from "next/image";
 import {
   AdminFormSection,
   AdminFormSectionContent,
@@ -16,7 +17,11 @@ import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
-import type { LibraryUrlOnlyRef } from "@/app/admin/_components/crud/library-asset-ref";
+import { DEFAULT_BRAND_LOGOS } from "@/lib/brand";
+import type {
+  LibraryAssetRef,
+  LibraryPickedAsset,
+} from "@/app/admin/_components/crud/library-asset-ref";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api/error-utils";
 import { useMutation } from "@tanstack/react-query";
@@ -26,12 +31,13 @@ import { toast } from "sonner";
 export type ConfigTab = "identidade-visual" | "empresa" | "redes-sociais";
 
 type LogoField = "logo_dark" | "logo_white";
-type LogoLocale = keyof I18nString;
 
-type CompanyLogoAsset = LibraryUrlOnlyRef;
-
-function logoRef(url?: string): CompanyLogoAsset {
+function logoRef(url?: string): LibraryAssetRef {
   return { file_url: url };
+}
+
+function sharedLogoUrl(value?: I18nString): string | undefined {
+  return [value?.pt, value?.en, value?.es].find((url) => url?.trim())?.trim();
 }
 
 function ConfigForm({
@@ -52,12 +58,11 @@ function ConfigForm({
 
   function handleLogoChange(
     field: LogoField,
-    locale: LogoLocale,
-    value: string,
+    asset: LibraryPickedAsset | null,
   ) {
     setConfig((prev) => ({
       ...prev,
-      [field]: { ...(prev[field] ?? { pt: "" }), [locale]: value },
+      [field]: { pt: asset?.file_url ?? "" },
     }));
   }
 
@@ -72,8 +77,12 @@ function ConfigForm({
       social_facebook: config.social_facebook || undefined,
       social_youtube: config.social_youtube || undefined,
       social_linkedin: config.social_linkedin || undefined,
-      logo_dark: config.logo_dark,
-      logo_white: config.logo_white,
+      logo_dark: config.logo_dark
+        ? { pt: sharedLogoUrl(config.logo_dark) ?? "" }
+        : undefined,
+      logo_white: config.logo_white
+        ? { pt: sharedLogoUrl(config.logo_white) ?? "" }
+        : undefined,
     };
     updateConfig(body, {
       onSuccess: () => toast.success("Configurações salvas com sucesso"),
@@ -104,78 +113,65 @@ function ConfigForm({
         {activeTab === "identidade-visual" && (
           <AdminFormSection
             title="Identidade Visual"
-            description="Logo exibida no cabeçalho e rodapé do site, por idioma."
+            description="Logos usadas no cabeçalho e rodapé em todos os idiomas."
             raw
           >
             <AdminFormSectionContent>
               <AdminFormSectionTitle
-                title="Logo para fundo claro"
-                description="Usada no cabeçalho quando a página está rolada e no rodapé."
+                title="Logo clara para fundos escuros"
+                description="Usada no cabeçalho transparente e no rodapé."
               />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="max-w-xl">
                 <LibraryAssetPicker
-                  label="Português"
+                  label="Logo do site"
                   type="IMAGE"
                   variant="image"
-                  value={logoRef(config.logo_dark?.pt)}
-                  onChange={(asset) =>
-                    handleLogoChange("logo_dark", "pt", asset?.file_url ?? "")
+                  value={logoRef(sharedLogoUrl(config.logo_dark))}
+                  previewFit="contain"
+                  previewBackgroundClassName="bg-neutral-950"
+                  hint="Logo horizontal, de preferência SVG ou PNG transparente. Preserve a proporção original; limite de 10 MB."
+                  fallbackPreview={
+                    <Image
+                      src={DEFAULT_BRAND_LOGOS.onDark}
+                      alt=""
+                      width={239}
+                      height={48}
+                      unoptimized
+                      className="h-auto max-h-10 w-full object-contain"
+                    />
                   }
-                />
-                <LibraryAssetPicker
-                  label="Inglês"
-                  type="IMAGE"
-                  variant="image"
-                  value={logoRef(config.logo_dark?.en)}
-                  onChange={(asset) =>
-                    handleLogoChange("logo_dark", "en", asset?.file_url ?? "")
-                  }
-                />
-                <LibraryAssetPicker
-                  label="Espanhol"
-                  type="IMAGE"
-                  variant="image"
-                  value={logoRef(config.logo_dark?.es)}
-                  onChange={(asset) =>
-                    handleLogoChange("logo_dark", "es", asset?.file_url ?? "")
-                  }
+                  fallbackDescription="Logo padrão usada no site até uma imagem da biblioteca ser escolhida."
+                  onChange={(asset) => handleLogoChange("logo_dark", asset)}
                 />
               </div>
             </AdminFormSectionContent>
 
             <AdminFormSectionTitle
-              title="Logo para fundo escuro"
-              description="Usada no cabeçalho transparente, sobre imagens e fundos escuros."
+              title="Logo escura para fundos claros"
+              description="Usada no cabeçalho quando o fundo está branco."
               className="border-t"
             />
             <AdminFormSectionContent>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="max-w-xl">
                 <LibraryAssetPicker
-                  label="Português"
+                  label="Logo do site"
                   type="IMAGE"
                   variant="image"
-                  value={logoRef(config.logo_white?.pt)}
-                  onChange={(asset) =>
-                    handleLogoChange("logo_white", "pt", asset?.file_url ?? "")
+                  value={logoRef(sharedLogoUrl(config.logo_white))}
+                  previewFit="contain"
+                  hint="Logo escura, de preferência SVG ou PNG transparente. Preserve a proporção original; limite de 10 MB."
+                  fallbackPreview={
+                    <Image
+                      src={DEFAULT_BRAND_LOGOS.onLight}
+                      alt=""
+                      width={239}
+                      height={48}
+                      unoptimized
+                      className="h-auto max-h-10 w-full object-contain"
+                    />
                   }
-                />
-                <LibraryAssetPicker
-                  label="Inglês"
-                  type="IMAGE"
-                  variant="image"
-                  value={logoRef(config.logo_white?.en)}
-                  onChange={(asset) =>
-                    handleLogoChange("logo_white", "en", asset?.file_url ?? "")
-                  }
-                />
-                <LibraryAssetPicker
-                  label="Espanhol"
-                  type="IMAGE"
-                  variant="image"
-                  value={logoRef(config.logo_white?.es)}
-                  onChange={(asset) =>
-                    handleLogoChange("logo_white", "es", asset?.file_url ?? "")
-                  }
+                  fallbackDescription="Logo padrão usada no site até uma imagem da biblioteca ser escolhida."
+                  onChange={(asset) => handleLogoChange("logo_white", asset)}
                 />
               </div>
             </AdminFormSectionContent>

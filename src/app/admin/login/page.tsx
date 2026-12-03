@@ -48,20 +48,14 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="flex w-full max-w-224.5 overflow-hidden rounded-[16px] shadow-2xl">
-        {/* Form panel - full width on mobile, 112.25 on desktop */}
-        <div className="flex w-full flex-col justify-center bg-card p-8 sm:p-12 md:w-112.25">
-          <div className="mb-10 flex justify-start">
-            <Image
-              src="/logo.png"
-              alt="Stetsom"
-              width={120}
-              height={40}
-              className="h-10 w-auto"
-            />
-          </div>
-
+    <div className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background px-4 py-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_0%,rgba(232,19,42,0.08),transparent_34%)]"
+      />
+      <div className="relative z-10 flex w-full max-w-224.5 overflow-hidden rounded-2xl border border-black/5 bg-card shadow-[0_28px_80px_-32px_rgba(0,0,0,0.32)]">
+        {/* Form panel - full width on mobile, half width on desktop */}
+        <div className="flex w-full flex-col justify-center bg-card p-7 sm:p-12 md:w-1/2 lg:p-14">
           <h1 className="mb-1 text-2xl font-bold text-foreground">
             Bem-vindo de volta!
           </h1>
@@ -141,18 +135,27 @@ export default function AdminLoginPage() {
         </div>
 
         {/* Brand panel - hidden on mobile */}
-        <div className="relative hidden flex-1 flex-col items-center justify-center gap-6 overflow-hidden bg-surface-elevated md:flex">
-          <div className="absolute inset-0 bg-linear-to-br from-surface-elevated/0 via-surface-elevated/90 to-surface-elevated" />
-          <div className="relative z-10 flex flex-col items-center gap-4 px-10 text-center">
+        <div className="relative hidden flex-1 flex-col items-center justify-center overflow-hidden bg-[#101010] px-10 md:flex">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_18%,rgba(232,19,42,0.2),transparent_42%),linear-gradient(145deg,#181818,#090909)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-28 -bottom-24 h-80 w-80 rounded-full border border-white/5"
+          />
+          <div className="relative z-10 flex max-w-sm flex-col items-center gap-5 text-center">
             <Image
-              src="/logo.png"
+              src="/logo-pt-br-white.svg"
               alt="Stetsom"
-              width={100}
-              height={34}
-              className="h-8 w-auto brightness-0 invert"
+              width={239}
+              height={48}
+              className="h-auto w-52 object-contain"
             />
-            <p className="text-lg font-bold text-white">CMS Stetsom</p>
-            <p className="max-w-xs text-sm text-white/60">
+            <p className="text-xl font-semibold tracking-tight text-white">
+              CMS Stetsom
+            </p>
+            <p className="max-w-xs text-sm leading-6 text-white/65">
               Gerencie produtos, banners e conteúdo do site institucional.
             </p>
           </div>

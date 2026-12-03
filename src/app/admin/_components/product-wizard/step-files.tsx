@@ -6,6 +6,7 @@ import { FileDropzone } from "./file-dropzone";
 import type { WizardAction, WizardState } from "./wizard-store";
 import type { EditorTarget } from "./editor-target";
 import { useEffect } from "react";
+import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
 
 interface StepFilesProps {
   state: WizardState;
@@ -70,7 +71,8 @@ export function StepFiles({
         <FileDropzone
           type="CDS_AND_PHOTOS"
           icon={Images}
-          accept="image/*"
+          accept={CMS_IMAGE_ACCEPT}
+          hint="Arquivos para download. Preserve a proporção e a resolução originais; use nomes claros para identificar cada imagem."
           files={cdsAndPhotos}
           onAdd={(file) => dispatch({ type: "add_file", file })}
           onRemove={(id) => dispatch({ type: "remove_file", id })}
@@ -87,7 +89,8 @@ export function StepFiles({
         <FileDropzone
           type="WALLPAPERS_AND_BANNERS"
           icon={Palette}
-          accept="image/*"
+          accept={CMS_IMAGE_ACCEPT}
+          hint="Material para download. Preserve a proporção original e confira a legibilidade de textos e produtos."
           files={wallpapers}
           onAdd={(file) => dispatch({ type: "add_file", file })}
           onRemove={(id) => dispatch({ type: "remove_file", id })}
@@ -99,7 +102,8 @@ export function StepFiles({
         <FileDropzone
           type="LOGOS"
           icon={FileText}
-          accept="image/*"
+          accept={CMS_IMAGE_ACCEPT}
+          hint="Logo para download, de preferência SVG ou PNG transparente. Preserve a proporção original."
           files={logos}
           onAdd={(file) => dispatch({ type: "add_file", file })}
           onRemove={(id) => dispatch({ type: "remove_file", id })}
@@ -129,6 +133,7 @@ export function StepFiles({
           icon={FileArchive}
           accept=".zip"
           multiple={false}
+          hint="Envie um ZIP com imagens originais e nomes de arquivo claros. O limite é 200 MB."
           files={imagePacks}
           onAdd={(file) => dispatch({ type: "add_file", file })}
           onRemove={(id) => dispatch({ type: "remove_file", id })}
