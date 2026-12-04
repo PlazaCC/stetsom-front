@@ -317,7 +317,7 @@ export function formatDate(iso: string): string {
 }
 
 export function assetAltText(asset: LibraryAsset): string {
-  return asset.alt?.pt ?? asset.alt?.en ?? asset.filename;
+  return asset.alt?.pt?.trim() || asset.alt?.en?.trim() || asset.filename;
 }
 
 // ── Type helpers ─────────────────────────────────────────────────────────────

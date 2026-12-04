@@ -30,12 +30,20 @@ interface DepartmentRoutingModalProps {
 }
 
 function slugify(label: string): string {
-  return label
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+  let slug = "";
+  let separatorPending = false;
+  for (const character of label.toLowerCase().normalize("NFD")) {
+    const code = character.charCodeAt(0);
+    if (code >= 0x0300 && code <= 0x036f) continue;
+    if ((code >= 97 && code <= 122) || (code >= 48 && code <= 57)) {
+      if (separatorPending && slug) slug += "_";
+      slug += character;
+      separatorPending = false;
+    } else {
+      separatorPending = true;
+    }
+  }
+  return slug;
 }
 
 type DraftRow = DepartmentConfigItem & { key: string; saved?: boolean };

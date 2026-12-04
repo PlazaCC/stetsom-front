@@ -87,10 +87,15 @@ export const BLOCK_BEM_CLASSES: Record<
   },
 };
 
+function nonBlankString(value: unknown, trim = false): string | undefined {
+  if (typeof value !== "string" || value.trim().length === 0) return undefined;
+  return trim ? value.trim() : value;
+}
+
 export function toTextBlockData(data: Record<string, unknown>): TextBlockData {
   return {
-    title: typeof data.title === "string" ? data.title : undefined,
-    content: typeof data.content === "string" ? data.content : undefined,
+    title: nonBlankString(data.title),
+    content: nonBlankString(data.content),
     align: typeof data.align === "string" ? data.align : undefined,
   };
 }
@@ -102,9 +107,10 @@ export function toBlockHeading(data: Record<string, unknown>): {
   title?: string;
   description?: string;
 } {
-  const str = (v: unknown): string | undefined =>
-    typeof v === "string" && v.length > 0 ? v : undefined;
-  return { title: str(data.title), description: str(data.description) };
+  return {
+    title: nonBlankString(data.title),
+    description: nonBlankString(data.description),
+  };
 }
 
 /**
@@ -142,13 +148,11 @@ export function isExternalLink(href: string): boolean {
 export function toImageBlockData(
   data: Record<string, unknown>,
 ): ImageBlockData {
-  const str = (v: unknown): string | undefined =>
-    typeof v === "string" && v.trim().length > 0 ? v.trim() : undefined;
   return {
-    file_url: str(data.file_url),
+    file_url: nonBlankString(data.file_url, true),
     caption: typeof data.caption === "string" ? data.caption : undefined,
     layout: data.layout === "side" ? "side" : "full",
-    alt: str(data.alt),
+    alt: nonBlankString(data.alt, true),
     url: toSafeLinkUrl(data.url),
   };
 }
@@ -300,11 +304,92 @@ function prefixSelectors(css: string, scopePrefix: string): string {
  * declarations: `@import` (loads an external stylesheet) and `javascript:`/
  * `expression(...)` values (legacy CSS→script injection vectors).
  */
+function skipCssWhitespace(css: string, start: number): number {
+  let index = start;
+  while (index < css.length && /\s/.test(css[index])) index += 1;
+  return index;
+}
+
+function cssFunctionOpen(css: string, start: number, name: string) {
+  if (css.slice(start, start + name.length).toLowerCase() !== name) return -1;
+  const boundary = css[start + name.length];
+  if (boundary && /[a-z0-9_-]/i.test(boundary)) return -1;
+  const open = skipCssWhitespace(css, start + name.length);
+  return css[open] === "(" ? open : -1;
+}
+
+function cssFunctionEnd(css: string, open: number) {
+  let depth = 0;
+  let quote = "";
+  for (let index = open; index < css.length; index += 1) {
+    const character = css[index];
+    if (quote) {
+      if (character === "\\") index += 1;
+      else if (character === quote) quote = "";
+      continue;
+    }
+    if (character.charCodeAt(0) === 34 || character.charCodeAt(0) === 39)
+      quote = character;
+    else if (character === "(") depth += 1;
+    else if (character === ")") {
+      depth -= 1;
+      if (depth === 0) return index + 1;
+    }
+  }
+  return css.length;
+}
+
+function isJavascriptUrl(content: string) {
+  let start = 0;
+  let end = content.length;
+  while (
+    start < end &&
+    (content[start].trim() === "" ||
+      content[start].charCodeAt(0) === 34 ||
+      content[start].charCodeAt(0) === 39)
+  )
+    start += 1;
+  while (
+    end > start &&
+    (content[end - 1].trim() === "" ||
+      content[end - 1].charCodeAt(0) === 34 ||
+      content[end - 1].charCodeAt(0) === 39)
+  )
+    end -= 1;
+  return content.slice(start, start + 11).toLowerCase() === "javascript:";
+}
+
 function sanitizeBlockCss(css: string): string {
-  return css
-    .replace(/@import\s+[^;]+;/gi, "")
-    .replace(/expression\s*\([^)]*\)/gi, "")
-    .replace(/url\s*\(\s*['"]?\s*javascript:[^)]*\)/gi, "");
+  let safe = "";
+  let index = 0;
+  while (index < css.length) {
+    if (css.slice(index, index + 7).toLowerCase() === "@import") {
+      const semicolon = css.indexOf(";", index + 7);
+      index = semicolon < 0 ? css.length : semicolon + 1;
+      continue;
+    }
+    const expressionOpen = cssFunctionOpen(css, index, "expression");
+    if (expressionOpen >= 0) {
+      index = cssFunctionEnd(css, expressionOpen);
+      continue;
+    }
+    const urlOpen = cssFunctionOpen(css, index, "url");
+    if (urlOpen >= 0) {
+      const end = cssFunctionEnd(css, urlOpen);
+      if (
+        isJavascriptUrl(css.slice(urlOpen + 1, Math.max(urlOpen + 1, end - 1)))
+      ) {
+        index = end;
+        continue;
+      }
+      safe += css.slice(index, end);
+      index = end;
+      continue;
+    }
+    safe += css[index];
+    index += 1;
+  }
+  return safe;
 }
 
 export function scopeBlockCss(css: string | undefined, scope: string): string {

@@ -238,7 +238,6 @@ export function BannersContent() {
             : "Crie um banner para destacar campanhas na página inicial."
         }
         emptyIcon={ImageIcon}
-        emptyAction={hasFilters ? undefined : createBannerAction}
         toolbar={toolbar}
         action={<AdminActionBar>{createBannerAction}</AdminActionBar>}
         reorder={{

@@ -45,9 +45,7 @@ export function FeaturedTabStrip({
                   ? "text-lg font-normal lg:text-2xl"
                   : "text-base font-normal lg:text-lg",
                 isActive
-                  ? isNovelties
-                    ? "font-semibold text-brand-dark"
-                    : "font-semibold text-brand-dark"
+                  ? "font-semibold text-brand-dark"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

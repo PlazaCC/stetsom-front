@@ -33,7 +33,7 @@ async function fetchSessionEnd(): Promise<number | null> {
     const { refreshExpiresAt } = (await res.json()) as {
       refreshExpiresAt: string | null;
     };
-    const time = refreshExpiresAt ? Date.parse(refreshExpiresAt) : NaN;
+    const time = refreshExpiresAt ? Date.parse(refreshExpiresAt) : Number.NaN;
     return Number.isNaN(time) ? null : time;
   } catch {
     return null;
@@ -69,9 +69,9 @@ export function SessionExpiryWarning() {
         if (!cancelled) setEndsAt(time);
       });
     const onVisible = () => {
-      if (document.visibilityState === "visible") check();
+      if (document.visibilityState === "visible") void check();
     };
-    check();
+    void check();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;

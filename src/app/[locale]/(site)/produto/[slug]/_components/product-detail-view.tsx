@@ -129,7 +129,7 @@ function ZoomableImage({
   const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
 
-  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
@@ -150,7 +150,9 @@ function ZoomableImage({
   }
 
   return (
-    <div
+    <button
+      type="button"
+      aria-label={`Ampliar imagem: ${alt}`}
       className="absolute inset-0 cursor-zoom-in"
       onClick={onOpen}
       onMouseEnter={() => setZoomed(true)}
@@ -169,7 +171,7 @@ function ZoomableImage({
         }}
         previewMode={previewMode}
       />
-    </div>
+    </button>
   );
 }
 

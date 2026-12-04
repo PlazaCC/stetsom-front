@@ -190,7 +190,9 @@ export function AdminSidebar({
     <>
       {/* Scrim para mobile */}
       {open && (
-        <div
+        <button
+          type="button"
+          aria-label="Fechar menu"
           className="fixed inset-0 z-40 bg-cms-overlay lg:hidden"
           onClick={onClose}
         />

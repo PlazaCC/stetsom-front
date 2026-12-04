@@ -37,7 +37,7 @@ export function normalizeRedirectPath(input: string): string {
 
   if (!raw.startsWith("/")) raw = `/${raw}`;
   raw = raw.toLowerCase();
-  if (raw.length > 1) raw = raw.replace(/\/+$/, "");
+  while (raw.length > 1 && raw.endsWith("/")) raw = raw.slice(0, -1);
 
   return raw + query;
 }

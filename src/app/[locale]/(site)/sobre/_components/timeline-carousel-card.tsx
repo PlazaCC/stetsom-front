@@ -3,6 +3,7 @@
 import { RichText } from "@/components/editor/block-text/rich-text";
 
 import { cn } from "@/lib/utils";
+import { stripHtmlTags } from "@/lib/utils/plain-text";
 import Image from "next/image";
 
 export type TimelineCarouselEvent = {
@@ -36,7 +37,7 @@ export function TimelineCarouselCard({
     >
       <button
         type="button"
-        aria-label={event.title.replace(/<[^>]*>/g, " ")}
+        aria-label={stripHtmlTags(event.title)}
         onClick={onClick}
         className="absolute inset-0 z-10"
       />
@@ -45,7 +46,7 @@ export function TimelineCarouselCard({
         {event.image ? (
           <Image
             src={event.image}
-            alt={event.imageAlt ?? event.title.replace(/<[^>]*>/g, " ")}
+            alt={event.imageAlt ?? stripHtmlTags(event.title)}
             fill
             className="object-cover"
             sizes="(max-width: 1024px) 335px, 421px"

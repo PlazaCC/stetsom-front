@@ -537,9 +537,11 @@ export function PageEditorContent({
               : saveSectionMutation.isPending
           }
           isPrimaryDisabled={
-            selection === WARRANTY_FLOAT_TARGET
-              ? !warrantyFloatDirty || warrantyFloatPending
-              : !sectionDraft || draftInvalid
+            selection === BANNERS_TARGET
+              ? false
+              : selection === WARRANTY_FLOAT_TARGET
+                ? !warrantyFloatDirty || warrantyFloatPending
+                : !sectionDraft || draftInvalid
           }
         />
       }

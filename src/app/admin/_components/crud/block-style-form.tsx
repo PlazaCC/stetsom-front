@@ -9,6 +9,7 @@ import {
   writeLibraryAssetRef,
   type LibraryAssetRef,
 } from "./library-asset-ref";
+import { useId } from "react";
 
 const fieldLabel = "mb-1 block text-xs font-medium text-muted-foreground";
 
@@ -49,6 +50,9 @@ export function BlockStyleForm({
   data,
   onChange,
 }: BlockStyleFormProps) {
+  const backgroundColorId = useId();
+  const customId = useId();
+  const customCssId = useId();
   const style: StyleData =
     data.style && typeof data.style === "object"
       ? (data.style as StyleData)
@@ -80,7 +84,9 @@ export function BlockStyleForm({
       </label>
 
       <div>
-        <label className={fieldLabel}>Cor de fundo</label>
+        <label htmlFor={backgroundColorId} className={fieldLabel}>
+          Cor de fundo
+        </label>
         <div className="flex items-center gap-2">
           <input
             type="color"
@@ -90,6 +96,7 @@ export function BlockStyleForm({
             className="h-9 w-10 shrink-0 cursor-pointer rounded border border-border bg-card"
           />
           <Input
+            id={backgroundColorId}
             value={str(style.backgroundColor)}
             onChange={(e) => update({ backgroundColor: e.target.value })}
             placeholder="#121212"
@@ -98,8 +105,8 @@ export function BlockStyleForm({
       </div>
 
       <div>
-        <label className={fieldLabel}>Imagem de fundo</label>
         <LibraryAssetPicker
+          label="Imagem de fundo"
           type="IMAGE"
           variant="image"
           hint="Fundo responsivo 16:9. Em celular, reserve 40% de cada lado e 10% acima/abaixo para o cover."
@@ -122,8 +129,11 @@ export function BlockStyleForm({
       </div>
 
       <div>
-        <label className={fieldLabel}>Identificador (opcional)</label>
+        <label htmlFor={customId} className={fieldLabel}>
+          Identificador (opcional)
+        </label>
         <Input
+          id={customId}
           value={str(style.customId)}
           onChange={(e) => update({ customId: e.target.value })}
           placeholder="Gerado automaticamente se vazio"
@@ -135,7 +145,9 @@ export function BlockStyleForm({
       </div>
 
       <div>
-        <label className={fieldLabel}>CSS do bloco</label>
+        <label htmlFor={customCssId} className={fieldLabel}>
+          CSS do bloco
+        </label>
         {classes.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {classes.map((c) => (
@@ -151,6 +163,7 @@ export function BlockStyleForm({
           </div>
         )}
         <AdminTextarea
+          id={customCssId}
           rows={6}
           value={str(style.customCss)}
           onChange={(e) => update({ customCss: e.target.value })}

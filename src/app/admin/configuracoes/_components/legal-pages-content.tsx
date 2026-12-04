@@ -22,13 +22,15 @@ import {
   updateTrackedLocalizedSlugs,
 } from "@/lib/i18n/localized-form";
 import { cn } from "@/lib/utils";
+import { stripHtmlTags } from "@/lib/utils/plain-text";
+import type { I18nLocale } from "@/app/admin/_components/crud/i18n-locale-tabs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import DOMPurify from "dompurify";
 import { ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-type LocaleKey = "pt" | "en" | "es";
+type LocaleKey = I18nLocale;
 
 const NEW_ID = "__new__";
 
@@ -180,7 +182,7 @@ export function LegalPagesContent() {
     if (!draft.slug.pt.trim()) return toast.error("Informe um slug.");
     if (!draft.title.pt.trim())
       return toast.error("O título em português é obrigatório.");
-    if (!draft.content.pt.replace(/<[^>]*>/g, "").trim())
+    if (!stripHtmlTags(draft.content.pt).trim())
       return toast.error("O conteúdo em português é obrigatório.");
     saveMutation.mutate(draft);
   }
@@ -306,12 +308,48 @@ export function LegalPagesContent() {
             </div>
           ) : (
             <div className="space-y-4 rounded-[16px] border border-border bg-card p-5">
+              {/* One locale selector controls slug, title and rich content together. */}
+              <div className="flex gap-1 border-b border-border">
+                {CMS_LOCALES.map(({ key, label }) => {
+                  const complete = Boolean(
+                    draft.slug[key]?.trim() &&
+                    draft.title[key]?.trim() &&
+                    stripHtmlTags(draft.content[key]).trim(),
+                  );
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setActiveLocale(key)}
+                      aria-pressed={activeLocale === key}
+                      aria-label={`${label}${complete ? ": tradução preenchida" : ": tradução incompleta"}`}
+                      className={cn(
+                        "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                        activeLocale === key
+                          ? "border-primary text-foreground"
+                          : "border-transparent text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {label}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-1.5 rounded-full",
+                          complete ? "bg-emerald-500" : "bg-primary",
+                        )}
+                      />
+                      {key === "pt" && <span className="text-brand"> *</span>}
+                    </button>
+                  );
+                })}
+              </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <AdminLabel>Slug (URL)</AdminLabel>
                   <I18nInput
                     label="Slug (URL)"
                     required
+                    activeLocale={activeLocale}
+                    showLocaleTabs={false}
                     value={draft.slug}
                     onChange={(slug) =>
                       setDraft((p) => (p ? { ...p, slug } : p))
@@ -335,30 +373,12 @@ export function LegalPagesContent() {
               <I18nInput
                 label="Título"
                 required
+                activeLocale={activeLocale}
+                showLocaleTabs={false}
                 value={draft.title}
                 onChange={handleTitleChange}
                 placeholder="Política de Privacidade"
               />
-
-              {/* Locale tabs — content editor only (rich text can't live inside I18nInput) */}
-              <div className="flex gap-1 border-b border-border">
-                {CMS_LOCALES.map(({ key, label }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setActiveLocale(key)}
-                    className={cn(
-                      "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-                      activeLocale === key
-                        ? "border-primary text-foreground"
-                        : "border-transparent text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {label}
-                    {key === "pt" && <span className="text-brand"> *</span>}
-                  </button>
-                ))}
-              </div>
 
               <div>
                 <AdminLabel>Conteúdo ({activeLocale.toUpperCase()})</AdminLabel>

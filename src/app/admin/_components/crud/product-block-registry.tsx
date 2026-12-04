@@ -18,6 +18,7 @@ import { AdminTextEditor } from "./admin-text-editor";
 import { HtmlBlockPreview } from "./html-block-preview";
 import { ImageGuidance } from "./image-guidance";
 import { LibraryAssetPicker } from "./library-asset-picker";
+import { useId } from "react";
 import {
   readLibraryAssetRef,
   writeLibraryAssetRef,
@@ -57,19 +58,27 @@ function HeadingFields({
   data: Record<string, unknown>;
   onChange: (data: Record<string, unknown>) => void;
 }) {
+  const titleId = useId();
+  const descriptionId = useId();
   return (
     <>
       <div>
-        <label className={fieldLabel}>Título (opcional)</label>
+        <label htmlFor={titleId} className={fieldLabel}>
+          Título (opcional)
+        </label>
         <Input
+          id={titleId}
           value={str(data, "title")}
           onChange={(e) => onChange({ ...data, title: e.target.value })}
           placeholder="Título do bloco"
         />
       </div>
       <div>
-        <label className={fieldLabel}>Descrição (opcional)</label>
+        <label htmlFor={descriptionId} className={fieldLabel}>
+          Descrição (opcional)
+        </label>
         <AdminTextarea
+          id={descriptionId}
           rows={2}
           value={str(data, "description")}
           onChange={(e) => onChange({ ...data, description: e.target.value })}
@@ -88,12 +97,16 @@ function ImageLinkField({
   data: Record<string, unknown>;
   onChange: (data: Record<string, unknown>) => void;
 }) {
+  const inputId = useId();
   const url = str(data, "url");
   const invalid = url.trim() !== "" && !toSafeLinkUrl(url);
   return (
     <div>
-      <label className={fieldLabel}>Link da imagem (opcional)</label>
+      <label htmlFor={inputId} className={fieldLabel}>
+        Link da imagem (opcional)
+      </label>
       <Input
+        id={inputId}
         inputMode="url"
         value={url}
         onChange={(e) => onChange({ ...data, url: e.target.value })}
@@ -136,43 +149,53 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
     description: "Bloco de texto rico.",
     icon: FileText,
     defaultData: { content: "", title: "", align: "left" },
-    Form: ({ data, onChange }) => (
-      <div className="space-y-3">
-        <div>
-          <label className={fieldLabel}>Título (opcional)</label>
-          <Input
-            value={str(data, "title")}
-            onChange={(e) => onChange({ ...data, title: e.target.value })}
-            placeholder="Título do bloco"
-          />
+    Form: ({ data, onChange }) => {
+      const titleId = useId();
+      const alignId = useId();
+      return (
+        <div className="space-y-3">
+          <div>
+            <label htmlFor={titleId} className={fieldLabel}>
+              Título (opcional)
+            </label>
+            <Input
+              id={titleId}
+              value={str(data, "title")}
+              onChange={(e) => onChange({ ...data, title: e.target.value })}
+              placeholder="Título do bloco"
+            />
+          </div>
+          <div>
+            <p className={fieldLabel}>Conteúdo</p>
+            <BlockTextEditor
+              initialContent={str(data, "content")}
+              label="Conteúdo"
+              onChange={(html) => onChange({ ...data, content: html })}
+            />
+          </div>
+          <div>
+            <label htmlFor={alignId} className={fieldLabel}>
+              Alinhamento
+            </label>
+            <Select
+              value={str(data, "align") || "left"}
+              onValueChange={(value) =>
+                onChange({ ...data, align: value ?? "left" })
+              }
+            >
+              <SelectTrigger id={alignId} className="w-full">
+                <SelectValue placeholder="Selecione..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="left">Esquerda</SelectItem>
+                <SelectItem value="center">Centro</SelectItem>
+                <SelectItem value="right">Direita</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div>
-          <label className={fieldLabel}>Conteúdo</label>
-          <BlockTextEditor
-            initialContent={str(data, "content")}
-            onChange={(html) => onChange({ ...data, content: html })}
-          />
-        </div>
-        <div>
-          <label className={fieldLabel}>Alinhamento</label>
-          <Select
-            value={str(data, "align") || "left"}
-            onValueChange={(value) =>
-              onChange({ ...data, align: value ?? "left" })
-            }
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Selecione..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="left">Esquerda</SelectItem>
-              <SelectItem value="center">Centro</SelectItem>
-              <SelectItem value="right">Direita</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-    ),
+      );
+    },
   },
   IMAGE: {
     label: "Imagem",
@@ -185,85 +208,98 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
       description: "",
       layout: "full",
     },
-    Form: ({ data, onChange }) => (
-      <div className="space-y-3">
-        <div>
-          <label className={fieldLabel}>Layout</label>
-          <Select
-            value={str(data, "layout") || "full"}
-            onValueChange={(value) =>
-              onChange({ ...data, layout: value ?? "full" })
-            }
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Selecione..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="full">Imagem Full</SelectItem>
-              <SelectItem value="side">Imagem Side</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <HeadingFields data={data} onChange={onChange} />
-        <ImageGuidance
-          variant={str(data, "layout") === "side" ? "side" : "full"}
-        />
-        <LibraryAssetPicker
-          type="IMAGE"
-          variant="image"
-          hint={
-            str(data, "layout") === "side"
-              ? "Imagem 4:3 ou 1:1; o layout mantém a proporção. Margem extra: 0%."
-              : "Imagem horizontal 16:9, ideal 1920 × 1080 px; o layout mantém a proporção. Margem extra: 0%."
-          }
-          value={
-            readLibraryAssetRef(
-              data,
-              IMAGE_BLOCK_ASSET_KEYS,
-            ) satisfies ProductImageBlockAsset
-          }
-          onChange={(a) =>
-            onChange(writeLibraryAssetRef(data, IMAGE_BLOCK_ASSET_KEYS, a))
-          }
-        />
-        <div>
-          <label className={fieldLabel}>
-            Texto alternativo (acessibilidade)
-          </label>
-          <Input
-            value={str(data, "alt")}
-            onChange={(e) => onChange({ ...data, alt: e.target.value })}
-            placeholder="Descreva a imagem para leitores de tela"
+    Form: ({ data, onChange }) => {
+      const layoutId = useId();
+      const altId = useId();
+      return (
+        <div className="space-y-3">
+          <div>
+            <label htmlFor={layoutId} className={fieldLabel}>
+              Layout
+            </label>
+            <Select
+              value={str(data, "layout") || "full"}
+              onValueChange={(value) =>
+                onChange({ ...data, layout: value ?? "full" })
+              }
+            >
+              <SelectTrigger id={layoutId} className="w-full">
+                <SelectValue placeholder="Selecione..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="full">Imagem Full</SelectItem>
+                <SelectItem value="side">Imagem Side</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <HeadingFields data={data} onChange={onChange} />
+          <ImageGuidance
+            variant={str(data, "layout") === "side" ? "side" : "full"}
           />
+          <LibraryAssetPicker
+            type="IMAGE"
+            variant="image"
+            hint={
+              str(data, "layout") === "side"
+                ? "Imagem 4:3 ou 1:1; o layout mantém a proporção. Margem extra: 0%."
+                : "Imagem horizontal 16:9, ideal 1920 × 1080 px; o layout mantém a proporção. Margem extra: 0%."
+            }
+            value={
+              readLibraryAssetRef(
+                data,
+                IMAGE_BLOCK_ASSET_KEYS,
+              ) satisfies ProductImageBlockAsset
+            }
+            onChange={(a) =>
+              onChange(writeLibraryAssetRef(data, IMAGE_BLOCK_ASSET_KEYS, a))
+            }
+          />
+          <div>
+            <label htmlFor={altId} className={fieldLabel}>
+              Texto alternativo (acessibilidade)
+            </label>
+            <Input
+              id={altId}
+              value={str(data, "alt")}
+              onChange={(e) => onChange({ ...data, alt: e.target.value })}
+              placeholder="Descreva a imagem para leitores de tela"
+            />
+          </div>
+          <ImageLinkField data={data} onChange={onChange} />
         </div>
-        <ImageLinkField data={data} onChange={onChange} />
-      </div>
-    ),
+      );
+    },
   },
   VIDEO: {
     label: "Vídeo",
     description: "Exibe um vídeo incorporado por link (youtube / vimeo).",
     icon: Video,
     defaultData: { url: "", title: "", description: "" },
-    Form: ({ data, onChange }) => (
-      <div className="space-y-3">
-        <HeadingFields data={data} onChange={onChange} />
-        <div>
-          <label className={fieldLabel}>URL do vídeo (YouTube)</label>
-          <Input
-            value={str(data, "url")}
-            onChange={(e) => onChange({ ...data, url: e.target.value })}
-            placeholder="https://www.youtube.com/watch?v=..."
-          />
-        </div>
-        {getYouTubeEmbedUrl(str(data, "url")) ? (
+    Form: ({ data, onChange }) => {
+      const urlId = useId();
+      return (
+        <div className="space-y-3">
+          <HeadingFields data={data} onChange={onChange} />
           <div>
-            <label className={fieldLabel}>Pré-visualização</label>
-            <YouTubeEmbed url={str(data, "url")} />
+            <label htmlFor={urlId} className={fieldLabel}>
+              URL do vídeo (YouTube)
+            </label>
+            <Input
+              id={urlId}
+              value={str(data, "url")}
+              onChange={(e) => onChange({ ...data, url: e.target.value })}
+              placeholder="https://www.youtube.com/watch?v=..."
+            />
           </div>
-        ) : null}
-      </div>
-    ),
+          {getYouTubeEmbedUrl(str(data, "url")) ? (
+            <div>
+              <p className={fieldLabel}>Pré-visualização</p>
+              <YouTubeEmbed url={str(data, "url")} />
+            </div>
+          ) : null}
+        </div>
+      );
+    },
   },
   HTML: {
     label: "Seção livre (HTML)",
@@ -301,63 +337,69 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
       backgroundImage: "",
       backgroundImageUrl: "",
     },
-    Form: ({ data, onChange }) => (
-      <div className="space-y-3">
-        <LibraryAssetPicker
-          type="MODEL3D"
-          variant="file"
-          accept=".glb,model/gltf-binary"
-          hint="Modelo 3D em .glb (até 100 MB). Verifique se o arquivo abre corretamente antes de publicar."
-          value={
-            readLibraryAssetRef(
-              data,
-              MODEL3D_FILE_KEYS,
-            ) satisfies Model3DFileAsset
-          }
-          onChange={(a) =>
-            onChange(writeLibraryAssetRef(data, MODEL3D_FILE_KEYS, a))
-          }
-        />
-        <div>
-          <label className={fieldLabel}>Cor de fundo (opcional)</label>
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              aria-label="Selecionar cor de fundo"
-              value={str(data, "backgroundColor") || "#121212"}
-              onChange={(e) =>
-                onChange({ ...data, backgroundColor: e.target.value })
-              }
-              className="h-9 w-10 shrink-0 cursor-pointer rounded border border-border bg-card"
-            />
-            <Input
-              value={str(data, "backgroundColor")}
-              onChange={(e) =>
-                onChange({ ...data, backgroundColor: e.target.value })
-              }
-              placeholder="#121212"
-            />
-          </div>
-        </div>
-        <div>
-          <label className={fieldLabel}>Imagem de fundo (opcional)</label>
+    Form: ({ data, onChange }) => {
+      const backgroundColorId = useId();
+      return (
+        <div className="space-y-3">
           <LibraryAssetPicker
-            type="IMAGE"
-            variant="image"
-            hint="Fundo 16:9. O visualizador preserva essa proporção; margem extra: 0%."
+            type="MODEL3D"
+            variant="file"
+            accept=".glb,model/gltf-binary"
+            hint="Modelo 3D em .glb (até 100 MB). Verifique se o arquivo abre corretamente antes de publicar."
             value={
               readLibraryAssetRef(
                 data,
-                MODEL3D_BACKGROUND_KEYS,
-              ) satisfies Model3DBackgroundAsset
+                MODEL3D_FILE_KEYS,
+              ) satisfies Model3DFileAsset
             }
             onChange={(a) =>
-              onChange(writeLibraryAssetRef(data, MODEL3D_BACKGROUND_KEYS, a))
+              onChange(writeLibraryAssetRef(data, MODEL3D_FILE_KEYS, a))
             }
           />
+          <div>
+            <label htmlFor={backgroundColorId} className={fieldLabel}>
+              Cor de fundo (opcional)
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Selecionar cor de fundo"
+                value={str(data, "backgroundColor") || "#121212"}
+                onChange={(e) =>
+                  onChange({ ...data, backgroundColor: e.target.value })
+                }
+                className="h-9 w-10 shrink-0 cursor-pointer rounded border border-border bg-card"
+              />
+              <Input
+                id={backgroundColorId}
+                value={str(data, "backgroundColor")}
+                onChange={(e) =>
+                  onChange({ ...data, backgroundColor: e.target.value })
+                }
+                placeholder="#121212"
+              />
+            </div>
+          </div>
+          <div>
+            <LibraryAssetPicker
+              label="Imagem de fundo (opcional)"
+              type="IMAGE"
+              variant="image"
+              hint="Fundo 16:9. O visualizador preserva essa proporção; margem extra: 0%."
+              value={
+                readLibraryAssetRef(
+                  data,
+                  MODEL3D_BACKGROUND_KEYS,
+                ) satisfies Model3DBackgroundAsset
+              }
+              onChange={(a) =>
+                onChange(writeLibraryAssetRef(data, MODEL3D_BACKGROUND_KEYS, a))
+              }
+            />
+          </div>
         </div>
-      </div>
-    ),
+      );
+    },
   },
   GALLERY: {
     label: "Galeria",

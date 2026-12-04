@@ -35,7 +35,10 @@ export const WARRANTY_FLOAT_ROUTE_OPTIONS: ReadonlyArray<{
 export function resolveWarrantyFloatRoute(
   pathname: string,
 ): WarrantyFloatRoute | null {
-  const normalized = pathname.replace(/\/+$/, "") || "/";
+  let normalized = pathname;
+  while (normalized.length > 1 && normalized.endsWith("/")) {
+    normalized = normalized.slice(0, -1);
+  }
 
   if (normalized === "/") return "home";
   if (normalized === "/produtos") return "catalog";

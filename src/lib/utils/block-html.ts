@@ -22,12 +22,17 @@ export function sanitizeBlockHtml(
   rawHtml: string,
   scope: string,
 ): SanitizedBlockHtml {
+  DOMPurify.removed.length = 0;
   const fragment = DOMPurify.sanitize(rawHtml, {
     USE_PROFILES: { html: true },
     FORCE_BODY: true,
     RETURN_DOM_FRAGMENT: true,
   });
-  const removedContent = DOMPurify.removed.length > 0;
+  const removedContent = DOMPurify.removed.some((removed) => {
+    if (!("element" in removed)) return true;
+    const tagName = removed.element.nodeName.toLowerCase();
+    return tagName !== "style" && tagName !== "remove";
+  });
 
   const styles = Array.from(fragment.querySelectorAll("style"));
   const css = styles.map((style) => style.textContent ?? "").join("\n");

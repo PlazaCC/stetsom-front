@@ -69,7 +69,7 @@ export function ProductLightbox({
 }: ProductLightboxProps) {
   const t = useTranslations("ProductDetail");
   const total = images.length;
-  const safeIndex = total > 0 ? index : 0;
+  const safeIndex = total > 0 ? Math.min(Math.max(index, 0), total - 1) : 0;
   const activeImage = images[safeIndex];
 
   const goTo = useCallback(

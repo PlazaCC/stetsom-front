@@ -27,6 +27,13 @@ import {
 import { GeocodeDropdown } from "./geocode-dropdown";
 import { getMappableLocations } from "./service-center-map-data";
 import type { MappablePartnerLocation } from "./service-center-map-data";
+import {
+  geocodeErrorFromStatus,
+  geoStatusFromErrorCode,
+  orderServiceCenters,
+  type GeoStatus,
+  type SearchError,
+} from "./service-center-explorer-utils";
 
 const ServiceCenterMap = dynamic(
   () => import("./service-center-map").then((m) => m.ServiceCenterMap),
@@ -44,14 +51,6 @@ const ServiceCenterMap = dynamic(
  * that never arrived. They were previously collapsed into one "permission denied"
  * message, which misreported the last two.
  */
-type GeoStatus =
-  | "idle"
-  | "loading"
-  | "denied"
-  | "unavailable"
-  | "timeout"
-  | "unsupported";
-
 const GEO_OPTS: PositionOptions = {
   enableHighAccuracy: false,
   timeout: 10000,
@@ -60,12 +59,6 @@ const GEO_OPTS: PositionOptions = {
 
 // Matches the q limit in the geocode OpenAPI contract.
 const MAX_SEARCH_LENGTH = 120;
-type SearchError =
-  | "locationSearchTooLong"
-  | "locationSearchInvalid"
-  | "locationSearchLimited"
-  | "locationSearchUnavailable";
-
 interface ServiceCentersExplorerProps {
   serviceCenters: GetApiPartnerLocations200Item[];
 }
@@ -122,15 +115,7 @@ export function ServiceCentersExplorer({
     setGeoStatus("idle");
   };
   const handleGeoError = (err: GeolocationPositionError) => {
-    if (err.code === 1) {
-      setGeoStatus("denied");
-      return;
-    }
-    if (err.code === 3) {
-      setGeoStatus("timeout");
-      return;
-    }
-    setGeoStatus("unavailable");
+    setGeoStatus(geoStatusFromErrorCode(err.code));
   };
 
   const requestLocation = () => {
@@ -193,13 +178,7 @@ export function ServiceCentersExplorer({
     } catch (error) {
       if (controller.signal.aborted) return;
       const status = error instanceof OrvalApiError ? error.status : 0;
-      setSearchError(
-        status === 429
-          ? "locationSearchLimited"
-          : status === 422 || status === 400
-            ? "locationSearchInvalid"
-            : "locationSearchUnavailable",
-      );
+      setSearchError(geocodeErrorFromStatus(status));
     } finally {
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
@@ -284,28 +263,7 @@ export function ServiceCentersExplorer({
   );
 
   const reordered: MappablePartnerLocation[] = useMemo(() => {
-    const sorted = [...visibleFiltered];
-    if (searchLocation) {
-      const distance = (location: MappablePartnerLocation) => {
-        const lat = ((location.lat - searchLocation.lat) * Math.PI) / 180;
-        const lng = ((location.lng - searchLocation.lng) * Math.PI) / 180;
-        const a =
-          Math.sin(lat / 2) ** 2 +
-          Math.cos((searchLocation.lat * Math.PI) / 180) *
-            Math.cos((location.lat * Math.PI) / 180) *
-            Math.sin(lng / 2) ** 2;
-        return 2 * 6371 * Math.asin(Math.sqrt(a));
-      };
-      sorted.sort((a, b) => distance(a) - distance(b));
-    }
-    if (selectedId) {
-      const index = sorted.findIndex((location) => location.id === selectedId);
-      if (index > 0) {
-        const [selected] = sorted.splice(index, 1);
-        sorted.unshift(selected);
-      }
-    }
-    return sorted;
+    return orderServiceCenters(visibleFiltered, searchLocation, selectedId);
   }, [visibleFiltered, selectedId, searchLocation]);
 
   // eslint-disable-next-line react-hooks/incompatible-library

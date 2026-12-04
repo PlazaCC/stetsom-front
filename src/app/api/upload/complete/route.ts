@@ -1,50 +1,12 @@
-import type { CompleteUploadInput, LibraryAsset } from "@/api/stetsom/model";
-import {
-  getCmsApiBaseUrl,
-  readUpstreamError,
-  toErrorResponse,
-  unauthorizedResponse,
-} from "@/lib/api/route-utils";
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { proxyAdminJsonRequest } from "@/lib/api/admin-json-proxy";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("admin_token")?.value;
-
-    if (!token) {
-      return unauthorizedResponse();
-    }
-
-    const body = (await request.json()) as CompleteUploadInput;
-
-    const base = getCmsApiBaseUrl();
-    const upstream = await fetch(`${base}/api/upload/complete`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
-      cache: "no-store",
-    });
-
-    if (!upstream.ok) {
-      const error = await readUpstreamError(
-        upstream,
-        "UPLOAD_COMPLETE_FAILED",
-        "Falha ao registrar upload.",
-      );
-      return NextResponse.json({ error }, { status: upstream.status });
-    }
-
-    const data = (await upstream.json()) as { asset: LibraryAsset };
-    return NextResponse.json(data, { status: 201 });
-  } catch (error) {
-    return toErrorResponse(error);
-  }
+  return proxyAdminJsonRequest(request, {
+    endpoint: "/api/upload/complete",
+    fallbackCode: "UPLOAD_COMPLETE_FAILED",
+    fallbackMessage: "Falha ao registrar upload.",
+    successStatus: 201,
+  });
 }

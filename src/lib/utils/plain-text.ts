@@ -7,6 +7,49 @@ const NAMED_ENTITIES: Record<string, string> = {
   nbsp: " ",
 };
 
+function findTagEnd(value: string, start: number): number {
+  let index = start + 1;
+  if (value.startsWith("!--", index)) {
+    const commentEnd = value.indexOf("-->", index + 3);
+    return commentEnd < 0 ? -1 : commentEnd + 2;
+  }
+
+  if (value[index] === "!") index += 1;
+  else if (value[index] === "/") index += 1;
+
+  if (!/[a-z]/i.test(value[index] ?? "")) return -1;
+
+  let quote = "";
+  for (; index < value.length; index += 1) {
+    const character = value[index];
+    if (quote) {
+      if (character === quote) quote = "";
+    } else if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === ">") {
+      return index;
+    }
+  }
+
+  return -1;
+}
+
+export function stripHtmlTags(value: string): string {
+  let output = "";
+  for (let index = 0; index < value.length; index += 1) {
+    if (value[index] === "<") {
+      const tagEnd = findTagEnd(value, index);
+      if (tagEnd >= 0) {
+        output += " ";
+        index = tagEnd;
+        continue;
+      }
+    }
+    output += value[index];
+  }
+  return output;
+}
+
 /**
  * Turns the entities the API's HTML sanitizer writes into a plain-text field
  * (`A & B` is stored as `A &amp; B`) back into characters, so the text can be

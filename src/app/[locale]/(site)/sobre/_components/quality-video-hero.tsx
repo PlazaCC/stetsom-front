@@ -14,6 +14,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { resolveVideoSource, type VideoSource } from "@/lib/video-embed";
+import { stripHtmlTags } from "@/lib/utils/plain-text";
 
 interface QualityVideoHeroProps {
   label?: string;
@@ -129,10 +130,7 @@ export function QualityVideoHero({
       {playerOpen && playerSource && (
         <VideoModal
           source={playerSource}
-          title={title
-            .replace(/<[^>]*>/g, " ")
-            .split("\n")
-            .join(" ")}
+          title={stripHtmlTags(title).split("\n").join(" ")}
           closeLabel={t("closeVideo")}
           onClose={closePlayer}
         />
@@ -173,15 +171,17 @@ function VideoModal({
   }, [onClose]);
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onClick={onClose}
-      className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm sm:p-8"
-    >
+    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm sm:p-8">
+      <button
+        type="button"
+        aria-label={closeLabel}
+        className="absolute inset-0"
+        onClick={onClose}
+      />
       <div
-        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className="relative w-full max-w-5xl"
       >
         <button

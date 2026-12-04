@@ -6,6 +6,7 @@ import type { I18nString } from "@/api/stetsom/model";
 import type { WarrantyFloatConfig } from "@/api/stetsom/model/warrantyFloatConfig";
 import { AdminFormSection } from "@/app/admin/_components/crud/admin-form-section";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
+import { I18nLocaleGroup } from "@/app/admin/_components/crud/i18n-locale-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { getApiErrorMessage } from "@/lib/api/error-utils";
@@ -117,21 +118,23 @@ export function WarrantyFloatPanel({
           </label>
 
           <div className="grid gap-5 rounded-lg border border-border bg-muted/20 p-4">
-            <I18nInput
-              label="Texto do botão"
-              required
-              value={config.label}
-              placeholder="Garantia"
-              onChange={(value) => updateI18n("label", value)}
-            />
-            <I18nInput
-              label="URL do sistema de garantia"
-              required
-              type="url"
-              value={config.href}
-              placeholder="https://..."
-              onChange={(value) => updateI18n("href", value)}
-            />
+            <I18nLocaleGroup values={[config.label, config.href]}>
+              <I18nInput
+                label="Texto do botão"
+                required
+                value={config.label}
+                placeholder="Garantia"
+                onChange={(value) => updateI18n("label", value)}
+              />
+              <I18nInput
+                label="URL do sistema de garantia"
+                required
+                type="url"
+                value={config.href}
+                placeholder="https://..."
+                onChange={(value) => updateI18n("href", value)}
+              />
+            </I18nLocaleGroup>
             <p className="-mt-2 text-xs text-muted-foreground">
               PT é obrigatório. Quando EN ou ES estiverem vazios, o site usa o
               valor em português automaticamente.

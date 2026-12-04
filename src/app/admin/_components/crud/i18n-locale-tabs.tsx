@@ -28,7 +28,7 @@ export function I18nLocaleTabs({
   errors?: Partial<Record<I18nLocale, string>>;
 }) {
   return (
-    <TabsList className="ml-auto gap-0.5">
+    <TabsList aria-label="Idioma do conteúdo" className="ml-auto gap-0.5">
       {I18N_LOCALES.map(({ id, Flag, label }) => {
         const isInvalid = Boolean(invalid?.[id] || errors?.[id]);
         return (

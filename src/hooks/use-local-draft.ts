@@ -62,7 +62,7 @@ export function draftSignature(value: unknown): string {
   const text = JSON.stringify(value) ?? "";
   let hash = 5381;
   for (let i = 0; i < text.length; i++) {
-    hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+    hash = Math.trunc((hash << 5) + hash + text.charCodeAt(i));
   }
   return `${text.length}:${(hash >>> 0).toString(36)}`;
 }

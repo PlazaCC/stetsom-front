@@ -17,7 +17,7 @@ import {
 } from "@/app/admin/_components/crud/admin-form-section";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
-import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
+import { LocalizedNameSlugFields } from "@/app/admin/_components/crud/localized-name-slug-fields";
 import { RelatedProductsTable } from "@/app/admin/_components/crud/related-products-table";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import {
@@ -219,40 +219,12 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
             description="Dados usados para nomear e localizar a linha no catálogo."
           >
             <AdminFormSectionContent>
-              <div className="grid gap-4 lg:grid-cols-2">
-                <I18nInput
-                  label="Nome"
-                  required
-                  value={draft.name}
-                  onChange={(name) => {
-                    formErrors.clear("name");
-                    setDraft((current) => ({ ...current, name }));
-                  }}
-                  fieldPath="name"
-                  errors={{
-                    pt: formErrors.get("name.pt"),
-                    en: formErrors.get("name.en"),
-                    es: formErrors.get("name.es"),
-                  }}
-                  onClearError={(locale) => formErrors.clear(`name.${locale}`)}
-                />
-                <I18nInput
-                  label="Path público"
-                  value={draft.slug}
-                  onChange={(slug) => {
-                    formErrors.clear("slug");
-                    setDraft((current) => ({ ...current, slug }));
-                  }}
-                  fieldPath="slug"
-                  errors={{
-                    pt: formErrors.get("slug.pt"),
-                    en: formErrors.get("slug.en"),
-                    es: formErrors.get("slug.es"),
-                  }}
-                  onClearError={(locale) => formErrors.clear(`slug.${locale}`)}
-                  placeholder="vulcan"
-                />
-              </div>
+              <LocalizedNameSlugFields
+                draft={draft}
+                setDraft={setDraft}
+                formErrors={formErrors}
+                slugPlaceholder="vulcan"
+              />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <AdminLabel>Categoria *</AdminLabel>

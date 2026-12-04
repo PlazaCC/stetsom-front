@@ -11,7 +11,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
 <!-- sonar-metrics:start -->
-[![Sonar gate: ERROR](https://img.shields.io/badge/Sonar%20gate-ERROR-red?style=flat-square)](docs/quality/sonar-baseline.json) [![Sonar security: D](https://img.shields.io/badge/Sonar%20security-D-orange?style=flat-square)](docs/quality/sonar-baseline.json) [![Sonar reliability: D](https://img.shields.io/badge/Sonar%20reliability-D-orange?style=flat-square)](docs/quality/sonar-baseline.json) [![Sonar maintainability: A](https://img.shields.io/badge/Sonar%20maintainability-A-brightgreen?style=flat-square)](docs/quality/sonar-baseline.json) [![Sonar bugs: 8](https://img.shields.io/badge/Sonar%20bugs-8-orange?style=flat-square)](docs/quality/sonar-baseline.json) [![Sonar vulnerabilities: 2](https://img.shields.io/badge/Sonar%20vulnerabilities-2-red?style=flat-square)](docs/quality/sonar-baseline.json) [![Sonar code smells: 51](https://img.shields.io/badge/Sonar%20code%20smells-51-yellow?style=flat-square)](docs/quality/sonar-baseline.json) [![Sonar duplication: 1.2%](https://img.shields.io/badge/Sonar%20duplication-1.2%25-brightgreen?style=flat-square)](docs/quality/sonar-baseline.json) [![Sonar coverage: unmeasured](https://img.shields.io/badge/Sonar%20coverage-unmeasured-lightgrey?style=flat-square)](docs/quality/sonar-baseline.json)
+[![Sonar gate: OK](docs/quality/badges/sonar-quality-gate.svg)](docs/quality/sonar-baseline.json) [![Sonar security: A](docs/quality/badges/sonar-security-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar reliability: A](docs/quality/badges/sonar-reliability-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar maintainability: A](docs/quality/badges/sonar-maintainability-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar bugs: 0](docs/quality/badges/sonar-bugs.svg)](docs/quality/sonar-baseline.json) [![Sonar vulnerabilities: 0](docs/quality/badges/sonar-vulnerabilities.svg)](docs/quality/sonar-baseline.json) [![Sonar code smells: 0](docs/quality/badges/sonar-code-smells.svg)](docs/quality/sonar-baseline.json) [![Sonar duplication: 1.0%](docs/quality/badges/sonar-duplication.svg)](docs/quality/sonar-baseline.json) [![Sonar coverage: 80.8%](docs/quality/badges/sonar-coverage.svg)](docs/quality/sonar-baseline.json)
 <!-- sonar-metrics:end -->
 
 Institutional website and admin CMS for [Stetsom](https://stetsom.com.br).
@@ -34,8 +34,8 @@ pnpm dev
 | `pnpm tsc --noEmit` | Type-check without emitting             |
 | `pnpm api:generate` | Regenerate Orval types and hooks        |
 | `pnpm mock:dump`    | Refresh mock fixtures from the real API |
-| `pnpm sonar`        | Analyze the frontend locally with Sonar  |
-| `pnpm sonar:check`  | Check baseline artifacts without scanning |
+| `pnpm sonar`        | Analyze the frontend locally; refresh its Sonar outputs |
+| `pnpm sonar:check`  | Check frontend artifacts without scanning |
 
 ## Stack
 
@@ -91,7 +91,7 @@ an explicit local fallback and must not receive new behavior.
 
 ## Code Quality
 
-`pnpm sonar` analyzes this repository only and refreshes its local Sonar baseline, readable [summary](./docs/quality/SONAR_SUMMARY.md), metrics snapshot, and numeric README badges. The metrics are snapshots from local SonarQube, not live hosted measures. Coverage remains unmeasured until LCOV instrumentation is produced. See [setup and scope](./docs/SONAR_LOCAL.md) and [quality targets](./docs/QUALITY_SONAR.md).
+`pnpm sonar` scans this frontend repository and refreshes its baseline, summary, findings, local SVG badges, and README badge links from local Sonar output. The API owns an independent runner and artifacts. See [setup and scope](./docs/SONAR_LOCAL.md) and [quality targets](./docs/QUALITY_SONAR.md).
 
 Before each commit, Husky formats staged supported files, fixes ESLint issues in staged TypeScript files, runs the lightweight Sonar artifact consistency check, and runs `pnpm tsc --noEmit`. The hook does not start Docker or run a Sonar analysis.
 

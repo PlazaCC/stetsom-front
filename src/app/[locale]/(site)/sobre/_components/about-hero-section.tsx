@@ -4,12 +4,94 @@ import { SectionLabel } from "@/components/ui/section-label";
 import Image from "next/image";
 import { EditableSection } from "../../_components/editable-section";
 
-function keepPowerPhraseTogether(title?: string) {
-  // The CMS may wrap either word in inline formatting.
-  return title?.replace(
-    /\b(na)((?:<\/(?:span|strong|b|em|i|u|s)>)*)(?:[\s\u00a0]+|&nbsp;|<br\s*\/?\s*>)+((?:<(?:span|strong|b|em|i|u|s)\b[^>]*>\s*)*)(potência)\b/giu,
-    "$1$2\u00a0$3$4",
+const INLINE_TAGS = new Set(["span", "strong", "b", "em", "i", "u", "s"]);
+
+function isWordCharacter(value: string | undefined) {
+  if (!value) return false;
+  const code = value.toLowerCase().charCodeAt(0);
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 97 && code <= 122) ||
+    value === "_" ||
+    value === "ç" ||
+    "áàâãéêíóôõúü".includes(value.toLowerCase())
   );
+}
+
+function inlineTagEnd(html: string, start: number, closing: boolean) {
+  const prefix = closing ? "</" : "<";
+  if (!html.startsWith(prefix, start)) return null;
+  let index = start + prefix.length;
+  const nameStart = index;
+  while (index < html.length && /[a-z]/i.test(html[index])) index += 1;
+  const name = html.slice(nameStart, index).toLowerCase();
+  if (!INLINE_TAGS.has(name)) return null;
+  if (closing && html[index] !== ">") return null;
+  const end = html.indexOf(">", index);
+  return end < 0 ? null : { name, end: end + 1 };
+}
+
+function keepPowerPhraseTogether(title?: string) {
+  if (!title) return title;
+  const lower = title.toLowerCase();
+  let search = 0;
+  while (search < title.length) {
+    const start = lower.indexOf("na", search);
+    if (start < 0) return title;
+    const afterNa = start + 2;
+    if (isWordCharacter(title[start - 1]) || isWordCharacter(title[afterNa])) {
+      search = afterNa;
+      continue;
+    }
+
+    let cursor = afterNa;
+    let closingTags = "";
+    while (true) {
+      const tag = inlineTagEnd(title, cursor, true);
+      if (!tag) break;
+      closingTags += title.slice(cursor, tag.end);
+      cursor = tag.end;
+    }
+
+    const gapStart = cursor;
+    let separated = false;
+    while (cursor < title.length && title[cursor].trim() === "") {
+      separated = true;
+      cursor += 1;
+    }
+    if (lower.startsWith("&nbsp;", cursor)) {
+      separated = true;
+      cursor += 6;
+    }
+    if (lower.startsWith("<br", cursor)) {
+      const end = title.indexOf(">", cursor + 3);
+      if (end >= 0) {
+        separated = true;
+        cursor = end + 1;
+      }
+    }
+    if (!separated || cursor === gapStart) {
+      search = afterNa;
+      continue;
+    }
+
+    let openingTags = "";
+    while (true) {
+      const tag = inlineTagEnd(title, cursor, false);
+      if (!tag) break;
+      openingTags += title.slice(cursor, tag.end);
+      cursor = tag.end;
+      while (cursor < title.length && title[cursor].trim() === "") cursor += 1;
+    }
+
+    const word = "potência";
+    const wordEnd = cursor + word.length;
+    if (lower.startsWith(word, cursor) && !isWordCharacter(title[wordEnd])) {
+      return `${title.slice(0, afterNa)}${closingTags}\u00a0${openingTags}${title.slice(cursor)}`;
+    }
+    search = afterNa;
+  }
+  return title;
 }
 
 interface AboutHeroSectionProps {

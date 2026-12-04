@@ -22,13 +22,11 @@ export function SectionLabel({
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       <div className="flex items-center gap-2">
-        <div
-          className={cn("h-px w-6 shrink-0", dark ? "bg-brand" : "bg-brand")}
-        />
+        <div className="h-px w-6 shrink-0 bg-brand" />
         <span
           className={cn(
             "font-sans-condensed text-base leading-none font-normal uppercase",
-            dark ? "text-brand" : "text-brand",
+            "text-brand",
           )}
         >
           {label}

@@ -78,6 +78,11 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ImportPartnersDialog } from "./import-partners-dialog";
+import { formatCoordinate, parseCoordinates } from "./partner-coordinates";
+import {
+  getPartnerLocationBadgeStatus,
+  getPartnerLocationMapStatus,
+} from "./partner-location-status";
 import dynamic from "next/dynamic";
 
 const LocationMapPicker = dynamic(
@@ -87,18 +92,6 @@ const LocationMapPicker = dynamic(
 );
 
 const PAGE_SIZE = 10;
-const COORDINATE_PATTERN = /[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)/g;
-
-function formatCoordinate(value: number) {
-  return value.toFixed(8).replace(/\.?0+$/, "");
-}
-
-function parseCoordinates(value: string) {
-  return (value.match(COORDINATE_PATTERN) ?? [])
-    .map((coordinate) => Number(coordinate.replace(",", ".")))
-    .filter(Number.isFinite);
-}
-
 const TAB_CONFIG: Record<
   PartnerLocationType,
   {
@@ -740,7 +733,13 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
 
   const states = useMemo(
     () =>
-      Array.from(new Set(locations.map((l) => l.state).filter(Boolean))).sort(),
+      Array.from(
+        new Set(
+          locations
+            .map((location) => location.state)
+            .filter((state): state is string => Boolean(state)),
+        ),
+      ).sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })),
     [locations],
   );
 
@@ -752,12 +751,7 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
         l.name.toLowerCase().includes(q) ||
         l.city.toLowerCase().includes(q);
       const matchesState = !stateFilter || l.state === stateFilter;
-      const hasCoordinates = l.lat !== undefined && l.lng !== undefined;
-      const mapStatus = l.location_verified
-        ? "CONFIRMED"
-        : hasCoordinates
-          ? "PENDING_CONFIRMATION"
-          : "MISSING";
+      const mapStatus = getPartnerLocationMapStatus(l);
       return (
         matchesQuery &&
         matchesState &&
@@ -1049,13 +1043,13 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
       key: "map",
       header: "Mapa",
       render: (l) => {
-        if (l.location_verified) {
-          return <LocationMapStatusBadge status="CONFIRMED" />;
-        }
-        if (l.lat !== undefined && l.lng !== undefined) {
-          return <LocationMapStatusBadge status="APPROXIMATE" />;
-        }
-        return <LocationMapStatusBadge status="MISSING" />;
+        return (
+          <LocationMapStatusBadge
+            status={getPartnerLocationBadgeStatus(
+              getPartnerLocationMapStatus(l),
+            )}
+          />
+        );
       },
     },
     {

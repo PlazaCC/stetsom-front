@@ -16,6 +16,7 @@ import { ProductDetailView } from "./_components/product-detail-view";
 import { PreviewBanner } from "./_components/preview-banner";
 import { getTranslations } from "next-intl/server";
 import * as Sentry from "@sentry/nextjs";
+import { stripHtmlTags } from "@/lib/utils/plain-text";
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
@@ -30,8 +31,7 @@ const getPublicProduct = cache(
 );
 
 function plainText(value: string) {
-  return value
-    .replace(/<[^>]*>/g, " ")
+  return stripHtmlTags(value)
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
     .replace(/\s+/g, " ")

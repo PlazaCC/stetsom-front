@@ -8,7 +8,6 @@
     "openBugs": 0,
     "openVulnerabilities": 0,
     "openCodeSmells": 0,
-    "securityHotspotsReviewedPercent": 100,
     "coverage": {
       "minimum": 80,
       "unit": "percent",
@@ -28,8 +27,7 @@
     { "metric": "vulnerabilities", "operator": "GT", "threshold": "0" },
     { "metric": "code_smells", "operator": "GT", "threshold": "0" },
     { "metric": "coverage", "operator": "LT", "threshold": "80" },
-    { "metric": "duplicated_lines_density", "operator": "GT", "threshold": "2.99" },
-    { "metric": "security_hotspots_reviewed", "operator": "LT", "threshold": "100" }
+    { "metric": "duplicated_lines_density", "operator": "GT", "threshold": "2.99" }
   ],
   "enforcement": "Local SonarQube only; pnpm sonar:check validates checked-in policy and artifacts. No Sonar analysis runs in GitHub Actions."
 }

@@ -15,6 +15,8 @@ Use `<I18nInput>` for every field that accepts multilingual content. It renders 
 
 - PT is always required (red asterisk)
 - Unfilled locales show a blue indicator dot
+- Edit one locale at a time; do not render PT/EN/ES text fields side by side
+- Switching locale preserves values already entered in the other locales
 - Pass `multiline` for long-form text (renders `<Textarea>`)
 - Never use `<Input>` or `<Textarea>` directly for `I18nString` fields
 

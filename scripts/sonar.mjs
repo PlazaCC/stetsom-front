@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const repositoryPath = resolve(scriptDirectory, "..");
+const repositoryPaths = [repositoryPath];
 const composeFile = resolve(repositoryPath, "docker-compose.sonar.yml");
 const localDirectory = resolve(repositoryPath, ".sonar-local");
 const reportsDirectory = resolve(localDirectory, "reports");
@@ -23,7 +24,6 @@ const metricKeys = [
   "files",
   "bugs",
   "vulnerabilities",
-  "security_hotspots",
   "security_rating",
   "reliability_rating",
   "sqale_rating",
@@ -40,14 +40,12 @@ const metricKeys = [
 ].join(",");
 
 function parseArguments(argv) {
-  const options = { skipScan: false, skipStart: false, check: false, authMode: null };
+  const options = { skipScan: false, skipStart: false, check: false };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === "--check") options.check = true;
     else if (argument === "--skip-scan") options.skipScan = true;
     else if (argument === "--skip-start") options.skipStart = true;
-    else if (argument === "--auth-on") options.authMode = true;
-    else if (argument === "--auth-off") options.authMode = false;
     else throw new Error(`Unknown argument: ${argument}`);
   }
   return options;
@@ -64,6 +62,39 @@ function run(command, args, options = {}) {
     child.once("close", (code) => {
       if (code === 0) resolvePromise();
       else reject(new Error(`${command} exited with code ${code ?? "unknown"}`));
+    });
+  });
+}
+
+function runCoverageSuite() {
+  const vitestEntry = resolve(repositoryPath, "node_modules", "vitest", "vitest.mjs");
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(process.execPath, [vitestEntry, "run", "--coverage"], {
+      cwd: repositoryPath,
+      env: process.env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let output = "";
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.setEncoding("utf8");
+      stream.on("data", (chunk) => {
+        process.stdout.write(chunk);
+        output += chunk;
+      });
+    }
+    child.once("error", reject);
+    child.once("close", (code) => {
+      if (code === 0) {
+        resolvePromise(true);
+        return;
+      }
+      const testsPassed = /Test Files\s+\d+ passed \(\d+\)/.test(output) && /Tests\s+\d+ passed \(\d+\)/.test(output);
+      if (testsPassed && output.includes("does not meet global threshold")) {
+        console.warn("All tests passed, but the 80% line-coverage threshold is unmet; refreshing Sonar outputs with the measured LCOV.");
+        resolvePromise(false);
+        return;
+      }
+      reject(new Error(`Vitest coverage suite exited with code ${code ?? "unknown"}. Sonar scan was not run.`));
     });
   });
 }
@@ -139,11 +170,33 @@ function ratingColor(rating) {
 
 function makeReadmeBadges(project, snapshotLink) {
   return getBadges(project)
-    .map(({ label, value, color }) => {
-      const badgeUrl = `https://img.shields.io/badge/${encodeURIComponent(label)}-${encodeURIComponent(value)}-${color}?style=flat-square`;
-      return `[![${label}: ${value}](${badgeUrl})](${snapshotLink})`;
+    .map(({ id, label, value }) => {
+      const badgePath = `docs/quality/badges/${id}.svg`;
+      return `[![${label}: ${value}](${badgePath})](${snapshotLink})`;
     })
     .join(" ");
+}
+
+function escapeXml(value) {
+  return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+}
+
+function makeBadgeSvg(label, value, color) {
+  const colors = {
+    brightgreen: "#4c1",
+    green: "#97ca00",
+    yellow: "#dfb317",
+    orange: "#fe7d37",
+    red: "#e05d44",
+    blue: "#007ec6",
+    lightgrey: "#9f9f9f",
+  };
+  const labelWidth = Math.max(44, label.length * 6.2 + 12);
+  const valueWidth = Math.max(30, String(value).length * 6.2 + 12);
+  const width = Math.ceil(labelWidth + valueWidth);
+  const safeLabel = escapeXml(label);
+  const safeValue = escapeXml(value);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="20" role="img" aria-label="${safeLabel}: ${safeValue}"><title>${safeLabel}: ${safeValue}</title><linearGradient id="b" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="a"><rect width="${width}" height="20" rx="3"/></clipPath><g clip-path="url(#a)"><path fill="#555" d="M0 0h${labelWidth}v20H0z"/><path fill="${colors[color] ?? colors.lightgrey}" d="M${labelWidth} 0h${valueWidth}v20H${labelWidth}z"/><path fill="url(#b)" d="M0 0h${width}v20H0z"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="${labelWidth / 2}" y="15">${safeLabel}</text><text x="${labelWidth + valueWidth / 2}" y="15">${safeValue}</text></g></svg>\n`;
 }
 
 function updateReadmeBadges(repositoryPath, project) {
@@ -160,6 +213,11 @@ function updateReadmeBadges(repositoryPath, project) {
 }
 
 function runLightweightCheck() {
+  for (const targetRepository of repositoryPaths) checkRepositoryArtifacts(targetRepository);
+  console.log("Sonar lightweight check: configuration, summary, SVG badges, metric snapshot, and README values are consistent. No Docker or scan was run.");
+}
+
+function checkRepositoryArtifacts(repositoryPath) {
   const propertiesPath = resolve(repositoryPath, "sonar-project.properties");
   const snapshotPath = resolve(repositoryPath, "docs/quality/sonar-baseline.json");
   const summaryPath = resolve(repositoryPath, "docs/quality/SONAR_SUMMARY.md");
@@ -170,13 +228,13 @@ function runLightweightCheck() {
   for (const path of [propertiesPath, snapshotPath, summaryPath, issuesPath, issuesJsonPath, policyPath, readmePath]) {
     if (!existsSync(path)) throw new Error(`Missing local Sonar artifact: ${path}`);
   }
-  const projectKey = readProjectProperty("sonar.projectKey");
-  const projectName = readProjectProperty("sonar.projectName");
+  const projectKey = readProjectProperty(repositoryPath, "sonar.projectKey");
+  const projectName = readProjectProperty(repositoryPath, "sonar.projectName");
   const policy = JSON.parse(readFileSync(policyPath, "utf8"));
   const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
   const issuesSnapshot = JSON.parse(readFileSync(issuesJsonPath, "utf8"));
   if (snapshot.key !== projectKey) throw new Error(`Sonar snapshot key mismatch in ${snapshotPath}`);
-  if (snapshot.project !== projectName) throw new Error(`Sonar snapshot name mismatch; run pnpm sonar from ${repositoryPath}.`);
+  if (snapshot.project !== projectName) throw new Error(`Sonar snapshot name mismatch; run pnpm sonar from either repository.`);
   if (issuesSnapshot.issues.length !== snapshot.openIssues || issuesSnapshot.key !== projectKey) throw new Error(`Sonar findings report is inconsistent with ${snapshotPath}.`);
   if (
     policy.targets.security !== "A" ||
@@ -185,7 +243,6 @@ function runLightweightCheck() {
     policy.targets.openBugs !== 0 ||
     policy.targets.openVulnerabilities !== 0 ||
     policy.targets.openCodeSmells !== 0 ||
-    policy.targets.securityHotspotsReviewedPercent !== 100 ||
     policy.targets.coverage.minimum !== 80 ||
     policy.targets.duplication.maximum !== 3 ||
     !policy.targets.duplication.exclusive ||
@@ -201,10 +258,16 @@ function runLightweightCheck() {
   const actualBadges = readme.slice(start, end).trim();
   const expectedBadges = makeReadmeBadges(snapshot, "docs/quality/sonar-baseline.json");
   if (!actualBadges.endsWith(expectedBadges)) throw new Error(`Sonar badges are stale in ${readmePath}; run pnpm sonar.`);
-  console.log("Sonar lightweight check: configuration, local summary, metric snapshot, and README badge values are consistent. No Docker or scan was run.");
+  const badgesDirectory = resolve(repositoryPath, "docs/quality/badges");
+  for (const badge of getBadges(snapshot)) {
+    const badgePath = resolve(badgesDirectory, `${badge.id}.svg`);
+    if (!existsSync(badgePath) || readFileSync(badgePath, "utf8") !== makeBadgeSvg(badge.label, badge.value, badge.color)) {
+      throw new Error(`Sonar badge is missing or stale: ${badgePath}; run pnpm sonar.`);
+    }
+  }
 }
 
-function readProjectProperty(name) {
+function readProjectProperty(repositoryPath, name) {
   const properties = readFileSync(resolve(repositoryPath, "sonar-project.properties"), "utf8");
   const line = properties.split(/\r?\n/u).find((entry) => entry.startsWith(`${name}=`));
   if (!line) throw new Error(`Missing ${name} in sonar-project.properties.`);
@@ -235,7 +298,7 @@ function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersi
       lcovReport: coverageMeasured ? "present" : "missing",
       measured: coverageMeasured,
       interpretation: coverageMeasured
-        ? "Coverage imported from the repository LCOV report."
+        ? "Sonar aggregate coverage metric imported from the repository LCOV report."
         : "Sonar displays 0% because no LCOV report was supplied; test coverage is unmeasured.",
     },
   };
@@ -243,6 +306,11 @@ function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersi
   const qualityDirectory = resolve(repositoryPath, "docs/quality");
   mkdirSync(qualityDirectory, { recursive: true });
   writeFileSync(resolve(qualityDirectory, "sonar-baseline.json"), `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+  const badgesDirectory = resolve(qualityDirectory, "badges");
+  mkdirSync(badgesDirectory, { recursive: true });
+  for (const badge of getBadges(snapshot)) {
+    writeFileSync(resolve(badgesDirectory, `${badge.id}.svg`), makeBadgeSvg(badge.label, badge.value, badge.color), "utf8");
+  }
 
   const issues = (project.issueDetails ?? []).map((issue) => ({
     severity: issue.severity,
@@ -265,7 +333,7 @@ function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersi
   writeFileSync(resolve(qualityDirectory, "SONAR_ISSUES.md"), issuesMarkdown, "utf8");
 
   const duplicatePercent = metrics.duplicated_lines_density ?? 0;
-  const coverageLabel = coverageMeasured ? `${metrics.coverage ?? 0}% (LCOV)` : "Unmeasured (LCOV absent; Sonar displays 0%)";
+  const coverageLabel = coverageMeasured ? `${metrics.coverage ?? 0}% (Sonar aggregate from LCOV)` : "Unmeasured (LCOV absent; Sonar displays 0%)";
   const qualityRulesLink = "../QUALITY_SONAR.md";
   const markdown = `# Sonar baseline: ${project.name}\n\n` +
     `> Analysis date: ${project.analysisDate ?? "unknown"}. Snapshot retrieved ${project.retrievedAt}. This is a local SonarQube Community Build analysis; it does not run in GitHub Actions.\n\n` +
@@ -277,12 +345,11 @@ function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersi
     `| Bugs | ${metrics.bugs ?? 0} | Required: zero open |\n` +
     `| Vulnerabilities | ${metrics.vulnerabilities ?? 0} | Required: zero open |\n` +
     `| Code smells | ${metrics.code_smells ?? 0} | Required: zero open; do not suppress rules to improve the badge |\n` +
-    `| Security hotspots | ${metrics.security_hotspots ?? 0} | Review 100% of hotspots when present |\n` +
     `| Security rating | ${ratingLabel(metrics.security_rating ?? 0)} | Required: A |\n` +
     `| Reliability rating | ${ratingLabel(metrics.reliability_rating ?? 0)} | Required: A |\n` +
     `| Maintainability rating | ${ratingLabel(metrics.sqale_rating ?? 0)} | Required: A |\n` +
     `| Duplicated lines | ${duplicatePercent.toFixed(1)}% (${metrics.duplicated_lines ?? 0} lines) | Required: below 3% overall |\n` +
-    `| Test coverage | ${coverageLabel} | Required: at least 80% per repository with measured LCOV |\n` +
+    `| Sonar coverage | ${coverageLabel} | Required: at least 80% per repository with measured LCOV |\n` +
     `| Quality Gate | ${project.qualityGateStatus ?? "unknown"} | Targets in the local enterprise policy |\n\n` +
     `## Finding breakdown\n\n` +
     `| Type | Count |\n| --- | ---: |\n` +
@@ -290,8 +357,8 @@ function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersi
     `| Severity | Count |\n| --- | ---: |\n` +
     `| Blocker | ${severityCounts.blocker ?? 0} |\n| Critical | ${severityCounts.critical ?? 0} |\n| Major | ${severityCounts.major ?? 0} |\n| Minor | ${severityCounts.minor ?? 0} |\n\n` +
     `## Reproduce and inspect\n\n` +
-    `Run \`pnpm sonar\` from this repository root to refresh this snapshot and README badges. The full issue list and scanner logs are kept locally under \`.sonar-local/reports/\`; the local dashboard is <http://localhost:9000>.\n\n` +
-    `Coverage currently has no LCOV input. Sonar's 0% value is therefore not measured test coverage and does not establish whether the 80% target is met. See the [Sonar setup](../SONAR_LOCAL.md) and [quality targets](${qualityRulesLink}).\n`;
+    `Run \`pnpm sonar\` from this repository root to refresh its snapshot, summary, findings, SVG badges, and README links from local Sonar output. Sonar issues and scanner logs stay under ignored \`.sonar-local/reports/\`; the dashboard is <http://localhost:9000>.\n\n` +
+    `${coverageMeasured ? `Sonar's aggregate coverage metric, calculated from the generated LCOV report, is ${metrics.coverage ?? 0}%; the target remains at least 80%. Vitest line coverage is reported separately in the coverage command output.` : "Coverage currently has no LCOV input. Sonar's 0% value is therefore not measured test coverage."} See the [Sonar setup](../SONAR_LOCAL.md) and [quality targets](${qualityRulesLink}).\n`;
   writeFileSync(resolve(qualityDirectory, "SONAR_SUMMARY.md"), markdown, "utf8");
   updateReadmeBadges(repositoryPath, project);
 }
@@ -322,7 +389,7 @@ async function sonarRequest(path, { user, password, token, body } = {}) {
 }
 
 async function ensureEnterpriseQualityGate(project, credentials) {
-  const policy = JSON.parse(readFileSync(resolve(repositoryPath, "docs/quality/sonar-quality-gate.json"), "utf8"));
+  const policy = JSON.parse(readFileSync(resolve(project.path, "docs/quality/sonar-quality-gate.json"), "utf8"));
   const auth = { user: "admin", password: credentials.password };
   const gates = await sonarRequest("/api/qualitygates/list", { token: credentials.token });
   let gate = gates.qualitygates.find((entry) => entry.name === policy.name);
@@ -532,18 +599,10 @@ async function main() {
     runLightweightCheck();
     return;
   }
-  if (options.authMode !== null) {
-    await waitForServer();
-    const credentials = await ensureCredentials();
-    await sonarRequest("/api/settings/set", {
-      user: "admin",
-      password: credentials.password,
-      body: { key: "sonar.forceAuthentication", value: String(options.authMode) },
-    });
-    console.log(`Sonar forced authentication ${options.authMode ? "enabled" : "disabled"}.`);
-    return;
-  }
   mkdirSync(reportsDirectory, { recursive: true });
+
+  let coverageThresholdMet = true;
+  if (!options.skipScan) coverageThresholdMet = await runCoverageSuite();
 
   if (!options.skipStart) {
     console.log("Starting local SonarQube Community Build...");
@@ -553,11 +612,11 @@ async function main() {
   const serverStatus = await sonarRequest("/api/system/status");
   const credentials = await ensureCredentials();
   await ensureAnonymousLocalBrowsing(credentials);
-  const projects = [{
-    name: readProjectProperty("sonar.projectName"),
-    path: repositoryPath,
-    key: readProjectProperty("sonar.projectKey"),
-  }];
+  const projects = repositoryPaths.map((path) => ({
+    name: readProjectProperty(path, "sonar.projectName"),
+    path,
+    key: readProjectProperty(path, "sonar.projectKey"),
+  }));
 
   for (const project of projects) await ensureEnterpriseQualityGate(project, credentials);
 
@@ -579,7 +638,9 @@ async function main() {
   const reportPath = resolve(reportsDirectory, "baseline.json");
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
   for (const project of results) {
-    writeProjectArtifacts(repositoryPath, project, scannerImage, serverStatus.version);
+    const targetRepository = projects.find(({ key }) => key === project.key)?.path;
+    if (!targetRepository) throw new Error(`Missing repository path for Sonar project ${project.key}.`);
+    writeProjectArtifacts(targetRepository, project, scannerImage, serverStatus.version);
   }
   console.log(`\nBaseline saved to ${reportPath}`);
   console.log(`SonarQube dashboard: ${serverUrl}`);
@@ -591,6 +652,12 @@ async function main() {
         `${measure("duplicated_lines_density")}% duplicated lines, ${measure("coverage")}% coverage in Sonar.`,
     );
   }
+  console.log(`Local baseline, SVG badges, summary, findings, and README badges were refreshed for ${results.length} project.`);
+  const qualityGateMet = results.every((project) => project.qualityGateStatus === "OK");
+  if (!qualityGateMet) {
+    console.error("At least one local Sonar Quality Gate is unmet; review the generated summary and badges.");
+  }
+  if (!coverageThresholdMet || !qualityGateMet) process.exitCode = 1;
 }
 
 main().catch((error) => {

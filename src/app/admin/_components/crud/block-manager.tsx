@@ -281,16 +281,24 @@ export function BlockManager({
 
       {/* Add-block type menu */}
       {menuVisible && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-cms-overlay p-4"
-          onClick={() => setMenu(false)}
-        >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-cms-overlay p-4">
+          <button
+            type="button"
+            aria-label="Fechar seleção de bloco"
+            className="absolute inset-0 z-0"
+            onClick={() => setMenu(false)}
+          />
           <div
-            className="flex max-h-[min(90dvh,56rem)] min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-card border border-border bg-card shadow-cms-card-lg"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="block-type-dialog-title"
+            className="relative z-10 flex max-h-[min(90dvh,56rem)] min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-card border border-border bg-card shadow-cms-card-lg"
           >
             <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
-              <h3 className="text-sm font-semibold text-foreground">
+              <h3
+                id="block-type-dialog-title"
+                className="text-sm font-semibold text-foreground"
+              >
                 Selecionar tipo
               </h3>
               <button

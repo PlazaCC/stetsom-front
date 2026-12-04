@@ -8,6 +8,7 @@ import {
   type I18nLocale,
 } from "@/app/admin/_components/crud/i18n-locale-tabs";
 import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
+import { useI18nLocaleGroupLocale } from "@/app/admin/_components/crud/i18n-locale-group";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { decodeHtmlEntities } from "@/lib/utils/plain-text";
@@ -25,6 +26,9 @@ export function RichI18nInput({
   onClearError,
   fieldPath,
   placeholder,
+  activeLocale,
+  onLocaleChange,
+  showLocaleTabs = true,
 }: {
   label: string;
   variant: Exclude<BlockTextEditorVariant, "full">;
@@ -34,18 +38,29 @@ export function RichI18nInput({
   onClearError?: (locale: I18nLocale) => void;
   fieldPath?: string;
   placeholder?: string;
+  activeLocale?: I18nLocale;
+  onLocaleChange?: (locale: I18nLocale) => void;
+  showLocaleTabs?: boolean;
 }) {
-  const [locale, setLocale] = useState<I18nLocale>("pt");
+  const [selectedLocale, setSelectedLocale] = useState<I18nLocale>("pt");
+  const groupLocale = useI18nLocaleGroupLocale();
+  const locale = activeLocale ?? groupLocale ?? selectedLocale;
   return (
     <Field data-field-path={fieldPath}>
       <Tabs
         value={locale}
-        onValueChange={(value) => setLocale(value as I18nLocale)}
+        onValueChange={(value) => {
+          const next = value as I18nLocale;
+          setSelectedLocale(next);
+          onLocaleChange?.(next);
+        }}
         className="gap-1.5"
       >
         <div className="flex items-end gap-2">
           <FieldLabel className="mb-0">{label}</FieldLabel>
-          <I18nLocaleTabs value={value} errors={errors} />
+          {showLocaleTabs && !groupLocale && (
+            <I18nLocaleTabs value={value} errors={errors} />
+          )}
         </div>
         {I18N_LOCALES.map(({ id }) => (
           <TabsContent key={id} value={id} keepMounted={false}>

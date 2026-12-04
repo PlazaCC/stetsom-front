@@ -16,6 +16,10 @@ import {
   getMappableLocations,
   toFeatureCollection,
 } from "./service-center-map-data";
+import {
+  buildPopupContent,
+  isGpuInitializationError,
+} from "./service-center-map-utils";
 import type { GetApiPartnerLocations200Item } from "@/api/stetsom/model";
 
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/bright";
@@ -31,14 +35,6 @@ const SEARCH_PIN_CLASS =
 
 type MapStatus = "loading" | "ready" | "unavailable";
 
-function isGpuInitializationError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    (error.name === "GPUInitializationError" ||
-      error.constructor.name === "GPUInitializationError")
-  );
-}
-
 interface ServiceCenterMapProps {
   locations: GetApiPartnerLocations200Item[];
   searchLocation: LatLng | null;
@@ -46,44 +42,6 @@ interface ServiceCenterMapProps {
   onSelectLocation: (id: string) => void;
   onSearchLocationChange?: (location: LatLng) => void;
   fitAllTrigger: number;
-}
-
-function buildPopupContent(
-  loc: GetApiPartnerLocations200Item,
-  approximateLabel: string,
-): HTMLElement {
-  const container = document.createElement("div");
-  const name = document.createElement("strong");
-  name.className = "text-sm";
-  name.textContent = loc.name;
-  container.appendChild(name);
-
-  const lines = [
-    loc.address,
-    loc.city ? `${loc.city}, ${loc.state}` : undefined,
-    loc.phone,
-  ].filter((line): line is string => Boolean(line));
-
-  for (const line of lines) {
-    container.appendChild(document.createElement("br"));
-    const span = document.createElement("span");
-    span.className = "text-xs";
-    span.textContent = line;
-    container.appendChild(span);
-  }
-
-  if (loc.location_precision === "APPROXIMATE") {
-    const approximate = document.createElement("div");
-    approximate.style.marginTop = "8px";
-    approximate.style.color = "#94a3b8";
-    approximate.style.fontSize = "11px";
-    approximate.style.lineHeight = "1.25";
-    approximate.style.textAlign = "right";
-    approximate.textContent = approximateLabel;
-    container.appendChild(approximate);
-  }
-
-  return container;
 }
 
 function addDataLayers(

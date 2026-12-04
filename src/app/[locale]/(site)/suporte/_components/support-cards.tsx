@@ -3,7 +3,7 @@ import type { PageIconOptionName } from "@/api/stetsom/model";
 import { Container } from "@/components/ui/container";
 import { cn } from "@/lib/utils";
 import { RichText } from "@/components/editor/block-text/rich-text";
-import { decodeHtmlEntities } from "@/lib/utils/plain-text";
+import { decodeHtmlEntities, stripHtmlTags } from "@/lib/utils/plain-text";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 type SupportCard = {
@@ -33,7 +33,7 @@ const ACTIONS: Record<
 function inferAction(card: SupportCard): NonNullable<SupportCard["action"]> {
   if (card.action) return card.action;
   const text = decodeHtmlEntities(
-    `${card.title} ${card.description}`.replace(/<[^>]*>/g, " "),
+    stripHtmlTags(`${card.title} ${card.description}`),
   ).toLocaleLowerCase();
   if (
     text.includes("manual") ||
@@ -69,11 +69,9 @@ export function SupportCards({
           {cards.map((card, index) => {
             const title = card.title ?? "";
             const description = card.description ?? "";
-            const plainTitle = decodeHtmlEntities(
-              title.replace(/<[^>]*>/g, " "),
-            ).trim();
+            const plainTitle = decodeHtmlEntities(stripHtmlTags(title)).trim();
             const plainDescription = decodeHtmlEntities(
-              description.replace(/<[^>]*>/g, " "),
+              stripHtmlTags(description),
             ).trim();
             // A freshly added card can arrive empty in the active locale; skip
             // it so the published page never renders (or crashes on) a blank

@@ -1,12 +1,13 @@
 "use client";
 
 import type { I18nString } from "@/api/stetsom/model";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { AdminFieldError } from "./admin-field-error";
+import { useI18nLocaleGroupLocale } from "./i18n-locale-group";
 import {
   I18N_LOCALES,
   I18nLocaleTabs,
@@ -38,6 +39,10 @@ interface I18nInputProps {
   editorControlRef?: (
     control: HTMLInputElement | HTMLTextAreaElement | null,
   ) => void;
+  /** Use a parent locale selector when several translated fields share one tab. */
+  activeLocale?: Locale;
+  onLocaleChange?: (locale: Locale) => void;
+  showLocaleTabs?: boolean;
 }
 
 /**
@@ -61,8 +66,14 @@ export function I18nInput({
   onClearError,
   editorField,
   editorControlRef,
+  activeLocale,
+  onLocaleChange,
+  showLocaleTabs = true,
 }: I18nInputProps) {
-  const [active, setActive] = useState<Locale>("pt");
+  const [selectedLocale, setSelectedLocale] = useState<Locale>("pt");
+  const groupLocale = useI18nLocaleGroupLocale();
+  const active = activeLocale ?? groupLocale ?? selectedLocale;
+  const inputId = useId();
   const current: I18nString = value ?? { pt: "" };
 
   function set(locale: Locale, text: string) {
@@ -76,17 +87,23 @@ export function I18nInput({
     <Field className={className} data-editor-field={editorField}>
       <Tabs
         value={active}
-        onValueChange={(v) => setActive(v as Locale)}
+        onValueChange={(v) => {
+          const next = v as Locale;
+          setSelectedLocale(next);
+          onLocaleChange?.(next);
+        }}
         className="gap-1.5"
       >
         <div className="flex items-end gap-2">
           {label && (
-            <FieldLabel className="mb-0">
+            <FieldLabel htmlFor={`${inputId}-${active}`} className="mb-0">
               {label}
               {required && <span className="text-destructive">*</span>}
             </FieldLabel>
           )}
-          <I18nLocaleTabs value={current} invalid={invalid} errors={errors} />
+          {showLocaleTabs && !groupLocale && (
+            <I18nLocaleTabs value={current} invalid={invalid} errors={errors} />
+          )}
         </div>
 
         {/* Only the active panel is mounted (keepMounted={false}). Keeping
@@ -100,6 +117,7 @@ export function I18nInput({
             <TabsContent key={loc.id} value={loc.id} keepMounted={false}>
               {multiline ? (
                 <Textarea
+                  id={`${inputId}-${loc.id}`}
                   className="min-h-24"
                   data-editor-focus={editorField ? "true" : undefined}
                   ref={editorControlRef}
@@ -120,6 +138,7 @@ export function I18nInput({
                 />
               ) : (
                 <Input
+                  id={`${inputId}-${loc.id}`}
                   type={type}
                   data-editor-focus={editorField ? "true" : undefined}
                   ref={editorControlRef}

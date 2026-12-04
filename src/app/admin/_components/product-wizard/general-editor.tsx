@@ -1,6 +1,7 @@
 "use client";
 
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
+import { I18nLocaleGroup } from "@/app/admin/_components/crud/i18n-locale-group";
 import {
   AdminInput,
   AdminLabel,
@@ -156,206 +157,215 @@ export function GeneralEditor({
   const currentLine = categoryLines.find((l) => l.id === state.line_id) ?? null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <I18nInput
-        label="Nome do produto"
-        editorField="title"
-        editorControlRef={(control) => {
-          titleControlRef.current = control;
-        }}
-        fieldPath="name"
-        required
-        value={state.name}
-        onChange={(name) => {
-          onClearError?.("name");
-          dispatch({ type: "patch_info", patch: { name } });
-        }}
-        placeholder="Ex: ST-4000EQ"
-        invalid={{
-          pt: Boolean(errors["name.pt"]),
-          en: Boolean(errors["name.en"]),
-          es: Boolean(errors["name.es"]),
-        }}
-      />
-      <AdminFieldError
-        message={errors["name.pt"] ?? errors["name.en"] ?? errors["name.es"]}
-      />
-
-      <div
-        className={cn(
-          "grid gap-4",
-          compact
-            ? "grid-cols-1"
-            : "grid-cols-[repeat(auto-fit,minmax(200px,1fr))]",
-        )}
-      >
-        <Field>
-          <FieldLabel>EAN</FieldLabel>
-          <FieldContent>
-            <AdminInput
-              value={state.sku}
-              onChange={(e) => (
-                onClearError?.("sku"),
-                dispatch({
-                  type: "patch_info",
-                  patch: { sku: e.target.value },
-                })
-              )}
-              placeholder="Ex: 7891234567890"
-            />
-          </FieldContent>
-        </Field>
-
-        <Field>
-          <FieldLabel>Slug (URL)</FieldLabel>
-          <FieldContent>
-            <AdminInput
-              value={state.slug}
-              onChange={(e) => (
-                onClearError?.("slug"),
-                dispatch({
-                  type: "patch_info",
-                  patch: { slug: e.target.value },
-                })
-              )}
-              placeholder="st-4000eq"
-              aria-invalid={Boolean(errors.slug)}
-            />
-            <AdminFieldError message={errors.slug} />
-          </FieldContent>
-        </Field>
-      </div>
-
-      <I18nInput
-        label="Descrição"
-        editorField="description"
-        editorControlRef={(control) => {
-          descriptionControlRef.current = control;
-        }}
-        multiline
-        value={state.description}
-        onChange={(description) =>
-          dispatch({ type: "patch_info", patch: { description } })
-        }
-        placeholder="Descrição do produto..."
-      />
-
-      <div
-        data-editor-field="appLinks"
-        className={cn(
-          "grid gap-4",
-          compact
-            ? "grid-cols-1"
-            : "grid-cols-[repeat(auto-fit,minmax(200px,1fr))]",
-        )}
-      >
-        <Field>
-          <FieldLabel>URL App Store</FieldLabel>
-          <FieldContent>
-            <AdminInput
-              type="url"
-              value={state.app_store_url}
-              onChange={(e) =>
-                dispatch({
-                  type: "patch_info",
-                  patch: { app_store_url: e.target.value },
-                })
-              }
-              placeholder="https://apps.apple.com/..."
-            />
-          </FieldContent>
-        </Field>
-
-        <Field>
-          <FieldLabel>URL Play Store</FieldLabel>
-          <FieldContent>
-            <AdminInput
-              type="url"
-              value={state.play_store_url}
-              onChange={(e) =>
-                dispatch({
-                  type: "patch_info",
-                  patch: { play_store_url: e.target.value },
-                })
-              }
-              placeholder="https://play.google.com/..."
-            />
-          </FieldContent>
-        </Field>
-      </div>
-
-      <div
-        className={cn(
-          "grid gap-4",
-          compact
-            ? "grid-cols-1"
-            : "grid-cols-[repeat(auto-fit,minmax(150px,1fr))]",
-        )}
-      >
-        <EntityCombobox
-          label="Categoria"
-          editorField="category"
-          items={categories}
-          value={currentCategory}
-          onValueChange={(value) => (
-            onClearError?.("category_id"),
-            dispatch({
-              type: "patch_info",
-              patch: { category_id: value?.id ?? "" },
-            })
-          )}
-          placeholder="Selecione uma categoria"
-          emptyMessage="Nenhuma categoria encontrada."
+    <I18nLocaleGroup
+      values={[state.name, state.description]}
+      errors={{
+        pt: errors["name.pt"] ?? errors["description.pt"],
+        en: errors["name.en"] ?? errors["description.en"],
+        es: errors["name.es"] ?? errors["description.es"],
+      }}
+    >
+      <div className="flex flex-col gap-4">
+        <I18nInput
+          label="Nome do produto"
+          editorField="title"
+          editorControlRef={(control) => {
+            titleControlRef.current = control;
+          }}
+          fieldPath="name"
           required
-          error={errors.category_id}
-          onClearError={() => onClearError?.("category_id")}
+          value={state.name}
+          onChange={(name) => {
+            onClearError?.("name");
+            dispatch({ type: "patch_info", patch: { name } });
+          }}
+          placeholder="Ex: ST-4000EQ"
+          invalid={{
+            pt: Boolean(errors["name.pt"]),
+            en: Boolean(errors["name.en"]),
+            es: Boolean(errors["name.es"]),
+          }}
+        />
+        <AdminFieldError
+          message={errors["name.pt"] ?? errors["name.en"] ?? errors["name.es"]}
         />
 
-        <EntityCombobox
-          resetKey={state.category_id}
-          label="Linha"
-          editorField="line"
-          items={categoryLines}
-          value={currentLine}
-          onValueChange={(value) =>
-            dispatch({
-              type: "patch_info",
-              patch: { line_id: value?.id ?? "" },
-            })
-          }
-          placeholder={
-            categoryLines.length ? "Selecione uma linha" : "Nenhuma linha"
-          }
-          emptyMessage="Nenhuma linha encontrada."
-          disabled={!categoryLines.length}
-          error={errors.line_id}
-          onClearError={() => onClearError?.("line_id")}
-        />
-      </div>
+        <div
+          className={cn(
+            "grid gap-4",
+            compact
+              ? "grid-cols-1"
+              : "grid-cols-[repeat(auto-fit,minmax(200px,1fr))]",
+          )}
+        >
+          <Field>
+            <FieldLabel>EAN</FieldLabel>
+            <FieldContent>
+              <AdminInput
+                value={state.sku}
+                onChange={(e) => (
+                  onClearError?.("sku"),
+                  dispatch({
+                    type: "patch_info",
+                    patch: { sku: e.target.value },
+                  })
+                )}
+                placeholder="Ex: 7891234567890"
+              />
+            </FieldContent>
+          </Field>
 
-      <div className="flex flex-col gap-2" data-editor-field="images">
-        <div className="flex items-center gap-2">
-          <AdminLabel className="mb-0">Imagens</AdminLabel>
-          <Tooltip>
-            <TooltipTrigger>
-              <Info className="size-3" />
-            </TooltipTrigger>
-            <TooltipContent>
-              <span>
-                Para ordenar as imagens basta segurar e arrastar no ícone{" "}
-                <GripVertical className="inline size-3 align-middle" />
-              </span>
-            </TooltipContent>
-          </Tooltip>
+          <Field>
+            <FieldLabel>Slug (URL)</FieldLabel>
+            <FieldContent>
+              <AdminInput
+                value={state.slug}
+                onChange={(e) => (
+                  onClearError?.("slug"),
+                  dispatch({
+                    type: "patch_info",
+                    patch: { slug: e.target.value },
+                  })
+                )}
+                placeholder="st-4000eq"
+                aria-invalid={Boolean(errors.slug)}
+              />
+              <AdminFieldError message={errors.slug} />
+            </FieldContent>
+          </Field>
         </div>
-        <ImageGuidance variant="gallery" />
-        <ImageGallery
-          images={state.images}
-          onChange={(images: WizardImage[]) =>
-            dispatch({ type: "set_images", images })
+
+        <I18nInput
+          label="Descrição"
+          editorField="description"
+          editorControlRef={(control) => {
+            descriptionControlRef.current = control;
+          }}
+          multiline
+          value={state.description}
+          onChange={(description) =>
+            dispatch({ type: "patch_info", patch: { description } })
           }
+          placeholder="Descrição do produto..."
         />
+
+        <div
+          data-editor-field="appLinks"
+          className={cn(
+            "grid gap-4",
+            compact
+              ? "grid-cols-1"
+              : "grid-cols-[repeat(auto-fit,minmax(200px,1fr))]",
+          )}
+        >
+          <Field>
+            <FieldLabel>URL App Store</FieldLabel>
+            <FieldContent>
+              <AdminInput
+                type="url"
+                value={state.app_store_url}
+                onChange={(e) =>
+                  dispatch({
+                    type: "patch_info",
+                    patch: { app_store_url: e.target.value },
+                  })
+                }
+                placeholder="https://apps.apple.com/..."
+              />
+            </FieldContent>
+          </Field>
+
+          <Field>
+            <FieldLabel>URL Play Store</FieldLabel>
+            <FieldContent>
+              <AdminInput
+                type="url"
+                value={state.play_store_url}
+                onChange={(e) =>
+                  dispatch({
+                    type: "patch_info",
+                    patch: { play_store_url: e.target.value },
+                  })
+                }
+                placeholder="https://play.google.com/..."
+              />
+            </FieldContent>
+          </Field>
+        </div>
+
+        <div
+          className={cn(
+            "grid gap-4",
+            compact
+              ? "grid-cols-1"
+              : "grid-cols-[repeat(auto-fit,minmax(150px,1fr))]",
+          )}
+        >
+          <EntityCombobox
+            label="Categoria"
+            editorField="category"
+            items={categories}
+            value={currentCategory}
+            onValueChange={(value) => (
+              onClearError?.("category_id"),
+              dispatch({
+                type: "patch_info",
+                patch: { category_id: value?.id ?? "" },
+              })
+            )}
+            placeholder="Selecione uma categoria"
+            emptyMessage="Nenhuma categoria encontrada."
+            required
+            error={errors.category_id}
+            onClearError={() => onClearError?.("category_id")}
+          />
+
+          <EntityCombobox
+            resetKey={state.category_id}
+            label="Linha"
+            editorField="line"
+            items={categoryLines}
+            value={currentLine}
+            onValueChange={(value) =>
+              dispatch({
+                type: "patch_info",
+                patch: { line_id: value?.id ?? "" },
+              })
+            }
+            placeholder={
+              categoryLines.length ? "Selecione uma linha" : "Nenhuma linha"
+            }
+            emptyMessage="Nenhuma linha encontrada."
+            disabled={!categoryLines.length}
+            error={errors.line_id}
+            onClearError={() => onClearError?.("line_id")}
+          />
+        </div>
+
+        <div className="flex flex-col gap-2" data-editor-field="images">
+          <div className="flex items-center gap-2">
+            <AdminLabel className="mb-0">Imagens</AdminLabel>
+            <Tooltip>
+              <TooltipTrigger>
+                <Info className="size-3" />
+              </TooltipTrigger>
+              <TooltipContent>
+                <span>
+                  Para ordenar as imagens basta segurar e arrastar no ícone{" "}
+                  <GripVertical className="inline size-3 align-middle" />
+                </span>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+          <ImageGuidance variant="gallery" />
+          <ImageGallery
+            images={state.images}
+            onChange={(images: WizardImage[]) =>
+              dispatch({ type: "set_images", images })
+            }
+          />
+        </div>
       </div>
-    </div>
+    </I18nLocaleGroup>
   );
 }

@@ -18,6 +18,14 @@ function escapeHtml(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
+function trimNewlines(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (value[start] === "\n") start += 1;
+  while (end > start && value[end - 1] === "\n") end -= 1;
+  return value.slice(start, end);
+}
+
 /**
  * Turns legacy plain text into editor HTML: blank lines split paragraphs and
  * single line breaks become `<br>`, which is how the site displayed it.
@@ -27,7 +35,7 @@ export function plainTextToBlockHtml(text: string): string {
   return text
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
-    .map((paragraph) => paragraph.replace(/^\n+|\n+$/g, ""))
+    .map(trimNewlines)
     .filter((paragraph) => paragraph.trim())
     .map(
       (paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`,

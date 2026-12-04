@@ -1,6 +1,6 @@
 "use client";
 
-import { decodeHtmlEntities } from "@/lib/utils/plain-text";
+import { decodeHtmlEntities, stripHtmlTags } from "@/lib/utils/plain-text";
 import type { Banner } from "@/api/stetsom/model";
 import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
 import { AlertCircle, ArrowRight, ImageIcon, Plus } from "lucide-react";
@@ -142,9 +142,8 @@ export function BannersSummaryPanel({
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">
                 {decodeHtmlEntities(
-                  (banner.title?.pt || banner.name || "Sem título").replace(
-                    /<[^>]*>/g,
-                    " ",
+                  stripHtmlTags(
+                    banner.title?.pt || banner.name || "Sem título",
                   ),
                 ).trim()}
               </p>

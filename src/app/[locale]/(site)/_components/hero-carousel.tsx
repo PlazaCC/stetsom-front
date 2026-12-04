@@ -11,7 +11,7 @@ import Image from "next/image";
 import { useRef } from "react";
 import "swiper/css";
 import "swiper/css/pagination";
-import { A11y, Autoplay, EffectFade, Pagination } from "swiper/modules";
+import { A11y, Autoplay, Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 
 // No header offset here on purpose: the transparent header overlays the home
@@ -27,10 +27,7 @@ export default function HeroCarousel({ slides }: Readonly<HeroCarouselProps>) {
   const shouldLoop = slides.length > 1;
   const paginationRef = useRef<HTMLDivElement | null>(null);
   const interval = 5000;
-  const effectEnabled = false;
-  const modules = effectEnabled
-    ? [Autoplay, Pagination, A11y, EffectFade]
-    : [Autoplay, Pagination, A11y];
+  const modules = [Autoplay, Pagination, A11y];
 
   if (slides.length === 0) {
     return (
@@ -66,7 +63,6 @@ export default function HeroCarousel({ slides }: Readonly<HeroCarouselProps>) {
     >
       <Swiper
         className="h-full w-full"
-        effect={effectEnabled ? "fade" : undefined}
         modules={modules}
         onSwiper={(swiper) => {
           if (!paginationRef.current) return;

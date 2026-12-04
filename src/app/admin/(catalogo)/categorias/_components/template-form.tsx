@@ -185,32 +185,31 @@ function TemplateFormInner({
     queryClient.invalidateQueries({ queryKey: getGetApiTemplatesQueryKey() });
   }
 
+  function completeSave(message: string) {
+    invalidate();
+    toast.success(message);
+    router.push(backHref);
+  }
+
+  function reportSaveError(error: unknown, message: string) {
+    formErrors.capture(error);
+    toast.apiError(error, message);
+  }
+
   const createMutation = useMutation({
     mutationFn: (payload: TemplateGroupInput[]) =>
       postApiTemplates({ name, category_id: categoryId, groups: payload }),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Template criado");
-      router.push(backHref);
-    },
-    onError: (e) => {
-      formErrors.capture(e);
-      toast.apiError(e, "Não foi possível criar o template");
-    },
+    onSuccess: () => completeSave("Template criado"),
+    onError: (error) =>
+      reportSaveError(error, "Não foi possível criar o template"),
   });
 
   const updateMutation = useMutation({
     mutationFn: (payload: TemplateGroupInput[]) =>
       patchApiTemplatesId(templateId as string, { name, groups: payload }),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Template salvo");
-      router.push(backHref);
-    },
-    onError: (e) => {
-      formErrors.capture(e);
-      toast.apiError(e, "Não foi possível salvar o template");
-    },
+    onSuccess: () => completeSave("Template salvo"),
+    onError: (error) =>
+      reportSaveError(error, "Não foi possível salvar o template"),
   });
 
   const deleteMutation = useMutation({
@@ -312,6 +311,7 @@ function TemplateFormInner({
             onChange={(next) => {
               formErrors.clear("name");
               setName(next);
+              setIsDirty(true);
             }}
             fieldPath="name"
             errors={{

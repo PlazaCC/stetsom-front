@@ -60,8 +60,8 @@ export function ProductWizard({ initial, mode }: ProductWizardProps) {
     }
   }, [formErrors.firstPath]);
 
-  // Escape collapses a drill-in selection back to its section root. Covers focus
-  // in the panel; the preview frame handles Escape for clicks on the canvas.
+  // Escape backs out one drill-in level. Covers focus in the panel; the preview
+  // frame handles Escape for clicks on the canvas.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setSelection((s) => escapeTarget(s));

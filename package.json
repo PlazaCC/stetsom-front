@@ -7,6 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "lint-staged": "lint-staged --max-arg-length 4096 --relative",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "format": "prettier --write .",
     "prepare": "husky",
     "api:generate": "orval",
@@ -14,9 +18,7 @@
     "mock:dump": "node scripts/dump-mock-data.mjs",
     "mock:validate": "node scripts/validate-mock-data.mjs",
     "sonar": "node scripts/sonar.mjs",
-    "sonar:check": "node scripts/sonar.mjs --check",
-    "sonar:auth:on": "node scripts/sonar.mjs --auth-on",
-    "sonar:auth:off": "node scripts/sonar.mjs --auth-off"
+    "sonar:check": "node scripts/sonar.mjs --check"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
@@ -71,23 +73,29 @@
   "devDependencies": {
     "@faker-js/faker": "^10.4.0",
     "@tailwindcss/postcss": "^4",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "@types/dompurify": "^3.2.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.184.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "axios": "^1.16.1",
     "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
     "husky": "^9.1.7",
+    "jsdom": "^31.0.1",
     "lint-staged": "^17.0.4",
     "msw": "^2.14.6",
     "orval": "^8.10.0",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.8.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "pnpm": {
     "ignoredBuiltDependencies": [
