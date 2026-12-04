@@ -9,6 +9,7 @@ import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -86,53 +87,55 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
         <DialogHeader>
           <DialogTitle>{user ? "Editar Usuário" : "Novo Usuário"}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <AdminLabel>Nome</AdminLabel>
-            <Input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          {!user && (
-            <>
-              <div>
-                <AdminLabel>E-mail</AdminLabel>
-                <Input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div>
-                <AdminLabel>Senha</AdminLabel>
-                <Input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-            </>
-          )}
-          <div>
-            <AdminLabel>Perfil</AdminLabel>
-            <Select
-              value={role}
-              onValueChange={(value) => value && setRole(value as UserRole)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Selecione..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
-                <SelectItem value="ADMIN">Admin</SelectItem>
-                <SelectItem value="EDITOR">Editor</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <DialogBody className="space-y-4 py-1">
+            <div>
+              <AdminLabel>Nome</AdminLabel>
+              <Input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            {!user && (
+              <>
+                <div>
+                  <AdminLabel>E-mail</AdminLabel>
+                  <Input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <AdminLabel>Senha</AdminLabel>
+                  <Input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+            <div>
+              <AdminLabel>Perfil</AdminLabel>
+              <Select
+                value={role}
+                onValueChange={(value) => value && setRole(value as UserRole)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecione..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                  <SelectItem value="EDITOR">Editor</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar

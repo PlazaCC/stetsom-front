@@ -97,6 +97,16 @@ vi.mock("next/image", () => ({
     <span data-testid="product-image" data-src={src} />
   ),
 }));
+vi.mock("@/components/ui/dialog", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/components/ui/dialog")>();
+  return {
+    ...actual,
+    DialogTitle: ({ children, ...props }: React.PropsWithChildren) => (
+      <h2 {...props}>{children}</h2>
+    ),
+  };
+});
 
 import { CompareExpanded } from "./compare-expanded";
 
@@ -163,6 +173,21 @@ describe("CompareExpanded", () => {
     for (const fn of [mocks.close, mocks.setSlot, mocks.clearSlot])
       fn.mockReset();
     mocks.results = { alpha: { data: product("Amplificador") } };
+  });
+
+  it("keeps the title fixed while the comparison body is the scroll region", () => {
+    mocks.slots = [null, null];
+    mocks.results = {};
+    const { container } = render(<CompareExpanded />);
+
+    const header = container.querySelector('[data-slot="dialog-header"]');
+    const body = container.querySelector('[data-slot="dialog-body"]');
+
+    expect(header).toHaveClass("shrink-0");
+    expect(body).toHaveClass("overflow-y-auto");
+    expect(header?.parentElement).toBe(body?.parentElement);
+    expect(body?.parentElement).not.toHaveClass("overflow-y-auto");
+    expect(screen.getAllByText("Todas as categorias")).toHaveLength(4);
   });
 
   it("loads one product, anchors the empty slot to its category and handles selection and closing", () => {

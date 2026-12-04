@@ -3,9 +3,11 @@
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -111,28 +113,19 @@ export function AdminActionDialog({
           {headerContent}
         </DialogHeader>
 
-        <div
-          data-slot="admin-dialog-body"
-          className={cn(
-            "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4",
-            bodyClassName,
-          )}
-        >
+        <DialogBody className={cn("px-5 py-4", bodyClassName)}>
           {children}
-        </div>
+        </DialogBody>
 
         {hasFooter ? (
-          <div
-            data-slot="admin-dialog-footer"
-            className="flex shrink-0 flex-col-reverse gap-3 border-t border-border bg-muted/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
-          >
+          <DialogFooter className="-mx-0 -mb-0 flex-col-reverse gap-3 rounded-none bg-muted/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">{footerStart}</div>
             <div className="flex min-w-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               {footerEnd}
               {cancelAction ? <ActionButton action={cancelAction} /> : null}
               {primaryAction ? <ActionButton action={primaryAction} /> : null}
             </div>
-          </div>
+          </DialogFooter>
         ) : null}
       </DialogContent>
     </Dialog>

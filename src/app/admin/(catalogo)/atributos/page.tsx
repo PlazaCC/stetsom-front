@@ -16,6 +16,7 @@ import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -99,12 +100,14 @@ function AttributeForm({
             {attribute ? "Editar Atributo" : "Novo Atributo"}
           </DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <I18nInput label="Nome" required value={name} onChange={setName} />
-          <p className="text-xs text-muted-foreground">
-            No produto, cada atributo recebe uma ou mais entradas (valor +
-            rótulo opcional). Várias entradas aparecem lado a lado no site.
-          </p>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <DialogBody className="space-y-4 py-1">
+            <I18nInput label="Nome" required value={name} onChange={setName} />
+            <p className="text-xs text-muted-foreground">
+              No produto, cada atributo recebe uma ou mais entradas (valor +
+              rótulo opcional). Várias entradas aparecem lado a lado no site.
+            </p>
+          </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar

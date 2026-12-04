@@ -13,7 +13,7 @@ export function CompareModal() {
     <Dialog open onOpenChange={(open) => !open && closeCompare()}>
       <DialogContent
         showCloseButton={false}
-        className="max-w-[calc(100%-1rem)] p-0 sm:max-w-5xl"
+        className="max-w-[calc(100%-1rem)] gap-0 overflow-hidden p-0 sm:max-w-5xl"
       >
         <CompareExpanded />
       </DialogContent>

@@ -163,6 +163,7 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogContent: ({ children }: React.PropsWithChildren) => (
     <section role="dialog">{children}</section>
   ),
+  DialogBody: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
   DialogFooter: ({ children }: React.PropsWithChildren) => (
     <footer>{children}</footer>
   ),

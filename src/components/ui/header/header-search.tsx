@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Loader2, Search } from "lucide-react";
@@ -59,16 +60,37 @@ export function HeaderSearch({
   onNavigate,
 }: HeaderSearchProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const { search: catalogSearch, setSearch: setCatalogSearch } =
+    useCatalogFilters();
   const t = useTranslations("Header");
-  const [query, setQuery] = useState("");
+  const isCatalogPage =
+    pathname === "/produtos" || pathname.startsWith("/produtos/");
+  const [query, setQuery] = useState(catalogSearch);
+  const [syncedCatalogSearch, setSyncedCatalogSearch] = useState(catalogSearch);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { suggestions, remaining, isLoading, isActive } =
-    useSearchSuggestions(query);
+  const { suggestions, remaining, isLoading, isActive } = useSearchSuggestions(
+    isCatalogPage ? "" : query,
+  );
 
-  const showDropdown = open && isActive;
+  const showDropdown = !isCatalogPage && open && isActive;
   const hasMore = remaining > 0;
+
+  // The URL is the shared search state on catalog pages, so both desktop and
+  // mobile header inputs stay in sync with deep links and browser navigation.
+  if (isCatalogPage && catalogSearch !== syncedCatalogSearch) {
+    setSyncedCatalogSearch(catalogSearch);
+    setQuery(catalogSearch);
+  }
+
+  useEffect(() => {
+    const normalizedQuery = query.trim();
+    if (!isCatalogPage || normalizedQuery === catalogSearch) return;
+    const id = setTimeout(() => setCatalogSearch(normalizedQuery), 400);
+    return () => clearTimeout(id);
+  }, [catalogSearch, isCatalogPage, query, setCatalogSearch]);
 
   // ── close on outside click ─────────────────────────────────────────────
   useEffect(() => {
@@ -98,6 +120,13 @@ export function HeaderSearch({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const q = query.trim();
+    if (isCatalogPage) {
+      setCatalogSearch(q);
+      setQuery(q);
+      setOpen(false);
+      onNavigate?.();
+      return;
+    }
     if (q) goToCatalog(q);
   }
 

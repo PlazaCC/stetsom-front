@@ -1,6 +1,6 @@
 import React from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   state: {
@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   setShowExport: vi.fn(),
   clearFilters: vi.fn(),
   setSidebarOpen: vi.fn(),
+  openCompareEmpty: vi.fn(),
 }));
 
 vi.mock("next-intl", () => ({
@@ -47,6 +48,7 @@ vi.mock("./product-compare/compare-provider", () => ({
   useCompareContext: () => ({
     sidebarOpen: false,
     setSidebarOpen: mocks.setSidebarOpen,
+    openCompareEmpty: mocks.openCompareEmpty,
   }),
 }));
 vi.mock("./catalog-hero", () => ({
@@ -193,8 +195,6 @@ describe("CatalogContent", () => {
       })),
     );
   });
-  afterEach(() => vi.useRealTimers());
-
   it("shows ordered category lines and can transition to products and pagination", () => {
     const props = {
       categories,
@@ -220,10 +220,12 @@ describe("CatalogContent", () => {
     expect(screen.getByTestId("desktop-sidebar")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "filters (1)" }));
     expect(mocks.setSidebarOpen).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole("button", { name: "compare" }));
+    expect(mocks.openCompareEmpty).toHaveBeenCalledOnce();
     expect(screen.getByText("Compare modal")).toBeInTheDocument();
   });
 
-  it("debounces search outside the mobile filters and shows the active count", () => {
+  it("keeps catalog actions accessible on mobile without a duplicate search field", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn().mockImplementation(() => ({
@@ -232,7 +234,6 @@ describe("CatalogContent", () => {
         removeEventListener: vi.fn(),
       })),
     );
-    vi.useFakeTimers();
     mocks.state.activeLine = "a";
     render(
       <CatalogContent
@@ -250,19 +251,10 @@ describe("CatalogContent", () => {
     const filterButton = screen.getByRole("button", { name: "filters (2)" });
     expect(filterButton).toHaveClass("border-brand");
     expect(within(filterButton).getByText("2")).toBeVisible();
-    const search = screen.getByRole("searchbox", { name: "search" });
-    expect(screen.getByTestId("mobile-sheet")).not.toContainElement(search);
-    fireEvent.change(search, {
-      target: { value: "subwoofer" },
-    });
-    expect(mocks.setSearch).not.toHaveBeenCalled();
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
-    expect(mocks.setSearch).toHaveBeenCalledWith("subwoofer");
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "compare" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Amplificadores" }));
     expect(mocks.setActiveCategory).toHaveBeenCalledWith("amps");
-    vi.useRealTimers();
   });
 
   it("counts only non-default product filters when searching", () => {

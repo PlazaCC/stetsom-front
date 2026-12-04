@@ -27,8 +27,6 @@ interface CategoryOption {
   iconUrl?: string | null;
 }
 
-const SEARCH_DEBOUNCE_MS = 400;
-
 function toCategoryOptions(
   categories: CategoryOption[],
   allLabel: string,
@@ -68,7 +66,6 @@ function CatalogContentInner({
     setActiveCategory,
     setActiveLine,
     setShowAll,
-    setSearch,
     setSort,
     setPage,
     setShowDiscontinued,
@@ -76,12 +73,6 @@ function CatalogContentInner({
     clearFilters,
   } = useCatalogFilters();
 
-  // Local input mirrors the URL `q`, debounced before pushing to the URL so a
-  // server re-fetch does not fire on every keystroke. When the URL `q` changes
-  // externally (clear filters, back navigation) we re-sync during render —
-  // React's recommended pattern instead of setState-in-effect.
-  const [searchInput, setSearchInput] = useState(search);
-  const [syncedSearch, setSyncedSearch] = useState(search);
   const [isDesktop, setIsDesktop] = useState(false);
 
   // The desktop drawer and the mobile bottom sheet are both portaled `Sheet`s
@@ -97,17 +88,6 @@ function CatalogContentInner({
     mediaQuery.addEventListener("change", updateViewport);
     return () => mediaQuery.removeEventListener("change", updateViewport);
   }, []);
-
-  if (search !== syncedSearch) {
-    setSyncedSearch(search);
-    setSearchInput(search);
-  }
-
-  useEffect(() => {
-    if (searchInput === search) return;
-    const id = setTimeout(() => setSearch(searchInput), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(id);
-  }, [searchInput, search, setSearch]);
 
   const categoryItems: CategoryOption[] = useMemo(
     () =>
@@ -146,7 +126,7 @@ function CatalogContentInner({
     );
   }, [categories, activeCategorySlug]);
 
-  const { sidebarOpen, setSidebarOpen } = useCompareContext();
+  const { sidebarOpen, setSidebarOpen, openCompareEmpty } = useCompareContext();
   const productCards = catalog?.items ?? [];
   const hasSearch = Boolean(search.trim());
   const activeFilterCount = [
@@ -230,8 +210,7 @@ function CatalogContentInner({
                 filtersOpen={sidebarOpen}
                 activeFilterCount={activeFilterCount}
                 onToggleFilters={() => setSidebarOpen(true)}
-                search={searchInput}
-                onSearchChange={setSearchInput}
+                onOpenCompare={openCompareEmpty}
                 hasCategory={hasLines}
                 showAll={showAll}
                 onShowAll={() => setShowAll(true)}

@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { GitCompareArrows, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CatalogShowAllLink } from "./catalog-show-all-link";
 
@@ -10,8 +10,7 @@ interface CatalogActionsProps {
   filtersOpen: boolean;
   activeFilterCount: number;
   onToggleFilters: () => void;
-  search: string;
-  onSearchChange: (value: string) => void;
+  onOpenCompare: () => void;
   hasCategory: boolean;
   showAll: boolean;
   onShowAll: () => void;
@@ -22,8 +21,7 @@ export function CatalogActions({
   filtersOpen,
   activeFilterCount,
   onToggleFilters,
-  search,
-  onSearchChange,
+  onOpenCompare,
   hasCategory,
   showAll,
   onShowAll,
@@ -34,7 +32,7 @@ export function CatalogActions({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
-      <div className="flex w-full min-w-0 items-center gap-2 lg:max-w-md">
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:w-auto">
         <Button
           data-catalog-filter-trigger
           type="button"
@@ -63,21 +61,16 @@ export function CatalogActions({
             </span>
           )}
         </Button>
-        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-sm border border-border bg-white px-3 focus-within:border-brand">
-          <Search
-            size={16}
-            aria-hidden
-            className="shrink-0 text-muted-foreground"
-          />
-          <input
-            type="search"
-            aria-label={t("search")}
-            placeholder={t("searchPlaceholder")}
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-sm text-brand-dark outline-none placeholder:text-muted-foreground"
-          />
-        </label>
+        <Button
+          type="button"
+          variant="outline"
+          aria-haspopup="dialog"
+          onClick={onOpenCompare}
+          className="h-9 shrink-0 gap-2 rounded-sm px-3 text-sm"
+        >
+          <GitCompareArrows size={14} aria-hidden />
+          {t("compare")}
+        </Button>
       </div>
       <CatalogShowAllLink
         hasCategory={hasCategory}

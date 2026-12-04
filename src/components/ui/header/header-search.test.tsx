@@ -1,10 +1,14 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProductCardItem } from "@/api/stetsom/model";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  pathname: "/",
+  catalogSearch: "",
+  setCatalogSearch: vi.fn(),
+  suggestionsQuery: "",
   suggestions: [] as {
     id: string;
     slug: string;
@@ -20,6 +24,13 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: mocks.push }),
+  usePathname: () => mocks.pathname,
+}));
+vi.mock("@/hooks/use-catalog-filters", () => ({
+  useCatalogFilters: () => ({
+    search: mocks.catalogSearch,
+    setSearch: mocks.setCatalogSearch,
+  }),
 }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -33,7 +44,10 @@ vi.mock("next-intl", () => ({
     })[key] ?? key,
 }));
 vi.mock("./use-search-suggestions", () => ({
-  useSearchSuggestions: () => mocks,
+  useSearchSuggestions: (query: string) => {
+    mocks.suggestionsQuery = query;
+    return mocks;
+  },
 }));
 vi.mock("next/image", () => ({
   default: ({ src, alt }: { src: string; alt: string }) => (
@@ -56,8 +70,14 @@ const product = (overrides: Partial<ProductCardItem> = {}) =>
   }) as ProductCardItem;
 
 describe("HeaderSearch", () => {
+  afterEach(() => vi.useRealTimers());
+
   beforeEach(() => {
     mocks.push.mockReset();
+    mocks.pathname = "/";
+    mocks.catalogSearch = "";
+    mocks.setCatalogSearch.mockReset();
+    mocks.suggestionsQuery = "";
     mocks.suggestions = [];
     mocks.remaining = 0;
     mocks.isLoading = false;
@@ -115,7 +135,9 @@ describe("HeaderSearch", () => {
     ];
     mocks.remaining = 5;
     rerender(<HeaderSearch variant="mobile" />);
-    fireEvent.focus(screen.getByPlaceholderText("Buscar produtos"));
+    const input = screen.getByPlaceholderText("Buscar produtos");
+    fireEvent.change(input, { target: { value: "vulcan" } });
+    fireEvent.focus(input);
     expect(screen.getByText("Descontinuado")).toBeInTheDocument();
     expect(screen.getByText("AMP-1000")).toBeInTheDocument();
     expect(
@@ -124,7 +146,45 @@ describe("HeaderSearch", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver mais 5" }));
     expect(mocks.push).toHaveBeenCalledWith({
       pathname: "/produtos",
-      query: { q: "" },
+      query: { q: "vulcan" },
     });
+
+    mocks.pathname = "/produtos/[category]";
+    mocks.catalogSearch = "vulcan";
+    rerender(<HeaderSearch variant="mobile" />);
+    expect(screen.getByPlaceholderText("Buscar produtos")).toHaveValue(
+      "vulcan",
+    );
+    fireEvent.focus(screen.getByPlaceholderText("Buscar produtos"));
+    expect(mocks.suggestionsQuery).toBe("");
+    expect(
+      screen.queryByRole("button", { name: /Amplificador/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("updates catalog results from the shared header search without suggestions", () => {
+    mocks.pathname = "/produtos/[category]";
+    mocks.catalogSearch = "vulcan";
+    mocks.isActive = true;
+    mocks.suggestions = [product() as never];
+    vi.useFakeTimers();
+
+    render(<HeaderSearch variant="desktop" />);
+    const input = screen.getByPlaceholderText("Buscar");
+    expect(input).toHaveValue("vulcan");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "strobo" } });
+    expect(mocks.suggestionsQuery).toBe("");
+    expect(
+      screen.queryByRole("button", { name: /Amplificador/ }),
+    ).not.toBeInTheDocument();
+    expect(mocks.setCatalogSearch).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(400));
+    expect(mocks.setCatalogSearch).toHaveBeenCalledWith("strobo");
+
+    fireEvent.change(input, { target: { value: "  vulcan  " } });
+    fireEvent.submit(input.closest("form")!);
+    expect(mocks.setCatalogSearch).toHaveBeenLastCalledWith("vulcan");
   });
 });

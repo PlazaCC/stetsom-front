@@ -33,6 +33,8 @@ export interface CompareContextValue {
   setSidebarOpen: (open: boolean) => void;
   /** Open the comparison popup seeded with `product` in the first column. */
   openCompare: (product: ComparePreview) => void;
+  /** Open the comparison popup with both product columns empty. */
+  openCompareEmpty: () => void;
   /** Close the popup and reset both columns. */
   closeCompare: () => void;
   /** Put a product into a column (fills an empty slot or replaces a filled one). */
@@ -75,6 +77,11 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
     setMode("comparing");
   }, []);
 
+  const openCompareEmpty = useCallback(() => {
+    setSlots([null, null]);
+    setMode("comparing");
+  }, []);
+
   const closeCompare = useCallback(() => {
     setMode("idle");
     setSlots([null, null]);
@@ -109,11 +116,21 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
       sidebarOpen,
       setSidebarOpen,
       openCompare,
+      openCompareEmpty,
       closeCompare,
       setSlot,
       clearSlot,
     }),
-    [mode, slots, sidebarOpen, openCompare, closeCompare, setSlot, clearSlot],
+    [
+      mode,
+      slots,
+      sidebarOpen,
+      openCompare,
+      openCompareEmpty,
+      closeCompare,
+      setSlot,
+      clearSlot,
+    ],
   );
 
   return (

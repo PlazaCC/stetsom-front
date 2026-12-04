@@ -26,6 +26,16 @@ vi.mock("@/components/ui/dialog", () => ({
   }: React.PropsWithChildren<{ showCloseButton: boolean }>) => (
     <section data-close-button={String(showCloseButton)}>{children}</section>
   ),
+  DialogBody: ({ children, ...props }: React.PropsWithChildren) => (
+    <div data-slot="dialog-body" {...props}>
+      {children}
+    </div>
+  ),
+  DialogFooter: ({ children, ...props }: React.PropsWithChildren) => (
+    <footer data-slot="dialog-footer" {...props}>
+      {children}
+    </footer>
+  ),
   DialogHeader: ({ children }: React.PropsWithChildren) => (
     <header>{children}</header>
   ),
@@ -53,9 +63,7 @@ describe("AdminActionDialog", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Atualize os dados.")).toBeInTheDocument();
     expect(
-      screen
-        .getByRole("dialog")
-        .querySelector("[data-slot='admin-dialog-footer']"),
+      screen.getByRole("dialog").querySelector("[data-slot='dialog-footer']"),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Formulário")).toBeInTheDocument();
   });

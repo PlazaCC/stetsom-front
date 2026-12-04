@@ -17,17 +17,22 @@ function Consumer() {
     category: "Audio",
     thumbnail_url: null,
   };
+  const otherProduct = { ...product, slug: "subwoofer", name: "Subwoofer" };
   return (
     <section>
       <output>{`${compare.mode}:${compare.slots.join(",")}:${compare.sidebarOpen}`}</output>
       <button onClick={() => compare.openCompare(product)}>
         Abrir comparação
       </button>
+      <button onClick={compare.openCompareEmpty}>Abrir comparação vazia</button>
       <button onClick={() => compare.setSlot(0, product)}>
         Selecionar coluna 1
       </button>
       <button onClick={() => compare.setSlot(1, product)}>
         Selecionar coluna 2
+      </button>
+      <button onClick={() => compare.setSlot(1, otherProduct)}>
+        Selecionar produto diferente
       </button>
       <button onClick={() => compare.clearSlot(0)}>Limpar coluna 1</button>
       <button onClick={() => compare.setSidebarOpen(true)}>
@@ -83,6 +88,21 @@ describe("CompareProvider", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Abrir comparação" }));
     expect(screen.getByText("comparing:speaker,:false")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Selecionar produto diferente" }),
+    );
+    expect(
+      screen.getByText("comparing:speaker,subwoofer:false"),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Abrir comparação vazia" }),
+    );
+    expect(screen.getByText("comparing:,:false")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar comparação" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Abrir comparação vazia" }),
+    );
+    expect(screen.getByText("comparing:,:false")).toBeInTheDocument();
     unmount();
     expect(() => render(<Consumer />)).toThrow(
       "useCompareContext must be used within a CompareProvider",

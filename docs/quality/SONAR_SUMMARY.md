@@ -1,15 +1,15 @@
 # Sonar baseline: Stetsom Frontend
 
-> Analysis date: 2026-12-04T17:53:33+0000. Snapshot retrieved 2026-12-04T17:59:28.546Z. This is a local SonarQube Community Build analysis; it does not run in GitHub Actions.
+> Analysis date: 2026-12-04T20:11:30+0000. Snapshot retrieved 2026-12-04T20:16:59.497Z. This is a local SonarQube Community Build analysis; it does not run in GitHub Actions.
 
-Analysis ID: `e0a75f62-1f87-4663-8707-c4a562ea6ae8`. Input fingerprint: `49e02bf685a3ec6e42c456a4458cc465e540369bb2352c7e2c3b1cdfa92dbda6`.
+Analysis ID: `3289f602-5a40-4bf1-b8b2-6bb79c652953`. Input fingerprint: `f6ae37c48b916e5c70c46f9ad3db81b668a69e1395249a315123f4a7a7a1b2ac`.
 
 ## Quality summary
 
 | Measure | Baseline | Target / interpretation |
 | --- | ---: | --- |
 | Files | 392 | Production source files in the configured Sonar scope |
-| Lines of code | 43,911 | Non-comment, non-blank lines |
+| Lines of code | 43,933 | Non-comment, non-blank lines |
 | Open findings | 0 | Review and fix with behavior-preserving evidence |
 | Bugs | 0 | Required: zero open |
 | Vulnerabilities | 0 | Required: zero open |

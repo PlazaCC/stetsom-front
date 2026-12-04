@@ -8,6 +8,7 @@ import { CompareColumn } from "./compare-column";
 import { CompareColumnSelector } from "./compare-column-selector";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { DialogBody, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getApiProductsSlug } from "@/api/stetsom/endpoints/products-public/products-public";
 import type {
   LocaleInput,
@@ -151,23 +152,23 @@ export function CompareExpanded() {
   const bothLoaded = !!productA && !!productB;
 
   return (
-    <div className="max-h-[calc(100vh-2rem)] overflow-y-auto rounded-card bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-6 sm:py-4">
-        <span className="font-sans-condensed text-xs font-black text-brand-dark uppercase sm:text-sm">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card bg-white shadow-sm">
+      <DialogHeader className="flex-row items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+        <DialogTitle className="min-w-0 font-sans-condensed text-xs font-black text-brand-dark uppercase sm:text-sm">
           {t("compare")}
-        </span>
+        </DialogTitle>
         <button
           type="button"
           onClick={closeCompare}
-          className="flex cursor-pointer items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-brand-dark sm:text-sm"
+          className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1 rounded px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-brand-dark focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-sm"
         >
           <X size={14} className="sm:hidden" />
           <X size={16} className="hidden sm:block" />
           {t("compareClose")}
         </button>
-      </div>
+      </DialogHeader>
 
-      <div className="p-3 sm:p-4">
+      <DialogBody className="p-3 sm:p-4">
         {/* Desktop: two columns side by side */}
         <div className="hidden gap-4 md:flex md:flex-row">
           {renderColumn(0)}
@@ -202,7 +203,7 @@ export function CompareExpanded() {
             </>
           )}
         </div>
-      </div>
+      </DialogBody>
     </div>
   );
 }
