@@ -1,33 +1,46 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import type { ButtonHTMLAttributes } from "react";
 
-interface ToggleSwitchProps {
+type ToggleSwitchProps = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "disabled" | "onChange"
+> & {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
-  "aria-label"?: string;
-}
+  ariaDisabled?: boolean;
+};
 
 /** iOS-style switch. Black track when on, matching the DESTAQUE control in the specs table. */
 export function ToggleSwitch({
   checked,
   onChange,
   disabled,
-  "aria-label": ariaLabel,
+  ariaDisabled,
+  className,
+  onClick,
+  ...buttonProps
 }: ToggleSwitchProps) {
   return (
     <button
+      {...buttonProps}
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={ariaLabel}
+      aria-disabled={ariaDisabled || undefined}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented && !disabled && !ariaDisabled)
+          onChange(!checked);
+      }}
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
         checked ? "bg-foreground" : "bg-zinc-200",
-        disabled && "cursor-not-allowed opacity-40",
+        (disabled || ariaDisabled) && "cursor-not-allowed opacity-40",
+        className,
       )}
     >
       <span

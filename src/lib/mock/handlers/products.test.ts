@@ -68,3 +68,30 @@ test("preserves order without a known priority", () => {
   assert.deepEqual(slugs(""), ["a1", "b1", "a2", "b2"]);
   assert.deepEqual(slugs("priority_product=unknown"), slugs(""));
 });
+
+test("matches the API default and explicit discontinued search options", () => {
+  const discontinuedExport = {
+    ...items[0],
+    id: "5",
+    slug: "a-export",
+    is_export: true,
+    is_discontinued: true,
+  };
+  const search = (query: string) =>
+    productsHandler(
+      { items: [...items, discontinuedExport] },
+      new URLSearchParams(query),
+      () => [],
+    ).items.map((p) => p.slug);
+  assert.deepEqual(search("q=a1&include_discontinued=true"), [
+    "a1",
+    "a-export",
+  ]);
+  assert.deepEqual(search("q=a1"), ["a1"]);
+  assert.deepEqual(search("q=a1&include_discontinued=false"), ["a1"]);
+  assert.deepEqual(search("q=a1&include_discontinued=true"), [
+    "a1",
+    "a-export",
+  ]);
+  assert.deepEqual(search(""), ["a1", "b1", "a2", "b2"]);
+});

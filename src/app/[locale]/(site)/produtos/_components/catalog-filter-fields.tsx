@@ -13,7 +13,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 export interface CatalogFilterOption {
@@ -22,9 +22,6 @@ export interface CatalogFilterOption {
 }
 
 export interface CatalogFilterFieldsProps {
-  search: string;
-  onSearchChange: (value: string) => void;
-  onClose: () => void;
   activeCategory: string;
   onCategoryChange: (slug: string) => void;
   activeLine: string;
@@ -40,9 +37,6 @@ export interface CatalogFilterFieldsProps {
 }
 
 export function CatalogFilterFields({
-  search,
-  onSearchChange,
-  onClose,
   activeCategory,
   onCategoryChange,
   activeLine,
@@ -83,31 +77,6 @@ export function CatalogFilterFields({
 
         <hr className="border-border" />
 
-        <div className="py-2.5">
-          <div className="flex items-center justify-between">
-            <span className="font-sans text-sm font-medium text-muted-foreground uppercase">
-              {t("search")}
-            </span>
-          </div>
-          <div className="mt-2 flex h-11 items-center gap-2.5 border border-border bg-white px-3">
-            <Search size={16} className="shrink-0 text-muted-foreground" />
-            <input
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  onClose();
-                }
-              }}
-              placeholder={t("searchPlaceholder")}
-              className="flex-1 border-none bg-transparent text-sm text-brand-dark outline-none"
-            />
-          </div>
-        </div>
-
-        <hr className="border-border" />
-
         <Collapsible defaultOpen className="group/collapsible py-2.5">
           <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between">
             <span className="font-sans text-sm font-medium text-muted-foreground uppercase">
@@ -126,9 +95,7 @@ export function CatalogFilterFields({
               />
               <Tooltip>
                 <TooltipTrigger
-                  render={
-                    <span className="min-w-0 flex-1 truncate" tabIndex={0} />
-                  }
+                  render={<span className="min-w-0 flex-1 truncate" />}
                 >
                   {t("showDiscontinued")}
                 </TooltipTrigger>
@@ -142,9 +109,7 @@ export function CatalogFilterFields({
               />
               <Tooltip>
                 <TooltipTrigger
-                  render={
-                    <span className="min-w-0 flex-1 truncate" tabIndex={0} />
-                  }
+                  render={<span className="min-w-0 flex-1 truncate" />}
                 >
                   {t("showExport")}
                 </TooltipTrigger>
@@ -182,9 +147,7 @@ export function CatalogFilterFields({
                 />
                 <Tooltip>
                   <TooltipTrigger
-                    render={
-                      <span className="min-w-0 flex-1 truncate" tabIndex={0} />
-                    }
+                    render={<span className="min-w-0 flex-1 truncate" />}
                   >
                     {cat.name}
                   </TooltipTrigger>
@@ -224,12 +187,7 @@ export function CatalogFilterFields({
                   />
                   <Tooltip>
                     <TooltipTrigger
-                      render={
-                        <span
-                          className="min-w-0 flex-1 truncate"
-                          tabIndex={0}
-                        />
-                      }
+                      render={<span className="min-w-0 flex-1 truncate" />}
                     >
                       {line.name}
                     </TooltipTrigger>

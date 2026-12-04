@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -25,7 +25,10 @@ const mocks = vi.hoisted(() => ({
   setSidebarOpen: vi.fn(),
 }));
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string, values?: { count: number }) =>
+    key === "filtersWithCount" ? `filters (${values?.count})` : key,
+}));
 vi.mock("@/hooks/use-catalog-filters", () => ({
   useCatalogFilters: () => ({
     ...mocks.state,
@@ -82,72 +85,14 @@ vi.mock("./catalog-category-bar", () => ({
     </nav>
   ),
 }));
-vi.mock("./catalog-desktop-actions", () => ({
-  CatalogDesktopActions: ({
-    onToggleFilters,
-    onShowAll,
-    onBackToLines,
-    hasCategory,
-    showAll,
-  }: {
-    onToggleFilters: () => void;
-    onShowAll: () => void;
-    onBackToLines: () => void;
-    hasCategory: boolean;
-    showAll: boolean;
-  }) => (
-    <div>
-      <button onClick={onToggleFilters}>Filtros desktop</button>
-      {hasCategory && !showAll && (
-        <button onClick={onShowAll}>Todos os produtos</button>
-      )}
-      {showAll && <button onClick={onBackToLines}>Voltar às linhas</button>}
-    </div>
-  ),
-}));
-vi.mock("./catalog-mobile-actions", () => ({
-  CatalogMobileActions: ({
-    onToggleFilters,
-  }: {
-    onToggleFilters: () => void;
-  }) => <button onClick={onToggleFilters}>Filtros mobile</button>,
-}));
 vi.mock("./catalog-mobile-filter-sheet", () => ({
-  CatalogMobileFilterSheet: ({
-    open,
-    search,
-    onSearchChange,
-  }: {
-    open: boolean;
-    search: string;
-    onSearchChange: (value: string) => void;
-  }) => (
-    <div data-testid="mobile-sheet" data-open={open}>
-      <input
-        aria-label="Busca mobile"
-        value={search}
-        onChange={(event) => onSearchChange(event.target.value)}
-      />
-    </div>
+  CatalogMobileFilterSheet: ({ open }: { open: boolean }) => (
+    <div data-testid="mobile-sheet" data-open={open} />
   ),
 }));
 vi.mock("./catalog-sidebar", () => ({
-  CatalogSidebar: ({
-    open,
-    search,
-    onSearchChange,
-  }: {
-    open: boolean;
-    search: string;
-    onSearchChange: (value: string) => void;
-  }) => (
-    <aside data-testid="desktop-sidebar" data-open={open}>
-      <input
-        aria-label="Busca desktop"
-        value={search}
-        onChange={(event) => onSearchChange(event.target.value)}
-      />
-    </aside>
+  CatalogSidebar: ({ open }: { open: boolean }) => (
+    <aside data-testid="desktop-sidebar" data-open={open} />
   ),
 }));
 vi.mock("./catalog-lines-grid", () => ({
@@ -265,7 +210,7 @@ describe("CatalogContent", () => {
     expect(screen.getByText("1 produtos · 2 linhas")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Linha A" }));
     expect(mocks.setActiveLine).toHaveBeenCalledWith("a");
-    fireEvent.click(screen.getByRole("button", { name: "Todos os produtos" }));
+    fireEvent.click(screen.getByRole("button", { name: "showAllLines" }));
     expect(mocks.setShowAll).toHaveBeenCalledWith(true);
     mocks.state.showAll = true;
     view.rerender(<CatalogContent {...props} />);
@@ -273,12 +218,12 @@ describe("CatalogContent", () => {
     fireEvent.click(screen.getByRole("button", { name: "Próxima" }));
     expect(mocks.setPage).toHaveBeenCalledWith(2);
     expect(screen.getByTestId("desktop-sidebar")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Filtros desktop" }));
+    fireEvent.click(screen.getByRole("button", { name: "filters (1)" }));
     expect(mocks.setSidebarOpen).toHaveBeenCalledWith(true);
     expect(screen.getByText("Compare modal")).toBeInTheDocument();
   });
 
-  it("renders mobile filters and debounces search changes", () => {
+  it("debounces search outside the mobile filters and shows the active count", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn().mockImplementation(() => ({
@@ -302,7 +247,12 @@ describe("CatalogContent", () => {
     );
     expect(screen.getByTestId("mobile-sheet")).toBeInTheDocument();
     expect(screen.getByTestId("products")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Busca mobile" }), {
+    const filterButton = screen.getByRole("button", { name: "filters (2)" });
+    expect(filterButton).toHaveClass("border-brand");
+    expect(within(filterButton).getByText("2")).toBeVisible();
+    const search = screen.getByRole("searchbox", { name: "search" });
+    expect(screen.getByTestId("mobile-sheet")).not.toContainElement(search);
+    fireEvent.change(search, {
       target: { value: "subwoofer" },
     });
     expect(mocks.setSearch).not.toHaveBeenCalled();
@@ -313,5 +263,25 @@ describe("CatalogContent", () => {
     fireEvent.click(screen.getByRole("button", { name: "Amplificadores" }));
     expect(mocks.setActiveCategory).toHaveBeenCalledWith("amps");
     vi.useRealTimers();
+  });
+
+  it("counts only non-default product filters when searching", () => {
+    Object.assign(mocks.state, {
+      activeCategory: "todos",
+      search: "vulcan",
+      sort: "newest",
+      showDiscontinued: true,
+    });
+    const view = render(
+      <CatalogContent categories={categories} catalog={catalog} />,
+    );
+    expect(screen.getByRole("button", { name: "filters" })).not.toHaveClass(
+      "border-brand",
+    );
+
+    Object.assign(mocks.state, { showDiscontinued: false, showExport: true });
+    view.rerender(<CatalogContent categories={categories} catalog={catalog} />);
+    const filterButton = screen.getByRole("button", { name: "filters (2)" });
+    expect(within(filterButton).getByText("2")).toBeVisible();
   });
 });

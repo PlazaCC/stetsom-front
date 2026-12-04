@@ -76,8 +76,8 @@ vi.mock("@/app/admin/_components/crud/admin-form-section", () => ({
   AdminFormSectionTitle: ({ title }: { title: string }) => <h3>{title}</h3>,
 }));
 vi.mock("@/app/admin/_components/crud/admin-input", () => ({
-  AdminLabel: ({ children }: React.PropsWithChildren) => (
-    <label>{children}</label>
+  AdminLabel: (props: React.LabelHTMLAttributes<HTMLLabelElement>) => (
+    <label {...props} />
   ),
 }));
 vi.mock("@/app/admin/_components/crud/editor-footer", () => ({
@@ -112,7 +112,12 @@ vi.mock("@/app/admin/_components/crud/library-asset-picker", () => ({
 }));
 vi.mock("@/components/ui/input", () => ({
   Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <input {...props} aria-label={props.placeholder ?? props.type ?? "text"} />
+    <input
+      {...props}
+      aria-label={
+        props.id ? undefined : (props.placeholder ?? props.type ?? "text")
+      }
+    />
   ),
 }));
 
@@ -162,20 +167,30 @@ describe("ConfigContent", () => {
     fireEvent.change(screen.getAllByRole("textbox")[0]!, {
       target: { value: "Stetsom Brasil" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Salvar configurações" }),
-    );
+    const whatsapp = screen.getByRole("textbox", { name: "WhatsApp" });
+    const save = screen.getByRole("button", { name: "Salvar configurações" });
+    fireEvent.change(whatsapp, { target: { value: "+55 18 91234-5678" } });
+    fireEvent.click(save);
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(
         expect.objectContaining({
           company_name: "Stetsom Brasil",
           company_email: "contato@stetsom.com",
+          company_whatsapp: "+55 18 91234-5678",
           company_address: "Brasil",
         }),
       ),
     );
     expect(mocks.success).toHaveBeenCalledWith(
       "Configurações salvas com sucesso",
+    );
+
+    fireEvent.change(whatsapp, { target: { value: "" } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(mocks.patch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ company_whatsapp: "" }),
+      ),
     );
   });
 

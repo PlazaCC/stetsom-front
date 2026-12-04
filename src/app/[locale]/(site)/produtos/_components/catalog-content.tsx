@@ -14,8 +14,7 @@ import {
   type CatalogLineCardData,
 } from "./catalog-lines-grid";
 import { CatalogCategoryBar } from "./catalog-category-bar";
-import { CatalogDesktopActions } from "./catalog-desktop-actions";
-import { CatalogMobileActions } from "./catalog-mobile-actions";
+import { CatalogActions } from "./catalog-actions";
 import { CatalogMobileFilterSheet } from "./catalog-mobile-filter-sheet";
 import { CatalogProductsList } from "./catalog-products-list";
 import { CatalogSidebar } from "./catalog-sidebar";
@@ -149,13 +148,15 @@ function CatalogContentInner({
 
   const { sidebarOpen, setSidebarOpen } = useCompareContext();
   const productCards = catalog?.items ?? [];
-  const hasActiveFilters =
-    activeCategory !== "todos" ||
-    activeLine !== "todas" ||
-    Boolean(search) ||
-    showDiscontinued ||
-    showExport;
-  const isCatalogEmpty = catalog?.total === 0 && !hasActiveFilters;
+  const hasSearch = Boolean(search.trim());
+  const activeFilterCount = [
+    activeCategory !== "todos",
+    activeLine !== "todas",
+    showDiscontinued !== hasSearch,
+    showExport,
+  ].filter(Boolean).length;
+  const isCatalogEmpty =
+    catalog?.total === 0 && !hasSearch && !activeFilterCount;
   // Etapa intermediária da taxonomia: categoria escolhida sem linha selecionada
   // mostra as linhas da categoria em cards (em vez do grid de produtos). Com
   // busca ou filtros ligados, vai direto aos produtos — mesma regra da página.
@@ -175,11 +176,8 @@ function CatalogContentInner({
     setSidebarOpen(open);
     if (!open) {
       requestAnimationFrame(() => {
-        const triggers = document.querySelectorAll<HTMLButtonElement>(
-          "[data-catalog-filter-trigger]",
-        );
-        Array.from(triggers)
-          .find((trigger) => trigger.getClientRects().length > 0)
+        document
+          .querySelector<HTMLButtonElement>("[data-catalog-filter-trigger]")
           ?.focus();
       });
     }
@@ -211,8 +209,6 @@ function CatalogContentInner({
               <CatalogSidebar
                 open={sidebarOpen}
                 onOpenChange={changeSidebarOpen}
-                search={searchInput}
-                onSearchChange={setSearchInput}
                 activeCategory={activeCategory}
                 onCategoryChange={setActiveCategory}
                 activeLine={activeLine}
@@ -230,16 +226,12 @@ function CatalogContentInner({
             )}
 
             <div className="min-w-0 flex-1">
-              <CatalogDesktopActions
+              <CatalogActions
+                filtersOpen={sidebarOpen}
+                activeFilterCount={activeFilterCount}
                 onToggleFilters={() => setSidebarOpen(true)}
-                hasCategory={hasLines}
-                showAll={showAll}
-                onShowAll={() => setShowAll(true)}
-                onBackToLines={() => setShowAll(false)}
-              />
-
-              <CatalogMobileActions
-                onToggleFilters={() => setSidebarOpen(true)}
+                search={searchInput}
+                onSearchChange={setSearchInput}
                 hasCategory={hasLines}
                 showAll={showAll}
                 onShowAll={() => setShowAll(true)}
@@ -250,8 +242,6 @@ function CatalogContentInner({
                 <CatalogMobileFilterSheet
                   open={sidebarOpen}
                   onOpenChange={changeSidebarOpen}
-                  search={searchInput}
-                  onSearchChange={setSearchInput}
                   activeCategory={activeCategory}
                   onCategoryChange={setActiveCategory}
                   activeLine={activeLine}

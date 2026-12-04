@@ -986,7 +986,7 @@ describe("SectionFormRenderer", () => {
     expect(onChange).toHaveBeenLastCalledWith({});
   });
 
-  it("enforces the five-product limit and keeps its explanation keyboard accessible", () => {
+  it("enforces the five-product limit and exposes its tooltip to keyboard focus", async () => {
     featuredMocks.categories = [
       { id: "audio", name: { pt: "Áudio" }, slug: { pt: "audio" } },
     ];
@@ -1018,11 +1018,13 @@ describe("SectionFormRenderer", () => {
     const addButton = screen.getByRole("button", {
       name: "Adicionar produto publicado",
     });
-    expect(addButton).toBeDisabled();
-    expect(addButton.closest('[data-slot="tooltip-trigger"]')).toHaveAttribute(
-      "tabindex",
-      "0",
-    );
+    expect(addButton).toHaveAttribute("aria-disabled", "true");
+    expect(addButton).not.toBeDisabled();
+    addButton.focus();
+    expect(document.activeElement).toBe(addButton);
+    expect(
+      await screen.findByText("Você atingiu o limite de 5 produtos nesta aba."),
+    ).toBeVisible();
   });
 
   it("adds and removes manual products while retaining only their selected covers", () => {

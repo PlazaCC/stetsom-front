@@ -55,9 +55,7 @@ export function StatusBadge({
   const displayLabel = label ?? entry.label;
   return (
     <Tooltip>
-      <TooltipTrigger
-        render={<span className="inline-flex max-w-full" tabIndex={0} />}
-      >
+      <TooltipTrigger render={<span className="inline-flex max-w-full" />}>
         <span
           className={cn(
             "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
@@ -69,6 +67,9 @@ export function StatusBadge({
         </span>
       </TooltipTrigger>
       <TooltipContent>{tooltip ?? displayLabel}</TooltipContent>
+      {tooltip && tooltip !== displayLabel && (
+        <span className="sr-only">{tooltip}</span>
+      )}
     </Tooltip>
   );
 }
@@ -116,9 +117,7 @@ export function LocationMapStatusBadge({
 
   return (
     <Tooltip>
-      <TooltipTrigger
-        render={<span className="inline-flex max-w-full" tabIndex={0} />}
-      >
+      <TooltipTrigger render={<span className="inline-flex max-w-full" />}>
         <span
           className={cn(
             "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
@@ -132,6 +131,7 @@ export function LocationMapStatusBadge({
       <TooltipContent className="max-w-64 text-center">
         {entry.description}
       </TooltipContent>
+      <span className="sr-only">{entry.description}</span>
     </Tooltip>
   );
 }

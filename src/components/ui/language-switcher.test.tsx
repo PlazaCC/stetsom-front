@@ -102,6 +102,25 @@ describe("LanguageSwitcher", () => {
     expect(mocks.categories).toHaveBeenCalledWith({ locale: "pt" });
   });
 
+  it("expands the mobile options inline and closes the menu when a language is chosen", () => {
+    mocks.pathname = "/suporte";
+    const onSelect = vi.fn();
+    render(<LanguageSwitcher placement="inline" onSelect={onSelect} />);
+    const trigger = screen.getByRole("button", { name: "Idioma" });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const options = document.getElementById(
+      trigger.getAttribute("aria-controls")!,
+    );
+    expect(options).not.toHaveClass("absolute");
+    fireEvent.click(screen.getByRole("button", { name: "Español" }));
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(mocks.replace).toHaveBeenCalledWith(
+      { pathname: "/suporte", query: { ref: "campaign" } },
+      { locale: "es" },
+    );
+  });
+
   it("uses the translated legal slug and leaves unsupported paths unchanged", async () => {
     mocks.pathname = "/legal/[slug]";
     mocks.params = { slug: "garantia" };

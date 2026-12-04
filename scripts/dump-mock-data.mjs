@@ -35,7 +35,10 @@ function key(apiPath) {
   return apiPath.replace(/^\/api\//, "").replace(/\//g, "--");
 }
 
-async function dump(apiPath, { token = null, params = {} } = {}) {
+async function dump(
+  apiPath,
+  { token = null, params = {}, persist = true } = {},
+) {
   const url = new URL(`${BASE}${apiPath}`);
   for (const [k, v] of Object.entries(params))
     url.searchParams.set(k, String(v));
@@ -56,7 +59,7 @@ async function dump(apiPath, { token = null, params = {} } = {}) {
   }
 
   const data = await res.json();
-  store[key(apiPath)] = data;
+  if (persist) store[key(apiPath)] = data;
   console.log(`✓`);
   return data;
 }
@@ -76,6 +79,7 @@ async function main() {
 
   // ── Public ────────────────────────────────────────────────────────────────
   console.log("📦  Public:");
+  await dump("/api/config/public", { params: { locale: "pt" } });
   await dump("/api/categories");
   await dump("/api/partner-locations");
   await dump("/api/banners/active", { params: { locale: "pt" } });
@@ -85,7 +89,12 @@ async function main() {
   await dump("/api/pages/support", { params: { locale: "pt" } });
 
   const catalog = await dump("/api/products", {
-    params: { pageSize: MAX_PRODUCT_DETAILS, page: 1, locale: "pt" },
+    params: {
+      include_discontinued: true,
+      pageSize: MAX_PRODUCT_DETAILS,
+      page: 1,
+      locale: "pt",
+    },
   });
   if (catalog?.items?.length) {
     const items = catalog.items.slice(0, MAX_PRODUCT_DETAILS);
@@ -130,10 +139,26 @@ async function main() {
 
   console.log("🛡️   Admin:");
   await dump("/api/dashboard", { token });
-  await dump("/api/products/admin", {
+  await dump("/api/categories/admin", { token });
+  const adminCatalog = await dump("/api/products/admin", {
     token,
     params: { page: 1, pageSize: 100 },
   });
+  if (adminCatalog?.totalPages > 1) {
+    const pages = await Promise.all(
+      Array.from({ length: adminCatalog.totalPages - 1 }, (_, index) =>
+        dump("/api/products/admin", {
+          token,
+          params: { page: index + 2, pageSize: 100 },
+          persist: false,
+        }),
+      ),
+    );
+    store["products--admin"] = {
+      ...adminCatalog,
+      items: [adminCatalog.items, ...pages.map(({ items }) => items)].flat(),
+    };
+  }
   await dump("/api/banners", { token, params: { limit: 100 } });
   await dump("/api/library", { token, params: { limit: 100 } });
   await dump("/api/messages", { token, params: { limit: 100 } });
@@ -148,16 +173,29 @@ async function main() {
     await dump(`/api/pages/${slug}/cms`, { token });
   }
 
-  // Admin product details (capped to avoid bloating the mock file)
-  const adminCatalog = store["products--admin"];
-  if (adminCatalog?.items?.length) {
-    const adminItems = adminCatalog.items.slice(0, MAX_PRODUCT_DETAILS);
+  // Keep full detail pages capped, but capture filter and sort fields for every row.
+  const completeAdminCatalog = store["products--admin"];
+  if (completeAdminCatalog?.items?.length) {
+    const metadata = {};
     console.log(
-      `\n  📄  ${adminItems.length} admin product detail pages (capped at ${MAX_PRODUCT_DETAILS}):`,
+      `\n  📄  ${completeAdminCatalog.items.length} admin product records (full detail capped at ${MAX_PRODUCT_DETAILS}):`,
     );
-    for (const item of adminItems) {
-      if (item.id) await dump(`/api/products/admin/${item.id}`, { token });
+    for (const [index, item] of completeAdminCatalog.items.entries()) {
+      const { product } = await dump(`/api/products/admin/${item.id}`, {
+        token,
+        persist: index < MAX_PRODUCT_DETAILS,
+      });
+      const { created_at, is_featured, is_spotlight, name, available_locales } =
+        product;
+      metadata[item.id] = {
+        created_at,
+        is_featured,
+        is_spotlight,
+        name,
+        available_locales,
+      };
     }
+    store["products--admin-meta"] = metadata;
   }
 
   save();

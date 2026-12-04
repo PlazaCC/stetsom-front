@@ -10,10 +10,7 @@ import { useTranslations } from "next-intl";
 import type { CatalogFilterFieldsProps } from "./catalog-filter-fields";
 import { CatalogFilterFields } from "./catalog-filter-fields";
 
-interface CatalogSidebarProps extends Omit<
-  CatalogFilterFieldsProps,
-  "onClose"
-> {
+interface CatalogSidebarProps extends CatalogFilterFieldsProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onClear: () => void;
@@ -22,8 +19,6 @@ interface CatalogSidebarProps extends Omit<
 export function CatalogSidebar({
   open,
   onOpenChange,
-  search,
-  onSearchChange,
   activeCategory,
   onCategoryChange,
   activeLine,
@@ -63,9 +58,6 @@ export function CatalogSidebar({
         </SheetHeader>
 
         <CatalogFilterFields
-          search={search}
-          onSearchChange={onSearchChange}
-          onClose={() => onOpenChange(false)}
           activeCategory={activeCategory}
           onCategoryChange={onCategoryChange}
           activeLine={activeLine}

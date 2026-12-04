@@ -60,6 +60,9 @@ export function productsHandler(
   const status = params.get("status");
   const isExport = params.get("is_export");
   const isDiscontinued = params.get("is_discontinued");
+  const includeDiscontinued = params.get("include_discontinued");
+  const showDiscontinued =
+    includeDiscontinued === "true" || includeDiscontinued === "1";
   const page = Math.max(1, Number(params.get("page")) || 1);
   const pageSize = Math.min(
     100,
@@ -99,7 +102,13 @@ export function productsHandler(
     filtered = filtered.filter((p) => !p.is_export);
   }
 
-  if (isDiscontinued === "false" || isDiscontinued === "0") {
+  if (isDiscontinued === "true" || isDiscontinued === "1") {
+    filtered = filtered.filter((p) => p.is_discontinued);
+  } else if (
+    isDiscontinued === "false" ||
+    isDiscontinued === "0" ||
+    !showDiscontinued
+  ) {
     filtered = filtered.filter((p) => !p.is_discontinued);
   }
 

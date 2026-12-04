@@ -31,9 +31,6 @@ vi.mock("@/components/ui/button", () => ({
     <button {...props}>{children}</button>
   ),
 }));
-vi.mock("@/components/ui/product-card", () => ({
-  ProductCard: ({ name }: { name: string }) => <article>{name}</article>,
-}));
 vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: React.PropsWithChildren) => (
     <div>{children}</div>
@@ -153,6 +150,7 @@ const baseData: ProductDetailViewData = {
 describe("ProductDetailView", () => {
   it("renders the public detail, sorted gallery, breadcrumb and empty states", () => {
     render(<ProductDetailView data={baseData} />);
+    expect(screen.queryByText("discontinued")).not.toBeInTheDocument();
     expect(screen.getByRole("navigation")).toHaveTextContent(
       "Amplificadores / Amplificador X",
     );
@@ -170,6 +168,22 @@ describe("ProductDetailView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Próxima imagem" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("/zero.webp");
     fireEvent.click(screen.getByRole("button", { name: "Fechar imagem" }));
+  });
+
+  it("shows the discontinued badge in the gallery and keeps the product detail available", () => {
+    render(
+      <ProductDetailView
+        data={{
+          ...baseData,
+          product: { ...baseData.product, is_discontinued: true, images: [] },
+        }}
+      />,
+    );
+    expect(screen.getByText("discontinued")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Amplificador X" }),
+    ).toBeVisible();
+    expect(screen.getByText("noSpecs")).toBeInTheDocument();
   });
 
   it("renders preview editing markers, product blocks, active downloads and app links", () => {

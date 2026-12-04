@@ -7,6 +7,7 @@ import { toApiLocale } from "@/i18n/locale";
 import { getLocale } from "next-intl/server";
 import { permanentRedirect } from "next/navigation";
 import { getPublicCatalogCategories } from "@/lib/catalog/public-categories";
+import { shouldIncludeDiscontinued } from "@/lib/catalog/discontinued";
 import {
   localizedTaxonomySlug,
   resolveLocalizedTaxonomy,
@@ -86,7 +87,10 @@ export async function renderCatalogPage({
   const q = searchParams.q?.trim() || undefined;
   const sort = searchParams.sort === "newest" ? "newest" : undefined;
   const page = Math.max(1, Number(searchParams.page) || 1);
-  const include_discontinued = searchParams.discontinued === "1";
+  const include_discontinued = shouldIncludeDiscontinued(
+    q,
+    searchParams.discontinued,
+  );
   const is_export = searchParams.export === "1" ? true : undefined;
   let categories: PublicCategory[];
   try {

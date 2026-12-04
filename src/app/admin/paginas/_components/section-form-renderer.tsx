@@ -74,7 +74,12 @@ function newId(): string {
   ) {
     return globalThis.crypto.randomUUID();
   }
-  return `id-${Math.random().toString(36).slice(2)}`;
+  const randomBytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(randomBytes);
+  const randomId = Array.from(randomBytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `id-${randomId}`;
 }
 
 /** Initial drag id; ListField keeps it attached to the item during edits. */
@@ -488,6 +493,7 @@ function FeaturedTabEditor({
     {
       category: category?.slug || undefined,
       q: debouncedSearch || undefined,
+      include_discontinued: false,
       page: 1,
       pageSize: 100,
       locale: "pt",
@@ -582,14 +588,16 @@ function FeaturedTabEditor({
         >
           {hasReachedProductLimit ? (
             <Tooltip>
-              <TooltipTrigger render={<span className="block" tabIndex={0} />}>
-                <Button
-                  variant="outline"
-                  disabled
-                  className="w-full justify-between font-normal"
-                >
-                  Adicionar produto publicado
-                </Button>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    aria-disabled="true"
+                    className="w-full cursor-not-allowed justify-between font-normal opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  />
+                }
+              >
+                Adicionar produto publicado
               </TooltipTrigger>
               <TooltipContent>
                 Você atingiu o limite de 5 produtos nesta aba.

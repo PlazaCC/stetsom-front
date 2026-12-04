@@ -214,13 +214,23 @@ function ConfigForm({
                 </div>
               </div>
               <div>
-                <AdminLabel>WhatsApp</AdminLabel>
+                <AdminLabel htmlFor="company-whatsapp">WhatsApp</AdminLabel>
                 <Input
+                  id="company-whatsapp"
+                  type="tel"
+                  aria-describedby="company-whatsapp-hint"
                   value={config.company_whatsapp}
                   onChange={(e) =>
                     handleChange("company_whatsapp", e.target.value)
                   }
                 />
+                <p
+                  id="company-whatsapp-hint"
+                  className="mt-1 text-xs text-muted-foreground"
+                >
+                  Inclua o código do país e o DDD. Deixe em branco para ocultar
+                  o botão no menu mobile.
+                </p>
               </div>
               <div>
                 <AdminLabel>Endereço</AdminLabel>

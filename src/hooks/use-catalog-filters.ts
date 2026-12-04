@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { shouldIncludeDiscontinued } from "@/lib/catalog/discontinued";
 import { useSearchParams } from "next/navigation";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -19,8 +20,10 @@ export function useCatalogFilters() {
   const search = searchParams.get("q") || "";
   const sort = searchParams.get("sort") || "relevance";
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
-  // Desligado por padrão — só liga quando o usuário marca discontinued=1.
-  const showDiscontinued = searchParams.get("discontinued") === "1";
+  const showDiscontinued = shouldIncludeDiscontinued(
+    search,
+    searchParams.get("discontinued"),
+  );
   const showExport = searchParams.get("export") === "1";
   // "all" mostra todos os produtos de uma categoria (pulando a etapa de linhas).
   const showAll = pathname === "/produtos/[category]/produtos";
@@ -134,8 +137,12 @@ export function useCatalogFilters() {
   const setSearch = useCallback(
     (q: string) => {
       pushParams((p) => {
-        if (q) p.set("q", q);
-        else p.delete("q");
+        if (q.trim()) {
+          p.set("q", q);
+        } else {
+          p.delete("q");
+          if (p.get("discontinued") === "0") p.delete("discontinued");
+        }
         p.delete("page"); // reset pagination when the query changes
       });
     },
@@ -156,6 +163,7 @@ export function useCatalogFilters() {
     (value: boolean) => {
       pushParams((p) => {
         if (value) p.set("discontinued", "1");
+        else if (p.get("q")?.trim()) p.set("discontinued", "0");
         else p.delete("discontinued");
         p.delete("page"); // reset pagination when the filter changes
       });
@@ -175,8 +183,13 @@ export function useCatalogFilters() {
   );
 
   const clearFilters = useCallback(() => {
-    router.replace({ pathname: "/produtos" }, { scroll: false });
-  }, [router]);
+    router.replace(
+      search.trim()
+        ? { pathname: "/produtos", query: { q: search } }
+        : { pathname: "/produtos" },
+      { scroll: false },
+    );
+  }, [router, search]);
 
   return {
     activeCategory,

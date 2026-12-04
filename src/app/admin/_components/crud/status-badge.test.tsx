@@ -8,6 +8,7 @@ describe("shared CMS status badges", () => {
       <StatusBadge status="PUBLISHED" tooltip="Visível no site" />,
     );
     expect(screen.getByText("Publicado")).toBeInTheDocument();
+    expect(screen.getByText("Visível no site")).toHaveClass("sr-only");
     rerender(<StatusBadge status="NEW_STATE" label="Em revisão" />);
     expect(screen.getByText("Em revisão")).toBeInTheDocument();
   });
@@ -19,5 +20,10 @@ describe("shared CMS status badges", () => {
   ] as const)("describes the %s partner location state", (status, label) => {
     render(<LocationMapStatusBadge status={status} />);
     expect(screen.getByText(label)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Localização confirmada|Sugestão do GeoNames|Sem coordenadas/,
+      ),
+    ).toHaveClass("sr-only");
   });
 });

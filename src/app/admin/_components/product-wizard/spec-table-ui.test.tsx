@@ -126,32 +126,32 @@ vi.mock("@/components/ui/select", () => ({
   SelectTrigger: () => null,
   SelectValue: () => null,
 }));
-vi.mock("@/components/ui/tooltip", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  TooltipContent: ({ children }: { children: React.ReactNode }) => (
-    <span>{children}</span>
-  ),
-  TooltipTrigger: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
 vi.mock("./toggle-switch", () => ({
   ToggleSwitch: ({
     checked,
     onChange,
     disabled,
-    ...props
+    ariaDisabled,
+    "aria-label": ariaLabel,
+    onFocus,
+    onBlur,
   }: {
     checked: boolean;
     onChange: (value: boolean) => void;
     disabled?: boolean;
+    ariaDisabled?: boolean;
     "aria-label"?: string;
+    onFocus?: React.FocusEventHandler<HTMLInputElement>;
+    onBlur?: React.FocusEventHandler<HTMLInputElement>;
   }) => (
     <input
       type="checkbox"
       checked={checked}
       disabled={disabled}
-      aria-label={props["aria-label"]}
+      aria-disabled={ariaDisabled || undefined}
+      aria-label={ariaLabel}
+      onFocus={onFocus}
+      onBlur={onBlur}
       onChange={(event) => onChange(event.target.checked)}
     />
   ),
@@ -199,6 +199,37 @@ function renderTable(
 }
 
 describe("SpecTable interactions", () => {
+  it("keeps the disabled highlight reason available on focus without tabIndex", async () => {
+    renderTable({ specs: [{ ...spec(), attribute_id: "" }] });
+
+    const highlight = screen.getByRole("checkbox", {
+      name: "Marcar como destaque",
+    });
+    expect(highlight).toHaveAttribute("aria-disabled", "true");
+    expect(highlight).not.toBeDisabled();
+    highlight.focus();
+    expect(document.activeElement).toBe(highlight);
+    expect(
+      await screen.findByText(
+        "Selecione um atributo para marcar como destaque.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("keeps the disabled add-entry reason available on focus without tabIndex", async () => {
+    renderTable({ specs: [{ ...spec(), highlighted: true }] });
+
+    const addEntry = screen.getByRole("button", { name: "Adicionar entrada" });
+    expect(addEntry).toHaveAttribute("aria-disabled", "true");
+    expect(addEntry).not.toBeDisabled();
+    addEntry.focus();
+    expect(
+      await screen.findByText(
+        "Remova o destaque para adicionar mais entradas.",
+      ),
+    ).toBeVisible();
+  });
+
   it("edits the active locale, adds a line, highlights, moves groups, and confirms deletion", () => {
     const { onChange, onClearError } = renderTable();
     const value = screen.getByPlaceholderText("Valor — ex: 1 x 3500W");
@@ -312,18 +343,22 @@ describe("SpecTable interactions", () => {
     ]);
   });
 
-  it("explains why empty, repeated, or over-budget attributes cannot be highlighted", () => {
+  it("explains why empty, repeated, or over-budget attributes cannot be highlighted", async () => {
     const empty = { ...spec("pending", "power"), attribute_id: "" };
     renderTable({ specs: [empty] });
+    const emptyHighlight = screen.getByRole("checkbox", {
+      name: "Marcar como destaque",
+    });
+    expect(emptyHighlight).toHaveAttribute("aria-disabled", "true");
+    fireEvent.focus(emptyHighlight);
     expect(
-      screen.getByRole("checkbox", { name: "Marcar como destaque" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByText("Selecione um atributo para marcar como destaque."),
-    ).toBeInTheDocument();
+      await screen.findByText(
+        "Selecione um atributo para marcar como destaque.",
+      ),
+    ).toBeVisible();
   });
 
-  it("keeps one highlight per attribute and prevents highlighting beyond the limit", () => {
+  it("keeps one highlight per attribute and prevents highlighting beyond the limit", async () => {
     const secondAttribute: Attribute = {
       id: "impedance",
       name: { pt: "Impedância" },
@@ -360,20 +395,22 @@ describe("SpecTable interactions", () => {
     const switches = screen.getAllByRole("checkbox", {
       name: "Marcar como destaque",
     });
-    expect(switches[0]).toBeDisabled();
+    expect(switches[0]).toHaveAttribute("aria-disabled", "true");
+    fireEvent.focus(switches[0]);
     expect(
-      screen.getByText(
+      await screen.findByText(
         "Atributos com várias entradas não podem ser destacados.",
       ),
-    ).toBeInTheDocument();
+    ).toBeVisible();
     expect(switches).toHaveLength(2);
-    expect(switches[1]).toBeDisabled();
+    expect(switches[1]).toHaveAttribute("aria-disabled", "true");
+    fireEvent.focus(switches[1]);
     expect(
-      screen.getByText("Você pode destacar no máximo 1 atributos."),
-    ).toBeInTheDocument();
+      await screen.findByText("Você pode destacar no máximo 1 atributos."),
+    ).toBeVisible();
     expect(
       screen.getAllByRole("button", { name: "Adicionar entrada" })[0],
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("assigns an attribute to an empty row and clears its field error", () => {

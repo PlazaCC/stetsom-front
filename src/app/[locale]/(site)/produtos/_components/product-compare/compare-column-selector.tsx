@@ -58,6 +58,7 @@ export function CompareColumnSelector({
           locale,
           category: categorySlug ?? undefined,
           q: debounced || undefined,
+          include_discontinued: false,
           page: 1,
           pageSize: 24,
           sort: debounced ? "relevance" : "newest",

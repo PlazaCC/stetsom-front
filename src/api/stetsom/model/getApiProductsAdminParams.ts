@@ -5,7 +5,9 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
+import type { GetApiProductsAdminSort } from "./getApiProductsAdminSort";
 import type { GetApiProductsAdminStatus } from "./getApiProductsAdminStatus";
+import type { LocaleInput } from "./localeInput";
 
 export type GetApiProductsAdminParams = {
   /**
@@ -29,6 +31,11 @@ export type GetApiProductsAdminParams = {
   line_id?: string | null;
   exclude_line_id?: string;
   has_line?: boolean;
+  locale?: LocaleInput;
   status?: (typeof GetApiProductsAdminStatus)[keyof typeof GetApiProductsAdminStatus];
+  is_discontinued?: boolean;
   is_export?: boolean;
+  is_featured?: boolean;
+  is_spotlight?: boolean;
+  sort?: GetApiProductsAdminSort;
 };

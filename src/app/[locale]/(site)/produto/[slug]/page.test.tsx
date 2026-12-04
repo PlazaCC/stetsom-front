@@ -59,6 +59,7 @@ const payload = {
   product: {
     slug: "amplificador",
     name: "Amplificador",
+    is_discontinued: true,
     description: "<p>Som&nbsp;alto &amp; claro</p>",
     available_locales: ["pt", "en", "invalid"],
     line_id: "line-1",
@@ -100,7 +101,7 @@ describe("product route", () => {
     );
   });
 
-  it("renders a public product and chooses its matching category line", async () => {
+  it("renders a discontinued product through the public route", async () => {
     const view = await ProductPage({
       params: Promise.resolve({ slug: "amplificador" }),
       searchParams: Promise.resolve({}),
@@ -111,6 +112,10 @@ describe("product route", () => {
     expect(view).toHaveProperty(
       "props.children.1.props.data.line",
       expect.objectContaining({ line_id: "line-1" }),
+    );
+    expect(view).toHaveProperty(
+      "props.children.1.props.data.product.is_discontinued",
+      true,
     );
   });
 

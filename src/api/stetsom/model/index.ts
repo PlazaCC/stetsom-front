@@ -162,6 +162,7 @@ export * from "./getApiPartnerLocationsMapStatus";
 export * from "./getApiPartnerLocationsParams";
 export * from "./getApiPartnerLocationsType";
 export * from "./getApiProductsAdminParams";
+export * from "./getApiProductsAdminSort";
 export * from "./getApiProductsAdminStatus";
 export * from "./getApiProductsParams";
 export * from "./getApiProductsPreviewSlug200";

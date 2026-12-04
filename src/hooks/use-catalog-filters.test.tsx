@@ -23,7 +23,7 @@ import { useCatalogFilters } from "./use-catalog-filters";
 
 describe("useCatalogFilters", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    router.replace.mockReset();
     search.value = "q=amplifier&page=4&export=1";
     routeParams.value = { category: "amplificadores", line: "mono" };
     pathname.value = "/produtos/[category]/[line]";
@@ -37,7 +37,7 @@ describe("useCatalogFilters", () => {
       search: "amplifier",
       page: 4,
       showExport: true,
-      showDiscontinued: false,
+      showDiscontinued: true,
     });
 
     act(() => result.current.setSearch("subwoofer"));
@@ -51,7 +51,23 @@ describe("useCatalogFilters", () => {
     );
   });
 
-  it("switches taxonomy routes and removes page state from the new view", () => {
+  it("preserves a space between words across debounced URL updates", () => {
+    search.value = "";
+    const { result, rerender } = renderHook(() => useCatalogFilters());
+    router.replace.mockImplementation(({ query }) => {
+      search.value = new URLSearchParams(query).toString();
+    });
+
+    act(() => result.current.setSearch("som "));
+    rerender();
+    expect(result.current.search).toBe("som ");
+
+    act(() => result.current.setSearch(result.current.search + "alto"));
+    rerender();
+    expect(result.current.search).toBe("som alto");
+  });
+
+  it("switches taxonomy routes and preserves search when clearing the modal filters", () => {
     const { result } = renderHook(() => useCatalogFilters());
     act(() => result.current.setShowAll(true));
     expect(router.replace).toHaveBeenCalledWith(
@@ -65,7 +81,7 @@ describe("useCatalogFilters", () => {
 
     act(() => result.current.clearFilters());
     expect(router.replace).toHaveBeenLastCalledWith(
-      { pathname: "/produtos" },
+      { pathname: "/produtos", query: { q: "amplifier" } },
       { scroll: false },
     );
   });
@@ -99,7 +115,7 @@ describe("useCatalogFilters", () => {
       {
         pathname: "/produtos/[category]/[line]",
         params: { category: "amplificadores", line: "mono" },
-        query: { q: "amp", sort: "price", export: "1" },
+        query: { q: "amp", sort: "price", discontinued: "0", export: "1" },
       },
       { scroll: false },
     );
@@ -160,15 +176,16 @@ describe("useCatalogFilters", () => {
   it("keeps the all-products route while paging and removes empty search", () => {
     routeParams.value = { category: "subwoofers", line: undefined };
     pathname.value = "/produtos/[category]/produtos";
-    search.value = "q=amp&page=1";
+    search.value = "q=amp&page=1&discontinued=0";
     const { result } = renderHook(() => useCatalogFilters());
+    expect(result.current.showDiscontinued).toBe(false);
 
     act(() => result.current.setPage(3));
     expect(router.replace).toHaveBeenLastCalledWith(
       {
         pathname: "/produtos/[category]/produtos",
         params: { category: "subwoofers" },
-        query: { q: "amp", page: "3" },
+        query: { q: "amp", page: "3", discontinued: "0" },
       },
       { scroll: false },
     );

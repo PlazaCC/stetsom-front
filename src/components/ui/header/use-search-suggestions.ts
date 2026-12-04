@@ -50,6 +50,7 @@ export function useSearchSuggestions(query: string): SearchSuggestionsResult {
       q: debounced,
       pageSize: MAX_SUGGESTIONS + 1,
       locale: toApiLocale(locale),
+      include_discontinued: true,
     },
     { query: { enabled: isActive } },
   );

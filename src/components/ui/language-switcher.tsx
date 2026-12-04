@@ -9,15 +9,21 @@ import { localizedTaxonomySlug } from "@/lib/catalog/taxonomy";
 import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { LocaleFlag } from "./flag-icons";
 
 interface LanguageSwitcherProps {
   variant?: "light" | "dark";
+  placement?: "dropdown" | "inline";
+  onSelect?: () => void;
 }
 
-export function LanguageSwitcher({ variant = "light" }: LanguageSwitcherProps) {
+export function LanguageSwitcher({
+  variant = "light",
+  placement = "dropdown",
+  onSelect,
+}: LanguageSwitcherProps) {
   const locale = useLocale() as Locale;
   const router = useRouter();
   const pathname = usePathname();
@@ -30,8 +36,12 @@ export function LanguageSwitcher({ variant = "light" }: LanguageSwitcherProps) {
   const t = useTranslations("LanguageSwitcher");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const optionsId = useId();
+  const inline = placement === "inline";
 
   useEffect(() => {
+    if (inline || !open) return;
+
     function handleClickOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
@@ -39,10 +49,11 @@ export function LanguageSwitcher({ variant = "light" }: LanguageSwitcherProps) {
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [inline, open]);
 
   async function switchLocale(next: Locale) {
     setOpen(false);
+    onSelect?.();
     const query = Object.fromEntries(searchParams.entries());
     const category = firstParam(params.category);
     const line = firstParam(params.line);
@@ -127,11 +138,12 @@ export function LanguageSwitcher({ variant = "light" }: LanguageSwitcherProps) {
   const isLight = variant === "light";
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={cn("relative", inline && "min-w-36")}>
       <button
         type="button"
         aria-label={t("label")}
         aria-expanded={open}
+        aria-controls={open ? optionsId : undefined}
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "flex h-8 w-28 items-center justify-center gap-2 rounded-full border px-3 text-sm transition-colors duration-150 ease-in-out",
@@ -155,8 +167,10 @@ export function LanguageSwitcher({ variant = "light" }: LanguageSwitcherProps) {
 
       {open && (
         <div
+          id={optionsId}
           className={cn(
-            "absolute top-full right-0 z-50 mt-1.5 min-w-36 overflow-hidden rounded border shadow-md",
+            "mt-1.5 min-w-36 overflow-hidden rounded border shadow-md",
+            !inline && "absolute top-full right-0 z-50",
             isLight
               ? "border-border bg-white"
               : "border-white/10 bg-brand-dark",
@@ -166,6 +180,7 @@ export function LanguageSwitcher({ variant = "light" }: LanguageSwitcherProps) {
             <button
               key={loc}
               type="button"
+              aria-current={loc === locale ? "true" : undefined}
               onClick={() => switchLocale(loc)}
               className={cn(
                 "flex w-full items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors",

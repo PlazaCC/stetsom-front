@@ -9,12 +9,12 @@ type ProductCardHref = ComponentProps<typeof Link>["href"];
 
 /** Status tag pinned to the top of a product (e.g. NOVO, DESCONTINUADO). */
 export const productStatusBadgeVariants = cva(
-  "rounded-sm px-2 py-0.5 font-sans-condensed text-2xs leading-tight font-black text-white uppercase",
+  "rounded-sm px-2 py-0.5 font-sans-condensed leading-tight text-white uppercase",
   {
     variants: {
       tone: {
-        new: "bg-brand",
-        discontinued: "bg-brand-dark",
+        new: "bg-brand text-2xs font-black",
+        discontinued: "bg-neutral-500 text-[0.625rem] font-normal",
       },
     },
     defaultVariants: { tone: "new" },
@@ -26,7 +26,7 @@ interface ProductCardProps {
   category: string;
   variants?: string[];
   badge?: string | null;
-  /** Visual tone of the status badge. "new" is the brand red, "discontinued" a neutral dark. */
+  /** Visual tone of the status badge. "new" is brand red, "discontinued" is neutral gray. */
   badgeTone?: "new" | "discontinued";
   img?: string;
   href?: ProductCardHref;
@@ -80,32 +80,28 @@ export function ProductCard({
           <div className="absolute inset-1/4 rounded bg-muted" />
         )}
 
-        {/* Status badge (e.g. NOVO, DESCONTINUADO) */}
-        {badge && (
-          <span
-            className={cn(
-              productStatusBadgeVariants({ tone: badgeTone }),
-              "absolute top-2 right-2",
+        {(badge || onCompare) && (
+          <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-start justify-end gap-1">
+            {onCompare && (
+              <button
+                type="button"
+                onClick={handleCompare}
+                title={compareLabel}
+                className={cn(
+                  "pointer-events-auto mr-auto flex items-center gap-1 rounded-sm bg-brand px-2 py-1 font-sans-condensed text-2xs leading-tight font-black text-white uppercase shadow-xs transition-opacity hover:bg-brand-dark",
+                  "opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100",
+                )}
+              >
+                <GitCompareArrows size={12} />
+                {compareLabel}
+              </button>
             )}
-          >
-            {badge}
-          </span>
-        )}
-
-        {/* Compare trigger — revealed on hover (desktop) / always on touch. */}
-        {onCompare && (
-          <button
-            type="button"
-            onClick={handleCompare}
-            title={compareLabel}
-            className={cn(
-              "absolute top-2 left-2 z-10 flex items-center gap-1 rounded-sm bg-brand px-2 py-1 font-sans-condensed text-2xs leading-tight font-black text-white uppercase shadow-xs transition-opacity hover:bg-brand-dark",
-              "opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100",
+            {badge && (
+              <span className={productStatusBadgeVariants({ tone: badgeTone })}>
+                {badge}
+              </span>
             )}
-          >
-            <GitCompareArrows size={12} />
-            {compareLabel}
-          </button>
+          </div>
         )}
       </div>
 

@@ -63,6 +63,62 @@ describe("CMS BFF passthrough", () => {
     ).toEqual({ _mock: true });
   });
 
+  it("serves taxonomy and applies CMS filters before paginating demo products", async () => {
+    const { handleMockRequest } = await vi.importActual<
+      typeof import("@/lib/mock/handlers")
+    >("@/lib/mock/handlers");
+    vi.stubEnv("USE_MOCK_DATA", "1");
+    mockRequest.mockImplementation(handleMockRequest);
+    const categoriesResponse = await GET(
+      new NextRequest("http://localhost/api/bff/categories/admin"),
+      context(["categories", "admin"]),
+    );
+
+    expect(categoriesResponse.status).toBe(200);
+    const categories = await categoriesResponse.json();
+    const amps = categories.find(
+      ({ name }: { name: { pt: string } }) => name.pt === "Amplificadores",
+    );
+    const vulcan = amps.lines.find(
+      ({ name }: { name: { pt: string } }) => name.pt === "Vulcan",
+    );
+    const query = new URLSearchParams({
+      category_id: amps.id,
+      line_id: vulcan.line_id,
+      is_discontinued: "false",
+      sort: "name",
+      pageSize: "1",
+    });
+    const getPage = async (page: string) => {
+      query.set("page", page);
+      const response = await GET(
+        new NextRequest(`http://localhost/api/bff/products/admin?${query}`),
+        context(["products", "admin"]),
+      );
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+
+    const first = await getPage("1");
+    const second = await getPage("2");
+    expect(first.total).toBeGreaterThan(1);
+    expect(first.totalPages).toBe(first.total);
+    expect(first.items).toEqual([
+      expect.objectContaining({
+        category_id: amps.id,
+        line_id: vulcan.line_id,
+      }),
+    ]);
+    expect(second.total).toBe(first.total);
+    expect(second.items[0].id).not.toBe(first.items[0].id);
+    const firstName = first.items[0].name as string;
+    expect(
+      firstName.localeCompare(second.items[0].name, "pt-BR", {
+        sensitivity: "base",
+      }),
+    ).toBeLessThanOrEqual(0);
+  });
+
   it("forwards auth, locale, query, and mutation body to the upstream API", async () => {
     const fetchMock = vi.fn(async () => Response.json({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);

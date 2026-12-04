@@ -16,7 +16,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ProductCard } from "@/components/ui/product-card";
+import {
+  ProductCard,
+  productStatusBadgeVariants,
+} from "@/components/ui/product-card";
 import { buildSpecSections } from "@/lib/specs/table";
 import { cn } from "@/lib/utils";
 import { decodeHtmlEntities } from "@/lib/utils/plain-text";
@@ -35,6 +38,7 @@ export interface ProductDetailViewData {
   product: {
     slug: string;
     name: string;
+    is_discontinued?: boolean;
     description?: string | null;
     images: ProductImage[];
     variants: PublicVariant[];
@@ -330,6 +334,17 @@ export function ProductDetailView({
                     disabled={editable}
                     onOpen={() => openLightbox(safeIndex)}
                   />
+                )}
+
+                {product.is_discontinued && (
+                  <span
+                    className={cn(
+                      productStatusBadgeVariants({ tone: "discontinued" }),
+                      "pointer-events-none absolute top-3 left-3 z-10",
+                    )}
+                  >
+                    {t("discontinued")}
+                  </span>
                 )}
 
                 {galleryImages.length > 1 && (

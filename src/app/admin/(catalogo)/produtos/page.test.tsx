@@ -1,5 +1,11 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -23,6 +29,20 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("@/api/stetsom", () => ({
+  useGetApiCategoriesAdmin: () => ({
+    data: [
+      {
+        id: "category-1",
+        name: { pt: "Amplificadores" },
+        lines: [{ line_id: "line-1", name: { pt: "X Series" } }],
+      },
+      {
+        id: "category-2",
+        name: { pt: "Acessórios" },
+        lines: [{ line_id: "line-2", name: { pt: "Cabos" } }],
+      },
+    ],
+  }),
   useGetApiProductsAdmin: (params: unknown) => {
     mocks.params.push(params);
     return mocks.result;
@@ -188,30 +208,71 @@ describe("AdminProdutos", () => {
     expect(screen.getByTitle("es")).toHaveClass("opacity-25");
   });
 
-  it("applies status and export filters, removes chips and paginates", async () => {
+  it("applies multiple filters together, displays their count and resets pagination", async () => {
     render(<AdminProdutos />);
-    fireEvent.click(screen.getByRole("button", { name: "Filtrar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Publicado" }));
-    fireEvent.click(screen.getByRole("button", { name: "Filtrar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Exportação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Filtrar produtos" }),
+    );
+    expect(dialog.queryByLabelText("Procurar")).not.toBeInTheDocument();
+    fireEvent.change(dialog.getByLabelText("Categoria"), {
+      target: { value: "category-1" },
+    });
+    expect(
+      dialog.queryByRole("option", { name: "Cabos" }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(dialog.getByLabelText("Linha de produto"), {
+      target: { value: "line-1" },
+    });
+    fireEvent.change(dialog.getByLabelText("Status de publicação"), {
+      target: { value: "PUBLISHED" },
+    });
+    fireEvent.change(dialog.getByLabelText("Situação comercial"), {
+      target: { value: "true" },
+    });
+    fireEvent.change(dialog.getByLabelText("Exportação"), {
+      target: { value: "false" },
+    });
+    fireEvent.change(dialog.getByLabelText("Idioma"), {
+      target: { value: "en" },
+    });
+    fireEvent.change(dialog.getByLabelText("Ordenar por"), {
+      target: { value: "newest" },
+    });
+    expect(mocks.params.at(-1)).toMatchObject({ page: 2 });
+    expect(mocks.params.at(-1)).not.toHaveProperty("category_id");
+    fireEvent.click(dialog.getByRole("button", { name: "Aplicar filtros" }));
     await waitFor(() =>
       expect(mocks.params.at(-1)).toMatchObject({
+        category_id: "category-1",
+        line_id: "line-1",
         status: "PUBLISHED",
-        is_export: true,
+        is_discontinued: true,
+        is_export: false,
+        locale: "en",
+        sort: "newest",
         page: 1,
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Publicado" }));
+    const button = screen.getByRole("button", {
+      name: "Filtros, 6 filtros ativos",
+    });
+    expect(button).toHaveTextContent("6");
+    expect(button).toHaveClass("border-brand");
+    fireEvent.click(screen.getByRole("button", { name: "Amplificadores" }));
     expect(mocks.params.at(-1)).toMatchObject({
-      status: undefined,
-      is_export: true,
+      category_id: undefined,
+      line_id: undefined,
+      is_export: false,
       page: 1,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
-    expect(mocks.params.at(-1)).toMatchObject({ page: 2, pageSize: 12 });
+    expect(
+      screen.getByRole("button", { name: "Filtros, 4 filtros ativos" }),
+    ).toBeVisible();
   });
 
-  it("debounces search and resets pagination when the query changes", async () => {
+  it("keeps the debounced search when clearing the modal and leaves canceled choices unapplied", async () => {
     render(<AdminProdutos />);
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Procurar" }), {
@@ -222,6 +283,37 @@ describe("AdminProdutos", () => {
         expect(mocks.params.at(-1)).toMatchObject({ q: "subwoofer", page: 1 }),
       { timeout: 1000 },
     );
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Filtrar produtos" }),
+    );
+    fireEvent.change(dialog.getByLabelText("Linha de produto"), {
+      target: { value: "false" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    const reopened = within(
+      screen.getByRole("dialog", { name: "Filtrar produtos" }),
+    );
+    expect(reopened.getByLabelText("Linha de produto")).toHaveValue("");
+    fireEvent.change(reopened.getByLabelText("Linha de produto"), {
+      target: { value: "false" },
+    });
+    fireEvent.click(reopened.getByRole("button", { name: "Aplicar filtros" }));
+    expect(mocks.params.at(-1)).toMatchObject({
+      q: "subwoofer",
+      has_line: false,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Filtros, 1 filtro ativo" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
+    expect(screen.getByRole("textbox", { name: "Procurar" })).toHaveValue(
+      "subwoofer",
+    );
+    expect(mocks.params.at(-1)).toMatchObject({ q: "subwoofer", page: 1 });
+    expect(mocks.params.at(-1)).not.toHaveProperty("has_line");
   });
 
   it("shows a login path when the API reports an authorization error", () => {

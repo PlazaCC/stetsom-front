@@ -105,6 +105,7 @@ export function buildPreviewModel(
     product: {
       slug: selectProductSlug(state),
       name: pick(state.name) || "Produto sem nome",
+      is_discontinued: state.is_discontinued,
       description: pick(state.description) || null,
       images,
       variants,

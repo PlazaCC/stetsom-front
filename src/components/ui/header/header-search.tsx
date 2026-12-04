@@ -208,21 +208,23 @@ function SuggestionRow({
         )}
       </span>
       <span className="min-w-0 flex-1">
-        {item.is_discontinued && (
-          <span
-            className={cn(
-              productStatusBadgeVariants({ tone: "discontinued" }),
-              "mb-0.5 inline-block",
-            )}
-          >
-            {t("discontinued")}
-          </span>
-        )}
         <span className="block truncate font-sans-condensed text-sm font-black text-brand-dark uppercase">
           {item.name}
         </span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {item.sku ?? item.category}
+        <span className="flex items-end justify-between gap-2">
+          <span className="min-w-0 truncate text-xs text-muted-foreground">
+            {item.sku ?? item.category}
+          </span>
+          {item.is_discontinued && (
+            <span
+              className={cn(
+                productStatusBadgeVariants({ tone: "discontinued" }),
+                "shrink-0",
+              )}
+            >
+              {t("discontinued")}
+            </span>
+          )}
         </span>
       </span>
     </button>

@@ -50,6 +50,7 @@ describe("useSearchSuggestions", () => {
       q: "amp",
       pageSize: 4,
       locale: "en",
+      include_discontinued: true,
     });
   });
 

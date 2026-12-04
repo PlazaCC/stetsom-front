@@ -85,6 +85,7 @@ export function Header({
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const panelOpen = mobileMenuOpen || mobileSearchOpen;
+  const whatsappNumber = whatsapp.replace(/\D/g, "");
 
   // ── mobile drawer height ─────────────────────────────────────────────
   // The drawer animates to an exact pixel height (not "auto") so its box and
@@ -323,11 +324,15 @@ export function Header({
 
                   {/* Language switcher + WhatsApp — same pill height as the
                       desktop bar, aligned left with the menu links above. */}
-                  <div className="flex items-center justify-between gap-3 py-2">
-                    <LanguageSwitcher variant="light" />
-                    {whatsapp.trim() && (
+                  <div className="flex flex-wrap items-start justify-between gap-3 py-2">
+                    <LanguageSwitcher
+                      key={mobileMenuOpen ? "open" : "closed"}
+                      placement="inline"
+                      onSelect={closePanels}
+                    />
+                    {whatsappNumber && (
                       <a
-                        href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`}
+                        href={`https://wa.me/${whatsappNumber}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex h-8 shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-4 text-white transition-colors hover:bg-brand/90"

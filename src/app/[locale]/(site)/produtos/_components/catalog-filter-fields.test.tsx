@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CatalogFilterFields } from "./catalog-filter-fields";
 
@@ -7,12 +7,9 @@ vi.mock("next-intl", () => ({
 }));
 
 describe("CatalogFilterFields", () => {
-  it("keeps filter tooltips keyboard-focusable and opens them on focus", async () => {
+  it("keeps filter labels available without making them artificial tab stops", () => {
     render(
       <CatalogFilterFields
-        search=""
-        onSearchChange={vi.fn()}
-        onClose={vi.fn()}
         activeCategory="todos"
         onCategoryChange={vi.fn()}
         activeLine="todas"
@@ -27,6 +24,7 @@ describe("CatalogFilterFields", () => {
         onShowExportChange={vi.fn()}
       />,
     );
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
 
     const triggerTexts = [
       "showDiscontinued",
@@ -34,18 +32,9 @@ describe("CatalogFilterFields", () => {
       "Amplificadores",
       "Vulcan",
     ];
-    const triggers = triggerTexts.map((text) => {
+    triggerTexts.forEach((text) => {
       const trigger = screen.getByText(text).closest("span");
-      expect(trigger).toHaveAttribute("tabindex", "0");
-      return trigger;
-    });
-
-    fireEvent.focus(triggers[0]!);
-
-    await waitFor(() => {
-      const tooltip = document.querySelector('[data-slot="tooltip-content"]');
-      expect(tooltip).toHaveAttribute("data-open", "");
-      expect(tooltip).toHaveTextContent("showDiscontinued");
+      expect(trigger).toBeVisible();
     });
   });
 });

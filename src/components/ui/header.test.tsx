@@ -157,7 +157,7 @@ describe("Header mobile navigation", () => {
 
   it("switches between search and menu and closes when a mobile link is chosen", () => {
     motionState.pathname = "/produtos/audio";
-    render(<Header />);
+    render(<Header whatsapp=" () + -" />);
     fireEvent.click(screen.getByRole("button", { name: "Abrir busca" }));
     expect(
       screen.getByRole("dialog", { name: "Abrir busca" }),
@@ -170,6 +170,7 @@ describe("Header mobile navigation", () => {
     expect(
       screen.getByRole("dialog", { name: "Abrir menu" }),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Fale conosco")).not.toBeInTheDocument();
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "Abrir menu" })).getByRole(
         "link",

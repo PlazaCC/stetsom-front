@@ -11,10 +11,7 @@ import { useTranslations } from "next-intl";
 import type { CatalogFilterFieldsProps } from "./catalog-filter-fields";
 import { CatalogFilterFields } from "./catalog-filter-fields";
 
-interface CatalogMobileFilterSheetProps extends Omit<
-  CatalogFilterFieldsProps,
-  "onClose"
-> {
+interface CatalogMobileFilterSheetProps extends CatalogFilterFieldsProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onClear: () => void;
@@ -23,8 +20,6 @@ interface CatalogMobileFilterSheetProps extends Omit<
 export function CatalogMobileFilterSheet({
   open,
   onOpenChange,
-  search,
-  onSearchChange,
   activeCategory,
   onCategoryChange,
   activeLine,
@@ -75,9 +70,6 @@ export function CatalogMobileFilterSheet({
         </SheetHeader>
 
         <CatalogFilterFields
-          search={search}
-          onSearchChange={onSearchChange}
-          onClose={() => onOpenChange(false)}
           activeCategory={activeCategory}
           onCategoryChange={onCategoryChange}
           activeLine={activeLine}

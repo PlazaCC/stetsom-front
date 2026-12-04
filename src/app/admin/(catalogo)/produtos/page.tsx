@@ -15,23 +15,24 @@ import {
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
 import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
-import {
-  FilterChips,
-  type FilterChip,
-} from "@/app/admin/_components/crud/filter-chips";
+import { FilterChips } from "@/app/admin/_components/crud/filter-chips";
 import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
 
-import { useGetApiProductsAdmin } from "@/api/stetsom";
-import type { CmsProductRow, CmsProductRowStatus } from "@/api/stetsom/model";
+import {
+  useGetApiCategoriesAdmin,
+  useGetApiProductsAdmin,
+} from "@/api/stetsom";
+import type { CmsProductRow } from "@/api/stetsom/model";
 
 import { BrFlag, EsFlag, UsFlag } from "@/components/ui/flag-icons";
 import { cn } from "@/lib/utils";
 
-const STATUS_OPTIONS: { value: CmsProductRowStatus; label: string }[] = [
-  { value: "PUBLISHED", label: "Publicado" },
-  { value: "DRAFT", label: "Rascunho" },
-  { value: "SCHEDULED", label: "Agendado" },
-];
+import {
+  getProductFilterChips,
+  removeProductFilter,
+  type ProductFilters,
+} from "./product-filters";
+import { ProductFiltersDialog } from "./product-filters-dialog";
 
 function localeActive(
   languages: string[],
@@ -69,58 +70,38 @@ function LocaleFlags({ languages }: { languages: string[] }) {
 export default function AdminProdutos() {
   const [inputValue, setInputValue] = useState("");
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<CmsProductRowStatus | null>(
-    null,
-  );
-  const [exportFilter, setExportFilter] = useState<"true" | "false" | null>(
-    null,
-  );
+  const [filters, setFilters] = useState<ProductFilters>({});
+  const [draft, setDraft] = useState<ProductFilters>({});
   const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
   const pageSize = 12;
 
   useEffect(() => {
-    const t = setTimeout(() => setQuery(inputValue), 300);
+    const t = setTimeout(() => setQuery(inputValue.trim()), 300);
     return () => clearTimeout(t);
   }, [inputValue]);
 
   const cmsProducts = useGetApiProductsAdmin({
+    ...filters,
     q: query || undefined,
-    status: statusFilter ?? undefined,
-    is_export: exportFilter ? exportFilter === "true" : undefined,
     page,
     pageSize,
   });
+  const categoryQuery = useGetApiCategoriesAdmin();
+  const categories = categoryQuery.data ?? [];
 
   const rows = useMemo<CmsProductRow[]>(
     () => cmsProducts.data?.items ?? [],
     [cmsProducts.data?.items],
   );
 
-  const chips: FilterChip[] =
-    statusFilter || exportFilter
-      ? [
-          ...(statusFilter
-            ? [
-                {
-                  key: "status",
-                  label:
-                    STATUS_OPTIONS.find((s) => s.value === statusFilter)
-                      ?.label || statusFilter,
-                },
-              ]
-            : []),
-          ...(exportFilter
-            ? [
-                {
-                  key: "export",
-                  label:
-                    exportFilter === "true" ? "Exportação" : "Não exportação",
-                },
-              ]
-            : []),
-        ]
-      : [];
+  const chips = getProductFilterChips(filters, categories);
+  const activeFilterCount = chips.length;
+
+  function applyFilters(next: ProductFilters) {
+    setFilters(next);
+    setPage(1);
+  }
 
   const columns: AdminTableColumn<CmsProductRow>[] = [
     {
@@ -169,7 +150,7 @@ export default function AdminProdutos() {
     },
     {
       key: "is_discontinued",
-      header: "Linha",
+      header: "Situação",
       render: (row) => (
         <span className="text-sm font-medium text-foreground">
           {row.is_discontinued ? "Descontinuado" : "Em linha"}
@@ -222,7 +203,7 @@ export default function AdminProdutos() {
       Cadastrar produto
     </Link>
   );
-  const hasActiveFilters = Boolean(query || statusFilter || exportFilter);
+  const hasActiveFilters = Boolean(query || activeFilterCount);
 
   if (cmsProducts.isError) {
     return (
@@ -275,72 +256,50 @@ export default function AdminProdutos() {
         toolbar={
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(filters);
+                  setFilterOpen(true);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={filterOpen}
+                aria-label={
+                  activeFilterCount
+                    ? `Filtros, ${activeFilterCount} ${activeFilterCount === 1 ? "filtro ativo" : "filtros ativos"}`
+                    : undefined
+                }
+                className={cn(
+                  "flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  activeFilterCount > 0 && "border-brand",
+                )}
+              >
+                <Filter className="size-4" aria-hidden />
+                Filtros
+                {activeFilterCount > 0 && (
+                  <span
+                    aria-hidden
+                    className="inline-flex size-5 items-center justify-center rounded-full bg-brand text-xs font-medium text-white"
+                  >
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
               <AdminSearchInput
                 value={inputValue}
-                onChange={(v) => {
-                  setInputValue(v);
+                onChange={(value) => {
+                  setInputValue(value);
                   setPage(1);
                 }}
                 placeholder="Procurar"
-                className="max-w-72"
+                className="max-w-72 min-w-0 flex-1"
               />
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setFilterOpen((o) => !o)}
-                  className="flex h-9 items-center gap-1.5 rounded-md bg-foreground px-3 text-sm font-medium text-background"
-                >
-                  <Filter className="size-4" />
-                  Filtrar
-                </button>
-                {filterOpen && (
-                  <div className="absolute top-10 left-0 z-10 w-44 rounded-md border border-border bg-card p-1 shadow-cms-card-lg">
-                    {STATUS_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          setStatusFilter(opt.value);
-                          setPage(1);
-                          setFilterOpen(false);
-                        }}
-                        className={cn(
-                          "block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted",
-                          statusFilter === opt.value &&
-                            "font-semibold text-primary",
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                    {["true", "false"].map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => {
-                          setExportFilter(value as "true" | "false");
-                          setPage(1);
-                          setFilterOpen(false);
-                        }}
-                        className={cn(
-                          "block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted",
-                          exportFilter === value &&
-                            "font-semibold text-primary",
-                        )}
-                      >
-                        {value === "true" ? "Exportação" : "Não exportação"}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
             <FilterChips
               chips={chips}
               onRemove={(key) => {
-                if (key === "status") setStatusFilter(null);
-                if (key === "export") setExportFilter(null);
-                setPage(1);
+                const chip = chips.find((item) => item.key === key);
+                if (chip) applyFilters(removeProductFilter(filters, chip.key));
               }}
             />
           </div>
@@ -355,6 +314,20 @@ export default function AdminProdutos() {
               }
             : undefined
         }
+      />
+      <ProductFiltersDialog
+        open={filterOpen}
+        onOpenChange={setFilterOpen}
+        draft={draft}
+        onDraftChange={setDraft}
+        onApply={() => {
+          applyFilters(draft);
+          setFilterOpen(false);
+        }}
+        categories={categories}
+        taxonomyUnavailable={!categoryQuery.data}
+        taxonomyError={categoryQuery.isError}
+        onRetryTaxonomy={() => void categoryQuery.refetch()}
       />
     </AdminPageLayout>
   );

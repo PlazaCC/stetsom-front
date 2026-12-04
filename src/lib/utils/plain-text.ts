@@ -36,16 +36,18 @@ function findTagEnd(value: string, start: number): number {
 
 export function stripHtmlTags(value: string): string {
   let output = "";
-  for (let index = 0; index < value.length; index += 1) {
+  let index = 0;
+  while (index < value.length) {
     if (value[index] === "<") {
       const tagEnd = findTagEnd(value, index);
       if (tagEnd >= 0) {
         output += " ";
-        index = tagEnd;
+        index = tagEnd + 1;
         continue;
       }
     }
     output += value[index];
+    index += 1;
   }
   return output;
 }

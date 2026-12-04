@@ -131,6 +131,27 @@ describe("renderCatalogPage", () => {
     ]);
   });
 
+  it.each([
+    [{ q: "amp", page: "2" }, true, 2],
+    [{ q: "amp", discontinued: "0" }, false, 1],
+    [{ q: "   " }, false, 1],
+    [{ discontinued: "1" }, true, 1],
+  ] as const)(
+    "uses the explicit or default discontinued filter for %j",
+    async (searchParams, includeDiscontinued, page) => {
+      mocks.locale = "en";
+      await renderCatalogPage({ searchParams });
+      expect(mocks.products).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include_discontinued: includeDiscontinued,
+          is_export: undefined,
+          locale: "en",
+          page,
+        }),
+      );
+    },
+  );
+
   it("returns null for unknown categories or lines and redirects localized aliases with filters", async () => {
     mocks.resolved = null;
     expect(

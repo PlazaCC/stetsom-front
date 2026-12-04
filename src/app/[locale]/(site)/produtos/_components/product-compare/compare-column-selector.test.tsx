@@ -135,6 +135,7 @@ describe("CompareColumnSelector", () => {
         page: 1,
         pageSize: 24,
         sort: "relevance",
+        include_discontinued: false,
       },
       expect.any(AbortSignal),
     );

@@ -9,6 +9,7 @@ describe("buildPreviewModel", () => {
     state.category_id = "audio";
     state.name = { pt: "Amplificador" };
     state.description = { pt: "Som automotivo" };
+    state.is_discontinued = true;
     state.app_store_url = "https://apps.example/ios";
     const power = newSpec(0, "power");
     power.attribute_id = "wattage";
@@ -60,6 +61,7 @@ describe("buildPreviewModel", () => {
       product: {
         name: "Amplificador",
         description: "Som automotivo",
+        is_discontinued: true,
         app_store_url: "https://apps.example/ios",
         play_store_url: null,
         highlight_attributes: ["wattage"],

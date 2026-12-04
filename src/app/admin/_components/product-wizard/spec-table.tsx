@@ -715,14 +715,16 @@ function AttributeCard({
           </span>
           {highlightDisabledReason ? (
             <Tooltip>
-              <TooltipTrigger render={<span tabIndex={0} />}>
-                <ToggleSwitch
-                  checked={isHighlighted}
-                  onChange={() => {}}
-                  disabled
-                  aria-label="Marcar como destaque"
-                />
-              </TooltipTrigger>
+              <TooltipTrigger
+                render={
+                  <ToggleSwitch
+                    checked={isHighlighted}
+                    onChange={() => {}}
+                    ariaDisabled
+                    aria-label="Marcar como destaque"
+                  />
+                }
+              />
               <TooltipContent>{highlightDisabledReason}</TooltipContent>
             </Tooltip>
           ) : (
@@ -747,7 +749,6 @@ function AttributeCard({
           </button>
         </div>
       </div>
-
       <div className="flex flex-col gap-1.5 px-3 py-2.5">
         {row.specs.map((spec, i) => (
           <div key={spec.id} className="flex items-start gap-2">
@@ -826,16 +827,18 @@ function AttributeCard({
 
         {isHighlighted ? (
           <Tooltip>
-            <TooltipTrigger render={<span className="w-fit" tabIndex={0} />}>
-              <button
-                type="button"
-                disabled
-                className="flex w-fit items-center gap-1 text-xs font-medium text-muted-foreground opacity-50"
-              >
-                <Plus className="size-3.5" />
-                Adicionar entrada
-              </button>
-            </TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  className="flex w-fit cursor-not-allowed items-center gap-1 text-xs font-medium text-muted-foreground opacity-50 aria-disabled:cursor-not-allowed"
+                >
+                  <Plus className="size-3.5" />
+                  Adicionar entrada
+                </button>
+              }
+            />
             <TooltipContent>
               Remova o destaque para adicionar mais entradas.
             </TooltipContent>
