@@ -2,7 +2,7 @@
   "project": "Stetsom Frontend",
   "key": "stetsom-front-local",
   "analysisDate": "2026-12-03T22:49:08+0000",
-  "retrievedAt": "2026-12-03T22:54:41.925Z",
+  "retrievedAt": "2026-12-04T03:34:43.045Z",
   "sonarEdition": "Community Build (local)",
   "sonarVersion": "26.11.0.134175",
   "scannerImage": "sonarsource/sonar-scanner-cli:latest",

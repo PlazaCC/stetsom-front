@@ -4,7 +4,7 @@ Run `pnpm sonar` from this repository root to run the frontend test suite with c
 
 Requirements: Node.js 20+ and Docker Desktop/Engine with Compose. The local Community Build dashboard is <http://localhost:9000>. No external Sonar account, GitHub Actions job, application/server environment variable, or deploy change is needed.
 
-The runner stores credentials outside Git in `%LOCALAPPDATA%\stetsom-sonar\credentials.json` on Windows or `$XDG_STATE_HOME/stetsom-sonar/credentials.json` elsewhere. It initializes credentials on first use, keeps authentication bypassed for this loopback-only local instance, and never prints secrets. Scan logs and raw reports stay ignored under `.sonar-local/reports/`. Each scan generates `sonar-baseline.json`, `SONAR_SUMMARY.md`, `SONAR_ISSUES.md`, SVG files under `docs/quality/badges/`, and README links to those SVGs. All displayed metrics come from local Sonar output; do not edit them manually.
+The runner stores its admin credentials outside Git in `%LOCALAPPDATA%\stetsom-sonar\credentials.json` on Windows or `$XDG_STATE_HOME/stetsom-sonar/credentials.json` elsewhere. Per-project badge tokens and raw reports stay ignored under `.sonar-local/`; secrets are never printed. Each run saves the official SonarQube SVG badge responses under `docs/quality/badges/`, then updates the README to use those snapshots and the generated metrics. This keeps the committed README free of `localhost` URLs and badge tokens while preserving Sonar's official badge design. The badges expose the displayed metrics as public README content.
 
 `pnpm sonar:check` checks generated artifacts only. It does not start Docker, contact SonarQube, run tests, or scan.
 

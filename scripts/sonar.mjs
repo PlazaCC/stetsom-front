@@ -12,6 +12,7 @@ const repositoryPaths = [repositoryPath];
 const composeFile = resolve(repositoryPath, "docker-compose.sonar.yml");
 const localDirectory = resolve(repositoryPath, ".sonar-local");
 const reportsDirectory = resolve(localDirectory, "reports");
+const badgeTokensPath = resolve(localDirectory, "project-badge-tokens.json");
 const localStateDirectory = process.env.LOCALAPPDATA ?? process.env.XDG_STATE_HOME ?? resolve(homedir(), ".local", "state");
 const credentialsPath = resolve(localStateDirectory, "stetsom-sonar", "credentials.json");
 const legacyCredentialsPath = resolve(localDirectory, "credentials.json");
@@ -142,20 +143,21 @@ function getBadges(project) {
   const smells = measureValue(project, "code_smells");
   const duplication = measureValue(project, "duplicated_lines_density");
   const coverageMeasured = project.coverageMeasured ?? project.coverage?.measured ?? false;
+  const gate = project.qualityGateStatus ?? "unknown";
   const security = ratingLabel(measureValue(project, "security_rating"));
   const reliability = ratingLabel(measureValue(project, "reliability_rating"));
   const maintainability = ratingLabel(measureValue(project, "sqale_rating"));
-  const gate = project.qualityGateStatus ?? "unknown";
   return [
-    { id: "sonar-quality-gate", label: "Sonar gate", value: gate, color: gate === "OK" ? "brightgreen" : "red" },
-    { id: "sonar-security-rating", label: "Sonar security", value: security, color: ratingColor(security) },
-    { id: "sonar-reliability-rating", label: "Sonar reliability", value: reliability, color: ratingColor(reliability) },
-    { id: "sonar-maintainability-rating", label: "Sonar maintainability", value: maintainability, color: ratingColor(maintainability) },
-    { id: "sonar-bugs", label: "Sonar bugs", value: bugs, color: bugs === 0 ? "brightgreen" : "orange" },
-    { id: "sonar-vulnerabilities", label: "Sonar vulnerabilities", value: vulnerabilities, color: vulnerabilities === 0 ? "brightgreen" : "red" },
-    { id: "sonar-code-smells", label: "Sonar code smells", value: smells, color: smells === 0 ? "brightgreen" : "yellow" },
-    { id: "sonar-duplication", label: "Sonar duplication", value: `${duplication.toFixed(1)}%`, color: duplication < 3 ? "brightgreen" : "orange" },
-    { id: "sonar-coverage", label: "Sonar coverage", value: coverageMeasured ? `${measureValue(project, "coverage").toFixed(1)}%` : "unmeasured", color: coverageMeasured ? "blue" : "lightgrey" },
+    { id: "sonar-quality-gate-status", label: "Quality Gate status", value: gate, metric: "alert_status", section: "header" },
+    { id: "sonar-quality-gate", label: "Sonar Quality Gate", value: gate, badge: "quality_gate", section: "quality" },
+    { id: "sonar-security-rating", label: "Sonar security", value: security, metric: "security_rating", section: "quality" },
+    { id: "sonar-reliability-rating", label: "Sonar reliability", value: reliability, metric: "reliability_rating", section: "quality" },
+    { id: "sonar-maintainability-rating", label: "Sonar maintainability", value: maintainability, metric: "sqale_rating", section: "quality" },
+    { id: "sonar-bugs", label: "Sonar bugs", value: bugs, metric: "bugs", section: "quality" },
+    { id: "sonar-vulnerabilities", label: "Sonar vulnerabilities", value: vulnerabilities, metric: "vulnerabilities", section: "quality" },
+    { id: "sonar-code-smells", label: "Sonar code smells", value: smells, metric: "code_smells", section: "quality" },
+    { id: "sonar-duplication", label: "Sonar duplication", value: `${duplication.toFixed(1)}%`, metric: "duplicated_lines_density", section: "quality" },
+    { id: "sonar-coverage", label: "Sonar coverage", value: coverageMeasured ? `${measureValue(project, "coverage").toFixed(1)}%` : "unmeasured", metric: "coverage", section: "quality" },
   ];
 }
 
@@ -164,12 +166,8 @@ function ratingLabel(value) {
   return ["A", "B", "C", "D", "E"][rating - 1] ?? "n/a";
 }
 
-function ratingColor(rating) {
-  return ({ A: "brightgreen", B: "green", C: "yellow", D: "orange", E: "red" })[rating] ?? "lightgrey";
-}
-
-function makeReadmeBadges(project, snapshotLink) {
-  return getBadges(project)
+function makeReadmeBadges(project, snapshotLink, badges = getBadges(project)) {
+  return badges
     .map(({ id, label, value }) => {
       const badgePath = `docs/quality/badges/${id}.svg`;
       return `[![${label}: ${value}](${badgePath})](${snapshotLink})`;
@@ -177,39 +175,69 @@ function makeReadmeBadges(project, snapshotLink) {
     .join(" ");
 }
 
-function escapeXml(value) {
-  return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+async function downloadOfficialBadges(repositoryPath, project, badgeToken) {
+  const badgesDirectory = resolve(repositoryPath, "docs/quality/badges");
+  mkdirSync(badgesDirectory, { recursive: true });
+  for (const badge of getBadges(project)) {
+    const endpoint = badge.badge ?? "measure";
+    const url = new URL(`/api/project_badges/${endpoint}`, serverUrl);
+    url.searchParams.set("project", project.key);
+    if (badge.metric) url.searchParams.set("metric", badge.metric);
+    url.searchParams.set("token", badgeToken);
+    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.ok || !contentType.includes("image/svg+xml")) {
+      throw new Error(`SonarQube could not generate the official ${badge.label} badge (HTTP ${response.status}).`);
+    }
+    const svg = await response.text();
+    if (!svg.trimStart().startsWith("<svg") || svg.includes(badgeToken)) {
+      throw new Error(`SonarQube returned an invalid or unsafe ${badge.label} badge.`);
+    }
+    writeFileSync(resolve(badgesDirectory, `${badge.id}.svg`), svg, "utf8");
+  }
 }
 
-function makeBadgeSvg(label, value, color) {
-  const colors = {
-    brightgreen: "#4c1",
-    green: "#97ca00",
-    yellow: "#dfb317",
-    orange: "#fe7d37",
-    red: "#e05d44",
-    blue: "#007ec6",
-    lightgrey: "#9f9f9f",
-  };
-  const labelWidth = Math.max(44, label.length * 6.2 + 12);
-  const valueWidth = Math.max(30, String(value).length * 6.2 + 12);
-  const width = Math.ceil(labelWidth + valueWidth);
-  const safeLabel = escapeXml(label);
-  const safeValue = escapeXml(value);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="20" role="img" aria-label="${safeLabel}: ${safeValue}"><title>${safeLabel}: ${safeValue}</title><linearGradient id="b" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="a"><rect width="${width}" height="20" rx="3"/></clipPath><g clip-path="url(#a)"><path fill="#555" d="M0 0h${labelWidth}v20H0z"/><path fill="${colors[color] ?? colors.lightgrey}" d="M${labelWidth} 0h${valueWidth}v20H${labelWidth}z"/><path fill="url(#b)" d="M0 0h${width}v20H0z"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="${labelWidth / 2}" y="15">${safeLabel}</text><text x="${labelWidth + valueWidth / 2}" y="15">${safeValue}</text></g></svg>\n`;
+async function ensureProjectBadgeToken(project, credentials) {
+  const badgeTokens = existsSync(badgeTokensPath) ? JSON.parse(readFileSync(badgeTokensPath, "utf8")) : {};
+  if (badgeTokens[project.key]) return badgeTokens[project.key];
+  const { token } = await sonarRequest(`/api/project_badges/token?project=${encodeURIComponent(project.key)}`, {
+    user: "admin",
+    password: credentials.password,
+  });
+  if (!token) throw new Error(`SonarQube did not return a badge token for ${project.key}.`);
+  badgeTokens[project.key] = token;
+  mkdirSync(localDirectory, { recursive: true });
+  writeFileSync(badgeTokensPath, `${JSON.stringify(badgeTokens, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+  return token;
 }
 
 function updateReadmeBadges(repositoryPath, project) {
   const readmePath = resolve(repositoryPath, "README.md");
-  const readme = readFileSync(readmePath, "utf8");
-  const startMarker = "<!-- sonar-metrics:start -->";
-  const endMarker = "<!-- sonar-metrics:end -->";
-  const start = readme.indexOf(startMarker);
-  const end = readme.indexOf(endMarker);
-  if (start < 0 || end < start) throw new Error(`Add the Sonar badge markers to ${readmePath} before scanning.`);
+  let readme = readFileSync(readmePath, "utf8");
   const link = "docs/quality/sonar-baseline.json";
-  const replacement = `${startMarker}\n${makeReadmeBadges(project, link)}\n${endMarker}`;
-  writeFileSync(readmePath, `${readme.slice(0, start)}${replacement}${readme.slice(end + endMarker.length)}`, "utf8");
+  const badges = getBadges(project);
+  readme = replaceReadmeBadge(readme, "<!-- sonar-metric:start -->", "<!-- sonar-metric:end -->", makeReadmeBadges(project, link, badges.filter(({ section }) => section === "header")), readmePath);
+  readme = replaceReadmeBadge(readme, "<!-- sonar-quality-gate:start -->", "<!-- sonar-quality-gate:end -->", makeReadmeBadges(project, link, badges.filter(({ section }) => section === "quality")), readmePath);
+  writeFileSync(readmePath, readme, "utf8");
+}
+
+function replaceReadmeBadge(readme, startMarker, endMarker, badge, readmePath) {
+  const start = readme.indexOf(startMarker);
+  const contentStart = start + startMarker.length;
+  const end = readme.indexOf(endMarker, contentStart);
+  if (start < 0 || end < contentStart) throw new Error(`Add the Sonar badge markers to ${readmePath} before scanning.`);
+  const currentContent = readme.slice(contentStart, end);
+  const leadingWhitespace = currentContent.match(/^\s*/u)?.[0] ?? "";
+  const trailingWhitespace = currentContent.match(/\s*$/u)?.[0] ?? "";
+  return `${readme.slice(0, contentStart)}${leadingWhitespace}${badge}${trailingWhitespace}${readme.slice(end)}`;
+}
+
+function readReadmeBadge(readme, startMarker, endMarker, readmePath) {
+  const start = readme.indexOf(startMarker);
+  const contentStart = start + startMarker.length;
+  const end = readme.indexOf(endMarker, contentStart);
+  if (start < 0 || end < contentStart) throw new Error(`Sonar badge markers are missing in ${readmePath}`);
+  return readme.slice(contentStart, end).trim();
 }
 
 function runLightweightCheck() {
@@ -252,16 +280,33 @@ function checkRepositoryArtifacts(repositoryPath) {
     throw new Error(`Enterprise Sonar targets are missing or inconsistent in ${policyPath}.`);
   }
   const readme = readFileSync(readmePath, "utf8");
-  const start = readme.indexOf("<!-- sonar-metrics:start -->");
-  const end = readme.indexOf("<!-- sonar-metrics:end -->");
-  if (start < 0 || end < start) throw new Error(`Sonar badge markers are missing in ${readmePath}`);
-  const actualBadges = readme.slice(start, end).trim();
-  const expectedBadges = makeReadmeBadges(snapshot, "docs/quality/sonar-baseline.json");
-  if (!actualBadges.endsWith(expectedBadges)) throw new Error(`Sonar badges are stale in ${readmePath}; run pnpm sonar.`);
+  const badges = getBadges(snapshot);
+  const gettingStartedPosition = readme.indexOf("## Getting Started");
+  const codeQualityPosition = readme.indexOf("## Code Quality");
+  if (
+    gettingStartedPosition < 0 ||
+    codeQualityPosition < 0 ||
+    readme.indexOf("<!-- sonar-metric:start -->") > gettingStartedPosition ||
+    readme.indexOf("<!-- sonar-quality-gate:start -->") < codeQualityPosition ||
+    !/^[\t ]*<!-- sonar-metric:start -->[\t ]*$/mu.test(readme) ||
+    !/^[\t ]*<!-- sonar-metric:end -->[\t ]*$/mu.test(readme) ||
+    !/^[\t ]*<!-- sonar-quality-gate:start -->[\t ]*$/mu.test(readme) ||
+    !/^[\t ]*<!-- sonar-quality-gate:end -->[\t ]*$/mu.test(readme)
+  ) {
+    throw new Error(`Sonar badge markers must stay on separate lines: coverage in the README header and Quality Gate under Code Quality (${readmePath}).`);
+  }
+  const actualMetricBadge = readReadmeBadge(readme, "<!-- sonar-metric:start -->", "<!-- sonar-metric:end -->", readmePath);
+  const expectedMetricBadge = makeReadmeBadges(snapshot, "docs/quality/sonar-baseline.json", badges.filter(({ section }) => section === "header"));
+  const actualQualityGateBadge = readReadmeBadge(readme, "<!-- sonar-quality-gate:start -->", "<!-- sonar-quality-gate:end -->", readmePath);
+  const expectedQualityGateBadge = makeReadmeBadges(snapshot, "docs/quality/sonar-baseline.json", badges.filter(({ section }) => section === "quality"));
+  if (actualMetricBadge !== expectedMetricBadge || actualQualityGateBadge !== expectedQualityGateBadge) {
+    throw new Error(`Sonar badges are stale in ${readmePath}; run pnpm sonar.`);
+  }
   const badgesDirectory = resolve(repositoryPath, "docs/quality/badges");
   for (const badge of getBadges(snapshot)) {
     const badgePath = resolve(badgesDirectory, `${badge.id}.svg`);
-    if (!existsSync(badgePath) || readFileSync(badgePath, "utf8") !== makeBadgeSvg(badge.label, badge.value, badge.color)) {
+    const svg = existsSync(badgePath) ? readFileSync(badgePath, "utf8") : "";
+    if (!svg.trimStart().startsWith("<svg") || svg.includes("localhost") || svg.includes("127.0.0.1") || /token=[^&\s"']+/iu.test(svg)) {
       throw new Error(`Sonar badge is missing or stale: ${badgePath}; run pnpm sonar.`);
     }
   }
@@ -274,7 +319,7 @@ function readProjectProperty(repositoryPath, name) {
   return line.slice(name.length + 1).trim();
 }
 
-function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersion) {
+async function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersion, badgeToken) {
   const metrics = Object.fromEntries(project.measures.map(({ metric, value }) => [metric, Number(value)]));
   const severityCounts = facetValues(project, "severities");
   const typeCounts = facetValues(project, "types");
@@ -308,9 +353,7 @@ function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersi
   writeFileSync(resolve(qualityDirectory, "sonar-baseline.json"), `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
   const badgesDirectory = resolve(qualityDirectory, "badges");
   mkdirSync(badgesDirectory, { recursive: true });
-  for (const badge of getBadges(snapshot)) {
-    writeFileSync(resolve(badgesDirectory, `${badge.id}.svg`), makeBadgeSvg(badge.label, badge.value, badge.color), "utf8");
-  }
+  await downloadOfficialBadges(repositoryPath, project, badgeToken);
 
   const issues = (project.issueDetails ?? []).map((issue) => ({
     severity: issue.severity,
@@ -357,7 +400,7 @@ function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersi
     `| Severity | Count |\n| --- | ---: |\n` +
     `| Blocker | ${severityCounts.blocker ?? 0} |\n| Critical | ${severityCounts.critical ?? 0} |\n| Major | ${severityCounts.major ?? 0} |\n| Minor | ${severityCounts.minor ?? 0} |\n\n` +
     `## Reproduce and inspect\n\n` +
-    `Run \`pnpm sonar\` from this repository root to refresh its snapshot, summary, findings, SVG badges, and README links from local Sonar output. Sonar issues and scanner logs stay under ignored \`.sonar-local/reports/\`; the dashboard is <http://localhost:9000>.\n\n` +
+    `Run \`pnpm sonar\` from this repository root to refresh its snapshot, summary, findings, official Sonar SVG badge snapshots, and README links from local Sonar output. Sonar issues and scanner logs stay under ignored \`.sonar-local/reports/\`; the dashboard is <http://localhost:9000>.\n\n` +
     `${coverageMeasured ? `Sonar's aggregate coverage metric, calculated from the generated LCOV report, is ${metrics.coverage ?? 0}%; the target remains at least 80%. Vitest line coverage is reported separately in the coverage command output.` : "Coverage currently has no LCOV input. Sonar's 0% value is therefore not measured test coverage."} See the [Sonar setup](../SONAR_LOCAL.md) and [quality targets](${qualityRulesLink}).\n`;
   writeFileSync(resolve(qualityDirectory, "SONAR_SUMMARY.md"), markdown, "utf8");
   updateReadmeBadges(repositoryPath, project);
@@ -640,7 +683,8 @@ async function main() {
   for (const project of results) {
     const targetRepository = projects.find(({ key }) => key === project.key)?.path;
     if (!targetRepository) throw new Error(`Missing repository path for Sonar project ${project.key}.`);
-    writeProjectArtifacts(targetRepository, project, scannerImage, serverStatus.version);
+    const badgeToken = await ensureProjectBadgeToken(project, credentials);
+    await writeProjectArtifacts(targetRepository, project, scannerImage, serverStatus.version, badgeToken);
   }
   console.log(`\nBaseline saved to ${reportPath}`);
   console.log(`SonarQube dashboard: ${serverUrl}`);
