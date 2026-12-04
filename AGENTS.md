@@ -47,6 +47,8 @@ A knowledge graph lives in `graphify-out/` (`GRAPH_REPORT.md`, `graph.html`, `gr
 
 ## Local Sonar
 
+After implementing changes to code, tests, fixtures, dependencies, or analysis configuration, run `pnpm sonar` in each affected repository. Report the Quality Gate, coverage, and whether the analysis matches the changes. For read-only reviews, check the existing analysis and its freshness. See [the Sonar workflow](.agents/rules/sonar-workflow.md).
+
 - For Sonar tasks, first read `.agents/rules/sonar-workflow.md` and the committed `docs/quality/SONAR_SUMMARY.md` / `SONAR_ISSUES.md` reports.
 - `pnpm sonar` scans this repo and refreshes its summary, findings, metric snapshot, SVG badges, and README links from local Sonar output. `pnpm sonar:check` validates this repo's generated artifacts without scanning.
 - The local Quality Gate targets Security, Reliability, and Maintainability A; at least 80% measured LCOV coverage; duplication below 3%; and zero open bugs, vulnerabilities, and code smells. Current reports are not a pass until all targets are met.

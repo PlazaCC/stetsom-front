@@ -1,5 +1,20 @@
 # SonarQube local
 
+## Agent MCP and analysis freshness
+
+Run `pnpm sonar:up` to start or reuse the shared local SonarQube instance. This command starts only SonarQube and PostgreSQL. Both repositories use the existing `stetsom-api` Compose project, network, and data volumes. The frontend uses its own equivalent Compose file when the API checkout is absent.
+
+1. In the local SonarQube dashboard, create a non-admin user for MCP. Give the user Browse access to the two Stetsom projects if those projects require it.
+2. Create a **User Token** under that user's security settings. Give the MCP user only the access needed to read these projects. Save the token in `%LOCALAPPDATA%/stetsom-sonar/mcp-token` on Windows or `${XDG_STATE_HOME:-$HOME/.local/state}/stetsom-sonar/mcp-token` elsewhere. Alternatively, set `STETSOM_SONAR_MCP_TOKEN` in the agent client's environment.
+3. Open the repository as a trusted workspace. Codex reads `.codex/config.toml`. Claude Code and Copilot can use the workspace `.mcp.json`. In Claude Code, approve `sonar-local` when the project server prompt appears. If the editor uses `.vscode/mcp.json`, add `sonar-local` under `servers` with type `stdio`, command `node`, arguments `["scripts/sonar-mcp.mjs"]`, and `cwd` set to the workspace folder. Enable one Sonar entry per client.
+4. Ask for the Quality Gate and open issues for the key in `sonar-project.properties`. The launcher uses the local Docker network and enables only read tools. When MCP is unavailable, read the generated reports under `docs/quality/`.
+
+Use `node scripts/sonar-inputs.mjs` to check whether the snapshot corresponds to the working tree. The hook uses `--staged` and warns on a mismatch. After a completed scan, the snapshot records the analysis ID and input fingerprint. A refresh with `--skip-scan` can reuse that fingerprint only for the same analysis ID.
+
+The two runners share a lock during analysis. If the process was terminated before it could release the lock, verify the process ID in `scan.lock` under the same state directory before removing the file. Additional gate conditions on the server produce a diagnostic. The runner keeps those conditions in place.
+
+
+
 Run `pnpm sonar` from this repository root to run the frontend test suite with coverage, start the local SonarQube instance if needed, scan only this repo, and refresh its snapshot, summary, findings, badges, and README references. It exits with a failure status if tests, the 80% line threshold, or the Sonar Quality Gate fail. The API has its own `pnpm sonar` command and independent artifacts. `pnpm sonar:check` is a fast, offline consistency check for this repository. `node scripts/sonar.mjs --skip-scan` refreshes the snapshot from the running local Sonar instance without rerunning tests or rescanning.
 
 Requirements: Node.js 20+ and Docker Desktop/Engine with Compose. The local Community Build dashboard is <http://localhost:9000>. No external Sonar account, GitHub Actions job, application/server environment variable, or deploy change is needed.

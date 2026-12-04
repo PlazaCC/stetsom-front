@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { baseCommit, inputHash } from "./sonar-inputs.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const repositoryPath = resolve(scriptDirectory, "..");
-const repositoryPaths = [repositoryPath];
-const composeFile = resolve(repositoryPath, "docker-compose.sonar.yml");
+const apiComposeFile = resolve(repositoryPath, "..", "stetsom-api", "docker-compose.sonar.yml");
 const localDirectory = resolve(repositoryPath, ".sonar-local");
 const reportsDirectory = resolve(localDirectory, "reports");
 const badgeTokensPath = resolve(localDirectory, "project-badge-tokens.json");
@@ -47,6 +47,7 @@ function parseArguments(argv) {
     if (argument === "--check") options.check = true;
     else if (argument === "--skip-scan") options.skipScan = true;
     else if (argument === "--skip-start") options.skipStart = true;
+    else if (argument === "--up") options.up = true;
     else throw new Error(`Unknown argument: ${argument}`);
   }
   return options;
@@ -100,17 +101,15 @@ function runCoverageSuite() {
   });
 }
 
-function runScanner(args, logPath) {
+function runScanner(args, logPath, token) {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn("docker", args, { cwd: repositoryPath, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn("docker", args, { cwd: repositoryPath, env: { ...process.env, SONAR_TOKEN: token }, stdio: ["ignore", "pipe", "pipe"] });
     const log = createWriteStream(logPath, { encoding: "utf8" });
-    let output = "";
     for (const stream of [child.stdout, child.stderr]) {
       stream.setEncoding("utf8");
       stream.on("data", (chunk) => {
         process.stdout.write(chunk);
         log.write(chunk);
-        output += chunk;
       });
     }
     child.once("error", (error) => {
@@ -120,7 +119,7 @@ function runScanner(args, logPath) {
     child.once("close", (code) => {
       log.end();
       if (code !== 0) reject(new Error(`Scanner exited with code ${code}. See ${logPath}`));
-      else resolvePromise(output);
+      else resolvePromise();
     });
   });
 }
@@ -175,9 +174,8 @@ function makeReadmeBadges(project, snapshotLink, badges = getBadges(project)) {
     .join(" ");
 }
 
-async function downloadOfficialBadges(repositoryPath, project, badgeToken) {
+async function downloadOfficialBadges(repositoryPath, project, badgeToken, artifacts) {
   const badgesDirectory = resolve(repositoryPath, "docs/quality/badges");
-  mkdirSync(badgesDirectory, { recursive: true });
   for (const badge of getBadges(project)) {
     const endpoint = badge.badge ?? "measure";
     const url = new URL(`/api/project_badges/${endpoint}`, serverUrl);
@@ -193,7 +191,7 @@ async function downloadOfficialBadges(repositoryPath, project, badgeToken) {
     if (!svg.trimStart().startsWith("<svg") || svg.includes(badgeToken)) {
       throw new Error(`SonarQube returned an invalid or unsafe ${badge.label} badge.`);
     }
-    writeFileSync(resolve(badgesDirectory, `${badge.id}.svg`), svg, "utf8");
+    artifacts.set(resolve(badgesDirectory, `${badge.id}.svg`), svg);
   }
 }
 
@@ -211,14 +209,14 @@ async function ensureProjectBadgeToken(project, credentials) {
   return token;
 }
 
-function updateReadmeBadges(repositoryPath, project) {
+function prepareReadmeBadges(repositoryPath, project, artifacts) {
   const readmePath = resolve(repositoryPath, "README.md");
   let readme = readFileSync(readmePath, "utf8");
   const link = "docs/quality/sonar-baseline.json";
   const badges = getBadges(project);
   readme = replaceReadmeBadge(readme, "<!-- sonar-metric:start -->", "<!-- sonar-metric:end -->", makeReadmeBadges(project, link, badges.filter(({ section }) => section === "header")), readmePath);
   readme = replaceReadmeBadge(readme, "<!-- sonar-quality-gate:start -->", "<!-- sonar-quality-gate:end -->", makeReadmeBadges(project, link, badges.filter(({ section }) => section === "quality")), readmePath);
-  writeFileSync(readmePath, readme, "utf8");
+  artifacts.set(readmePath, readme);
 }
 
 function replaceReadmeBadge(readme, startMarker, endMarker, badge, readmePath) {
@@ -241,11 +239,13 @@ function readReadmeBadge(readme, startMarker, endMarker, readmePath) {
 }
 
 function runLightweightCheck() {
-  for (const targetRepository of repositoryPaths) checkRepositoryArtifacts(targetRepository);
+  checkRepositoryArtifacts(repositoryPath);
   console.log("Sonar lightweight check: configuration, summary, SVG badges, metric snapshot, and README values are consistent. No Docker or scan was run.");
 }
 
-function checkRepositoryArtifacts(repositoryPath) {
+function checkRepositoryArtifacts(repositoryPath, artifacts = new Map()) {
+  const exists = (path) => artifacts.has(path) || existsSync(path);
+  const read = (path) => artifacts.get(path) ?? readFileSync(path, "utf8");
   const propertiesPath = resolve(repositoryPath, "sonar-project.properties");
   const snapshotPath = resolve(repositoryPath, "docs/quality/sonar-baseline.json");
   const summaryPath = resolve(repositoryPath, "docs/quality/SONAR_SUMMARY.md");
@@ -254,13 +254,13 @@ function checkRepositoryArtifacts(repositoryPath) {
   const policyPath = resolve(repositoryPath, "docs/quality/sonar-quality-gate.json");
   const readmePath = resolve(repositoryPath, "README.md");
   for (const path of [propertiesPath, snapshotPath, summaryPath, issuesPath, issuesJsonPath, policyPath, readmePath]) {
-    if (!existsSync(path)) throw new Error(`Missing local Sonar artifact: ${path}`);
+    if (!exists(path)) throw new Error(`Missing local Sonar artifact: ${path}`);
   }
   const projectKey = readProjectProperty(repositoryPath, "sonar.projectKey");
   const projectName = readProjectProperty(repositoryPath, "sonar.projectName");
-  const policy = JSON.parse(readFileSync(policyPath, "utf8"));
-  const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-  const issuesSnapshot = JSON.parse(readFileSync(issuesJsonPath, "utf8"));
+  const policy = JSON.parse(read(policyPath));
+  const snapshot = JSON.parse(read(snapshotPath));
+  const issuesSnapshot = JSON.parse(read(issuesJsonPath));
   if (snapshot.key !== projectKey) throw new Error(`Sonar snapshot key mismatch in ${snapshotPath}`);
   if (snapshot.project !== projectName) throw new Error(`Sonar snapshot name mismatch; run pnpm sonar from either repository.`);
   if (issuesSnapshot.issues.length !== snapshot.openIssues || issuesSnapshot.key !== projectKey) throw new Error(`Sonar findings report is inconsistent with ${snapshotPath}.`);
@@ -279,7 +279,7 @@ function checkRepositoryArtifacts(repositoryPath) {
   ) {
     throw new Error(`Enterprise Sonar targets are missing or inconsistent in ${policyPath}.`);
   }
-  const readme = readFileSync(readmePath, "utf8");
+  const readme = read(readmePath);
   const badges = getBadges(snapshot);
   const gettingStartedPosition = readme.indexOf("## Getting Started");
   const codeQualityPosition = readme.indexOf("## Code Quality");
@@ -305,30 +305,32 @@ function checkRepositoryArtifacts(repositoryPath) {
   const badgesDirectory = resolve(repositoryPath, "docs/quality/badges");
   for (const badge of getBadges(snapshot)) {
     const badgePath = resolve(badgesDirectory, `${badge.id}.svg`);
-    const svg = existsSync(badgePath) ? readFileSync(badgePath, "utf8") : "";
+    const svg = exists(badgePath) ? read(badgePath) : "";
     if (!svg.trimStart().startsWith("<svg") || svg.includes("localhost") || svg.includes("127.0.0.1") || /token=[^&\s"']+/iu.test(svg)) {
       throw new Error(`Sonar badge is missing or stale: ${badgePath}; run pnpm sonar.`);
     }
   }
 }
 
-function readProjectProperty(repositoryPath, name) {
-  const properties = readFileSync(resolve(repositoryPath, "sonar-project.properties"), "utf8");
+function readProjectProperty(repositoryPath, name, file = resolve(repositoryPath, "sonar-project.properties")) {
+  const properties = readFileSync(file, "utf8");
   const line = properties.split(/\r?\n/u).find((entry) => entry.startsWith(`${name}=`));
-  if (!line) throw new Error(`Missing ${name} in sonar-project.properties.`);
+  if (!line || !line.slice(name.length + 1).trim()) throw new Error(`Missing ${name} in ${file}.`);
   return line.slice(name.length + 1).trim();
 }
 
-async function writeProjectArtifacts(repositoryPath, project, scannerImage, sonarVersion, badgeToken) {
+async function prepareProjectArtifacts(repositoryPath, project, scannerImage, sonarVersion, badgeToken) {
+  const artifacts = new Map();
   const metrics = Object.fromEntries(project.measures.map(({ metric, value }) => [metric, Number(value)]));
   const severityCounts = facetValues(project, "severities");
   const typeCounts = facetValues(project, "types");
-  const coverageMeasured = hasValidLcov(resolve(repositoryPath, "coverage/lcov.info"));
-  project.coverageMeasured = coverageMeasured;
+  const coverageMeasured = project.coverageMeasured;
   const snapshot = {
     project: project.name,
     key: project.key,
+    analysisId: project.analysisId,
     analysisDate: project.analysisDate,
+    origin: project.origin,
     retrievedAt: project.retrievedAt,
     sonarEdition: "Community Build (local)",
     sonarVersion,
@@ -340,20 +342,17 @@ async function writeProjectArtifacts(repositoryPath, project, scannerImage, sona
     issuesByType: typeCounts,
     coverage: {
       sonarPercent: metrics.coverage ?? 0,
-      lcovReport: coverageMeasured ? "present" : "missing",
+      lcovReport: coverageMeasured ? "present" : "unknown",
       measured: coverageMeasured,
       interpretation: coverageMeasured
         ? "Sonar aggregate coverage metric imported from the repository LCOV report."
-        : "Sonar displays 0% because no LCOV report was supplied; test coverage is unmeasured.",
+        : "LCOV provenance is unknown for this analysis.",
     },
   };
 
   const qualityDirectory = resolve(repositoryPath, "docs/quality");
-  mkdirSync(qualityDirectory, { recursive: true });
-  writeFileSync(resolve(qualityDirectory, "sonar-baseline.json"), `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
-  const badgesDirectory = resolve(qualityDirectory, "badges");
-  mkdirSync(badgesDirectory, { recursive: true });
-  await downloadOfficialBadges(repositoryPath, project, badgeToken);
+  artifacts.set(resolve(qualityDirectory, "sonar-baseline.json"), `${JSON.stringify(snapshot, null, 2)}\n`);
+  await downloadOfficialBadges(repositoryPath, project, badgeToken, artifacts);
 
   const issues = (project.issueDetails ?? []).map((issue) => ({
     severity: issue.severity,
@@ -368,18 +367,19 @@ async function writeProjectArtifacts(repositoryPath, project, scannerImage, sona
   })).sort((left, right) =>
     left.file.localeCompare(right.file) || (left.line ?? 0) - (right.line ?? 0) || left.rule.localeCompare(right.rule),
   );
-  writeFileSync(resolve(qualityDirectory, "sonar-issues.json"), `${JSON.stringify({ project: project.name, key: project.key, analysisDate: project.analysisDate, issues }, null, 2)}\n`, "utf8");
+  artifacts.set(resolve(qualityDirectory, "sonar-issues.json"), `${JSON.stringify({ project: project.name, key: project.key, analysisId: project.analysisId, analysisDate: project.analysisDate, issues }, null, 2)}\n`);
   const issueRows = issues.length
     ? issues.map((issue) => `| ${issue.severity} | ${issue.type} | ${issue.rule} | \`${issue.file}${issue.line ? `:${issue.line}` : ""}\` | ${issue.message.replaceAll("|", "\\|").replaceAll("\n", " ")} |`).join("\n")
     : "| — | — | — | — | Nenhum achado aberto. |";
   const issuesMarkdown = `# Sonar findings: ${project.name}\n\n> Generated from the local SonarQube API on ${project.retrievedAt}. This report is committed so developers and coding agents can review findings without hosted Sonar access. Do not edit findings manually; run \`pnpm sonar\`.\n\n| Severity | Type | Rule | Location | Finding |\n| --- | --- | --- | --- | --- |\n${issueRows}\n`;
-  writeFileSync(resolve(qualityDirectory, "SONAR_ISSUES.md"), issuesMarkdown, "utf8");
+  artifacts.set(resolve(qualityDirectory, "SONAR_ISSUES.md"), issuesMarkdown);
 
   const duplicatePercent = metrics.duplicated_lines_density ?? 0;
-  const coverageLabel = coverageMeasured ? `${metrics.coverage ?? 0}% (Sonar aggregate from LCOV)` : "Unmeasured (LCOV absent; Sonar displays 0%)";
+  const coverageLabel = coverageMeasured ? `${metrics.coverage ?? 0}% (Sonar aggregate from LCOV)` : "Unverified (LCOV provenance unknown)";
   const qualityRulesLink = "../QUALITY_SONAR.md";
   const markdown = `# Sonar baseline: ${project.name}\n\n` +
     `> Analysis date: ${project.analysisDate ?? "unknown"}. Snapshot retrieved ${project.retrievedAt}. This is a local SonarQube Community Build analysis; it does not run in GitHub Actions.\n\n` +
+    `Analysis ID: \`${project.analysisId}\`. Input fingerprint: ${project.origin ? `\`${project.origin.inputHash}\`` : "unknown"}.\n\n` +
     `## Quality summary\n\n` +
     `| Measure | Baseline | Target / interpretation |\n| --- | ---: | --- |\n` +
     `| Files | ${metrics.files ?? 0} | Production source files in the configured Sonar scope |\n` +
@@ -401,9 +401,11 @@ async function writeProjectArtifacts(repositoryPath, project, scannerImage, sona
     `| Blocker | ${severityCounts.blocker ?? 0} |\n| Critical | ${severityCounts.critical ?? 0} |\n| Major | ${severityCounts.major ?? 0} |\n| Minor | ${severityCounts.minor ?? 0} |\n\n` +
     `## Reproduce and inspect\n\n` +
     `Run \`pnpm sonar\` from this repository root to refresh its snapshot, summary, findings, official Sonar SVG badge snapshots, and README links from local Sonar output. Sonar issues and scanner logs stay under ignored \`.sonar-local/reports/\`; the dashboard is <http://localhost:9000>.\n\n` +
-    `${coverageMeasured ? `Sonar's aggregate coverage metric, calculated from the generated LCOV report, is ${metrics.coverage ?? 0}%; the target remains at least 80%. Vitest line coverage is reported separately in the coverage command output.` : "Coverage currently has no LCOV input. Sonar's 0% value is therefore not measured test coverage."} See the [Sonar setup](../SONAR_LOCAL.md) and [quality targets](${qualityRulesLink}).\n`;
-  writeFileSync(resolve(qualityDirectory, "SONAR_SUMMARY.md"), markdown, "utf8");
-  updateReadmeBadges(repositoryPath, project);
+    `${coverageMeasured ? `Sonar's aggregate coverage metric, calculated from the generated LCOV report, is ${metrics.coverage ?? 0}%; the target remains at least 80%. Vitest line coverage is reported separately in the coverage command output.` : "LCOV provenance is unknown for this analysis."} See the [Sonar setup](../SONAR_LOCAL.md) and [quality targets](${qualityRulesLink}).\n`;
+  artifacts.set(resolve(qualityDirectory, "SONAR_SUMMARY.md"), markdown);
+  prepareReadmeBadges(repositoryPath, project, artifacts);
+  checkRepositoryArtifacts(repositoryPath, artifacts);
+  return artifacts;
 }
 
 function hasValidLcov(lcovPath) {
@@ -502,6 +504,71 @@ async function waitForServer() {
   throw new Error("SonarQube did not become ready within 7.5 minutes. Check Docker Compose logs.");
 }
 
+async function startServer() {
+  const current = await sonarRequest("/api/system/status").catch(() => null);
+  if (current?.status === "UP") return current;
+  if (!current) {
+    const isFrontend = readProjectProperty(repositoryPath, "sonar.projectKey") === "stetsom-front-local";
+    const composeFile = isFrontend && existsSync(apiComposeFile) ? apiComposeFile : resolve(repositoryPath, "docker-compose.sonar.yml");
+    await run("docker", ["compose", "-p", "stetsom-api", "-f", composeFile, "up", "-d", "sonar-db", "sonarqube"]);
+  }
+  await waitForServer();
+  return sonarRequest("/api/system/status");
+}
+
+async function withLocalLock(action) {
+  const lockPath = resolve(localStateDirectory, "stetsom-sonar", "scan.lock");
+  mkdirSync(dirname(lockPath), { recursive: true });
+  // Both projects share bootstrap credentials and the same server.
+  let lock;
+  const deadline = Date.now() + 600_000;
+  while (lock === undefined) {
+    try {
+      lock = openSync(lockPath, "wx", 0o600);
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      if (Date.now() >= deadline) throw new Error(`Another local Sonar command holds ${lockPath}. If its process has terminated, remove the stale lock and retry.`);
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 1_000));
+    }
+  }
+  try {
+    writeFileSync(lock, `${process.pid}\n`);
+    return await action();
+  } finally {
+    closeSync(lock);
+    unlinkSync(lockPath);
+  }
+}
+
+function publishArtifacts(artifacts) {
+  const staging = mkdtempSync(resolve(localDirectory, "publish-"));
+  const files = [];
+  try {
+    for (const [path, contents] of artifacts) {
+      const old = existsSync(path) ? readFileSync(path) : null;
+      if (old?.equals(Buffer.from(contents))) continue;
+      const entry = { path, temp: resolve(staging, `${files.length}`), old, published: false };
+      files.push(entry);
+      writeFileSync(entry.temp, contents);
+    }
+    for (const entry of files) {
+      mkdirSync(dirname(entry.path), { recursive: true });
+      renameSync(entry.temp, entry.path);
+      entry.published = true;
+    }
+  } catch (error) {
+    for (const { path, old, published } of files.reverse()) {
+      if (!published) continue;
+      if (old) writeFileSync(path, old);
+      else unlinkSync(path);
+    }
+    throw error;
+  } finally {
+    for (const { temp } of files) if (existsSync(temp)) unlinkSync(temp);
+    rmdirSync(staging);
+  }
+}
+
 async function ensureCredentials() {
   const hasSharedCredentials = existsSync(credentialsPath);
   let state = hasSharedCredentials
@@ -543,10 +610,9 @@ async function ensureCredentials() {
 }
 
 async function waitForComputeEngine(taskId, token) {
-  if (!taskId) return;
   for (let attempt = 0; attempt < 90; attempt += 1) {
     const { task } = await sonarRequest(`/api/ce/task?id=${encodeURIComponent(taskId)}`, { token });
-    if (task.status === "SUCCESS") return;
+    if (task.status === "SUCCESS" && task.analysisId) return task.analysisId;
     if (task.status === "FAILED" || task.status === "CANCELED") {
       throw new Error(`SonarQube background task ${taskId} finished with status ${task.status}.`);
     }
@@ -558,24 +624,28 @@ async function waitForComputeEngine(taskId, token) {
 async function scanProject(project, token) {
   console.log(`\nScanning ${project.name}...`);
   const mountPath = project.path.replaceAll("\\", "/");
-  const output = await runScanner(
+  const metadata = `.sonar-local/reports/report-task-${randomBytes(8).toString("hex")}.txt`;
+  await runScanner(
     [
       "run",
       "--rm",
       "-e",
       "SONAR_HOST_URL=http://host.docker.internal:9000",
       "-e",
-      `SONAR_TOKEN=${token}`,
+      "SONAR_TOKEN",
       "-v",
       `${mountPath}:/usr/src`,
       "-v",
       `${scannerCacheVolume}:/opt/sonar-scanner/.sonar/cache`,
       scannerImage,
+      `-Dsonar.scanner.metadataFilePath=/usr/src/${metadata}`,
     ],
     resolve(reportsDirectory, `${project.key}-scanner.log`),
+    token,
   );
-  const taskId = output.match(/\/api\/ce\/task\?id=([a-f\d-]+)/i)?.[1];
-  await waitForComputeEngine(taskId, token);
+  const metadataPath = resolve(repositoryPath, metadata);
+  const taskId = readProjectProperty(dirname(metadataPath), "ceTaskId", metadataPath);
+  return waitForComputeEngine(taskId, token);
 }
 
 async function getAllProjectIssues(projectKey, token) {
@@ -600,18 +670,25 @@ async function getAllProjectIssues(projectKey, token) {
   return { total, facets, issues };
 }
 
-async function getProjectReport(project, credentials) {
+async function latestAnalysis(key, credentials) {
+  const result = await sonarRequest(`/api/project_analyses/search?project=${encodeURIComponent(key)}&ps=1`, {
+    user: "admin",
+    password: credentials.password,
+  });
+  const analysis = result.analyses?.[0];
+  if (!analysis?.key) throw new Error(`No published analysis for ${key}. Run pnpm sonar first.`);
+  return analysis;
+}
+
+async function getProjectReport(project, credentials, analysis) {
   const key = encodeURIComponent(project.key);
   const measuresResponse = await sonarRequest(
     `/api/measures/component?component=${key}&metricKeys=${metricKeys}`,
     { token: credentials.token },
   );
   const issuesResponse = await getAllProjectIssues(project.key, credentials.token);
-  const analysesResponse = await sonarRequest(`/api/project_analyses/search?project=${key}&ps=1`, {
-    user: "admin",
-    password: credentials.password,
-  });
-  const qualityGateResponse = await sonarRequest(`/api/qualitygates/project_status?projectKey=${key}`, {
+  if (issuesResponse.issues.length !== issuesResponse.total) throw new Error("Sonar returned an incomplete issues report.");
+  const qualityGateResponse = await sonarRequest(`/api/qualitygates/project_status?analysisId=${encodeURIComponent(analysis.key)}`, {
     token: credentials.token,
   });
   return {
@@ -631,7 +708,9 @@ async function getProjectReport(project, credentials) {
       effort,
     })),
     qualityGateStatus: qualityGateResponse.projectStatus.status,
-    analysisDate: analysesResponse.analyses?.[0]?.date ?? null,
+    gateConditions: qualityGateResponse.projectStatus.conditions ?? [],
+    analysisId: analysis.key,
+    analysisDate: analysis.date,
     retrievedAt: new Date().toISOString(),
   };
 }
@@ -642,66 +721,75 @@ async function main() {
     runLightweightCheck();
     return;
   }
+  if (options.up) {
+    const status = await startServer();
+    console.log(`SonarQube ${status.version} is ready at ${serverUrl}.`);
+    return;
+  }
+  await withLocalLock(() => analyze(options));
+}
+
+async function analyze(options) {
   mkdirSync(reportsDirectory, { recursive: true });
-
-  let coverageThresholdMet = true;
-  if (!options.skipScan) coverageThresholdMet = await runCoverageSuite();
-
-  if (!options.skipStart) {
-    console.log("Starting local SonarQube Community Build...");
-    await run("docker", ["compose", "-p", "stetsom-api", "-f", composeFile, "up", "-d"]);
-  }
-  await waitForServer();
-  const serverStatus = await sonarRequest("/api/system/status");
-  const credentials = await ensureCredentials();
-  await ensureAnonymousLocalBrowsing(credentials);
-  const projects = repositoryPaths.map((path) => ({
-    name: readProjectProperty(path, "sonar.projectName"),
-    path,
-    key: readProjectProperty(path, "sonar.projectKey"),
-  }));
-
-  for (const project of projects) await ensureEnterpriseQualityGate(project, credentials);
-
-  if (!options.skipScan) {
-    await run("docker", ["volume", "create", scannerCacheVolume], { stdio: "ignore" });
-    for (const project of projects) await scanProject(project, credentials.token);
-  }
-
-  const results = [];
-  for (const project of projects) results.push(await getProjectReport(project, credentials));
-  const report = {
-    server: serverUrl,
-    sonarEdition: "Community Build (local)",
-    sonarVersion: serverStatus.version,
-    scannerImage,
-    projects: results,
-    note: "Sonar reports 0% when no LCOV is imported; in this baseline that value means coverage instrumentation is absent and is not a measured test-coverage rate. Generated Orval files are excluded from frontend analysis.",
+  const project = {
+    name: readProjectProperty(repositoryPath, "sonar.projectName"),
+    path: repositoryPath,
+    key: readProjectProperty(repositoryPath, "sonar.projectKey"),
   };
+  const origin = options.skipScan ? null : { inputHash: inputHash(repositoryPath), baseCommit: baseCommit(repositoryPath) };
+  const coverageThresholdMet = options.skipScan || await runCoverageSuite();
+  if (origin && !hasValidLcov(resolve(repositoryPath, "coverage/lcov.info"))) {
+    throw new Error("Vitest did not produce valid LCOV. The previous Sonar artifacts were preserved.");
+  }
+  if (options.skipStart) await waitForServer();
+  const serverStatus = options.skipStart ? await sonarRequest("/api/system/status") : await startServer();
+  const credentials = await ensureCredentials();
+  let expectedAnalysisId;
+  if (origin) {
+    await ensureAnonymousLocalBrowsing(credentials);
+    await ensureEnterpriseQualityGate(project, credentials);
+    await run("docker", ["volume", "create", scannerCacheVolume], { stdio: "ignore" });
+    expectedAnalysisId = await scanProject(project, credentials.token);
+  }
+
+  const analysis = await latestAnalysis(project.key, credentials);
+  if (expectedAnalysisId && expectedAnalysisId !== analysis.key) throw new Error("The scanner analysis is no longer the latest project analysis. Retry pnpm sonar.");
+  const result = await getProjectReport(project, credentials, analysis);
+  const snapshotPath = resolve(repositoryPath, "docs/quality/sonar-baseline.json");
+  const previous = existsSync(snapshotPath) ? JSON.parse(readFileSync(snapshotPath, "utf8")) : null;
+  const sameAnalysis = previous?.key === result.key && previous.analysisId === result.analysisId;
+  result.origin = origin ?? (sameAnalysis ? previous.origin : null) ?? null;
+  result.coverageMeasured = Boolean(origin || (sameAnalysis && previous.coverage?.measured));
+  if (sameAnalysis) result.retrievedAt = previous.retrievedAt;
+
+  const policy = JSON.parse(readFileSync(resolve(repositoryPath, "docs/quality/sonar-quality-gate.json"), "utf8"));
+  const liveConditions = new Map(result.gateConditions.map((condition) => [condition.metricKey, condition]));
+  const policyMetrics = new Set(policy.conditions.map(({ metric }) => metric));
+  const extraMetrics = [...liveConditions.keys()].filter((metric) => !policyMetrics.has(metric));
+  const differingMetrics = policy.conditions.filter(({ metric, operator, threshold }) => {
+    const live = liveConditions.get(metric);
+    return live?.comparator !== operator || live?.errorThreshold !== threshold;
+  }).map(({ metric }) => metric);
+  if (extraMetrics.length) console.warn(`Additional server Quality Gate conditions: ${extraMetrics.join(", ")}.`);
+  if (differingMetrics.length) console.warn(`Quality Gate conditions absent or different in this analysis: ${differingMetrics.join(", ")}.`);
+
+  const badgeToken = await ensureProjectBadgeToken(result, credentials);
+  const reportScanner = origin ? scannerImage : sameAnalysis ? previous.scannerImage : "unknown";
+  const artifacts = await prepareProjectArtifacts(repositoryPath, result, reportScanner, serverStatus.version, badgeToken);
+  if ((await latestAnalysis(project.key, credentials)).key !== analysis.key) {
+    throw new Error("A newer Sonar analysis arrived during report collection. Retry pnpm sonar.");
+  }
+  if (origin && inputHash(repositoryPath) !== origin.inputHash) {
+    throw new Error("Sonar inputs changed during analysis. The previous artifacts were preserved. Retry pnpm sonar.");
+  }
+  publishArtifacts(artifacts);
+  const report = { server: serverUrl, sonarEdition: "Community Build (local)", sonarVersion: serverStatus.version, scannerImage: reportScanner, projects: [result] };
   const reportPath = resolve(reportsDirectory, "baseline.json");
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
-  for (const project of results) {
-    const targetRepository = projects.find(({ key }) => key === project.key)?.path;
-    if (!targetRepository) throw new Error(`Missing repository path for Sonar project ${project.key}.`);
-    const badgeToken = await ensureProjectBadgeToken(project, credentials);
-    await writeProjectArtifacts(targetRepository, project, scannerImage, serverStatus.version, badgeToken);
-  }
-  console.log(`\nBaseline saved to ${reportPath}`);
-  console.log(`SonarQube dashboard: ${serverUrl}`);
-  for (const project of results) {
-    const measure = (name) => project.measures.find(({ metric }) => metric === name)?.value ?? "n/a";
-    console.log(
-      `${project.name}: ${measure("files")} files, ${measure("ncloc")} NCLOC, ${project.openIssues} open issues ` +
-        `(${measure("bugs")} bugs, ${measure("vulnerabilities")} vulnerabilities, ${measure("code_smells")} code smells), ` +
-        `${measure("duplicated_lines_density")}% duplicated lines, ${measure("coverage")}% coverage in Sonar.`,
-    );
-  }
-  console.log(`Local baseline, SVG badges, summary, findings, and README badges were refreshed for ${results.length} project.`);
-  const qualityGateMet = results.every((project) => project.qualityGateStatus === "OK");
-  if (!qualityGateMet) {
-    console.error("At least one local Sonar Quality Gate is unmet; review the generated summary and badges.");
-  }
-  if (!coverageThresholdMet || !qualityGateMet) process.exitCode = 1;
+  const coverage = result.measures.find(({ metric }) => metric === "coverage")?.value;
+  console.log(`${result.name}: analysis ${result.analysisId}, Quality Gate ${result.qualityGateStatus}, coverage ${result.coverageMeasured ? `${coverage}%` : "unverified"}, ${result.openIssues} open issues.`);
+  console.log(`Local snapshot, findings, badges and README refreshed. Raw report: ${reportPath}`);
+  if (!coverageThresholdMet || result.qualityGateStatus !== "OK") process.exitCode = 1;
 }
 
 main().catch((error) => {

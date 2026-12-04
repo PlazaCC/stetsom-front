@@ -9,6 +9,8 @@ description: Use before a release to validate the diff from develop against main
 
 Full review of current branch diff against `main`, grounded in actual file contents. No hallucination — every finding cites a file and line number.
 
+Follow `.agents/rules/sonar-workflow.md` for a read-only review. Check the existing analysis and its freshness without refreshing artifacts.
+
 **Core principle:** Read first, judge second. Every claim must be traceable to a real line in a real file.
 
 **Announce at start:** "Running code-review skill — analyzing branch `<name>` vs `main`."

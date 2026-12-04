@@ -12,7 +12,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-    restart: "no"
+    restart: unless-stopped
 
   sonarqube:
     image: sonarqube:community
@@ -30,7 +30,7 @@ services:
       - sonar_extensions:/opt/sonarqube/extensions
       - sonar_logs:/opt/sonarqube/logs
       - sonar_scanner_cache:/sonar-scanner-cache
-    restart: "no"
+    restart: unless-stopped
 
 volumes:
   sonar_db_data:

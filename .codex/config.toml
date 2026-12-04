@@ -1,0 +1,3 @@
+[mcp_servers.sonar-local]
+command = "node"
+args = ["scripts/sonar-mcp.mjs"]

@@ -4,6 +4,12 @@ description: 'Use when running local Sonar, reviewing frontend/CMS findings, cha
 
 # Local Sonar and CMS Quality Workflow
 
+- Run `pnpm sonar` from each affected repository after implementing changes to code, tests, fixtures, dependencies, or analysis configuration. Use `pnpm sonar:check` for documentation-only changes that touch Sonar artifacts.
+- Report the analysis ID, coverage, and Quality Gate. Use `node scripts/sonar-inputs.mjs` to check the working tree against the snapshot. If analysis fails to run, report the cause and the date of the last analysis.
+- For read-only reviews, query the MCP with the project key from `sonar-project.properties` and check snapshot freshness offline. When MCP is unavailable, use `docs/quality/SONAR_SUMMARY.md` and `docs/quality/SONAR_ISSUES.md`.
+- Pre-commit checks artifacts and warns when the staged snapshot does not match relevant staged inputs. Full scans run at implementation completion. Keep hooks offline and keep analysis local.
+
+
 - Run the full analysis explicitly with `pnpm sonar` from the current repository root. It generates fresh LCOV by running this repository's coverage suite before scanning. Each repository owns its runner and configuration. Do not put a full scan, Docker startup, network access, or test suite in a commit hook or GitHub Actions.
 - Each repository has an independent `pnpm sonar` runner, scanner configuration, Sonar project, and generated artifacts. Run it from the repository being checked; do not couple scans or outputs across repos.
 - The full command regenerates LCOV, scans locally, and refreshes outputs even when the measured quality gate fails; it exits nonzero when tests, the 80% line threshold, or the Sonar Quality Gate fail.
