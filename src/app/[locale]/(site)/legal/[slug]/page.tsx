@@ -1,7 +1,7 @@
 import { getApiLegalPagesPublicSlug } from "@/api/stetsom/server/legal-pages-public/legal-pages-public";
 import { Container } from "@/components/ui/container";
 import { toApiLocale } from "@/i18n/locale";
-import { buildLocalizedAlternates, localizedSlug } from "@/i18n/metadata";
+import { buildLocalizedAlternates } from "@/i18n/metadata";
 import { getPathname } from "@/i18n/navigation";
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
@@ -15,6 +15,10 @@ type LegalPageProps = {
 const getLegalPage = cache((slug: string, locale: "pt" | "en" | "es") =>
   getApiLegalPagesPublicSlug(slug, { locale }),
 );
+const legalSlug = (
+  slugs: Record<string, string | undefined>,
+  locale: "pt" | "en" | "es",
+) => slugs[locale] ?? "";
 
 // Prose styling for the admin-authored (sanitized) HTML body. Tailwind v4 here
 // has no typography plugin, so styles are applied via descendant selectors.
@@ -30,10 +34,16 @@ export async function generateMetadata({
 
   return {
     title: page.title,
-    alternates: buildLocalizedAlternates(locale, (apiLocale) => ({
-      pathname: "/legal/[slug]",
-      params: { slug: localizedSlug(page.localized_slugs, apiLocale) },
-    })),
+    alternates: buildLocalizedAlternates(
+      locale,
+      (apiLocale) => ({
+        pathname: "/legal/[slug]",
+        params: { slug: legalSlug(page.localized_slugs, apiLocale) },
+      }),
+      (["pt", "en", "es"] as const).filter((apiLocale) =>
+        Boolean(page.localized_slugs[apiLocale]),
+      ),
+    ),
   };
 }
 
@@ -43,7 +53,7 @@ export default async function LegalPage({ params }: LegalPageProps) {
   const page = await getLegalPage(slug, apiLocale).catch(() => null);
   if (!page) notFound();
 
-  const canonicalSlug = localizedSlug(page.localized_slugs, apiLocale);
+  const canonicalSlug = legalSlug(page.localized_slugs, apiLocale);
   if (slug !== canonicalSlug) {
     permanentRedirect(
       getPathname({

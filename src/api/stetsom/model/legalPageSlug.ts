@@ -6,21 +6,11 @@
  * OpenAPI spec version: 1.0.0
  */
 
+/**
+ * Editorial slugs by locale; validated only for available page locales
+ */
 export type LegalPageSlug = {
-  /**
-   * @minLength 1
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
-  pt: string;
-  /**
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
+  pt?: string;
   en?: string;
-  /**
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
   es?: string;
 };

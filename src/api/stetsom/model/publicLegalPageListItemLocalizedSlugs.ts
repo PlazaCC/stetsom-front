@@ -10,20 +10,7 @@
  * Editorial slugs by locale for canonical links
  */
 export type PublicLegalPageListItemLocalizedSlugs = {
-  /**
-   * @minLength 1
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
-  pt: string;
-  /**
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
+  pt?: string;
   en?: string;
-  /**
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
   es?: string;
 };

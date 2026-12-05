@@ -7,20 +7,7 @@
  */
 
 export type UpdateLegalPageInputSlug = {
-  /**
-   * @minLength 1
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
-  pt: string;
-  /**
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
+  pt?: string;
   en?: string;
-  /**
-   * @maxLength 120
-   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-   */
   es?: string;
 };

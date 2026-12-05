@@ -22,35 +22,39 @@ export function I18nLocaleTabs({
   value,
   invalid,
   errors,
+  locales = I18N_LOCALES.map(({ id }) => id),
 }: {
   value: I18nString;
   invalid?: Partial<Record<I18nLocale, boolean>>;
   errors?: Partial<Record<I18nLocale, string>>;
+  locales?: readonly I18nLocale[];
 }) {
   return (
     <TabsList aria-label="Idioma do conteúdo" className="ml-auto gap-0.5">
-      {I18N_LOCALES.map(({ id, Flag, label }) => {
-        const isInvalid = Boolean(invalid?.[id] || errors?.[id]);
-        return (
-          <TabsTrigger
-            key={id}
-            value={id}
-            className="flex cursor-pointer gap-1.5"
-          >
-            <Flag />
-            <span className="text-xs leading-2 font-semibold uppercase">
-              {label}
-            </span>
-            {isInvalid ? (
-              <span className="size-1.5 rounded-full bg-destructive" />
-            ) : (
-              !value[id] && (
-                <span className="size-1.5 rounded-full bg-primary" />
-              )
-            )}
-          </TabsTrigger>
-        );
-      })}
+      {I18N_LOCALES.filter(({ id }) => locales.includes(id)).map(
+        ({ id, Flag, label }) => {
+          const isInvalid = Boolean(invalid?.[id] || errors?.[id]);
+          return (
+            <TabsTrigger
+              key={id}
+              value={id}
+              className="flex cursor-pointer gap-1.5"
+            >
+              <Flag />
+              <span className="text-xs leading-2 font-semibold uppercase">
+                {label}
+              </span>
+              {isInvalid ? (
+                <span className="size-1.5 rounded-full bg-destructive" />
+              ) : (
+                !value[id] && (
+                  <span className="size-1.5 rounded-full bg-primary" />
+                )
+              )}
+            </TabsTrigger>
+          );
+        },
+      )}
     </TabsList>
   );
 }

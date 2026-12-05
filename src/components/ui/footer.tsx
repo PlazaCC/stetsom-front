@@ -161,9 +161,13 @@ export default async function Footer({
   ] as const;
 
   const legalLinks = legalPages.map((page) => ({
-    id: page.slug,
+    id: page.href ?? page.slug,
     label: page.title,
-    href: { pathname: "/legal/[slug]", params: { slug: page.slug } } as const,
+    href:
+      page.kind === "LINK"
+        ? page.href
+        : ({ pathname: "/legal/[slug]", params: { slug: page.slug } } as const),
+    external: page.kind === "LINK",
   }));
 
   return (
@@ -224,15 +228,26 @@ export default async function Footer({
 
           {legalLinks.length > 0 && (
             <div className="flex flex-wrap items-center gap-y-1 text-sm font-medium text-text-subtle-dark">
-              {legalLinks.map(({ id, label, href }, index) => (
+              {legalLinks.map(({ id, label, href, external }, index) => (
                 <div key={id} className="flex items-center">
                   {index > 0 ? <span className="px-2">|</span> : null}
-                  <Link
-                    href={href}
-                    className="transition-colors hover:text-white"
-                  >
-                    {label}
-                  </Link>
+                  {external ? (
+                    <a
+                      href={href as string}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-colors hover:text-white"
+                    >
+                      {label}
+                    </a>
+                  ) : (
+                    <Link
+                      href={href as never}
+                      className="transition-colors hover:text-white"
+                    >
+                      {label}
+                    </Link>
+                  )}
                 </div>
               ))}
             </div>

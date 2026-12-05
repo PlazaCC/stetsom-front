@@ -35,6 +35,10 @@ export function useApiFormErrors() {
     });
   }, []);
 
+  const replace = useCallback((next: Record<string, string>) => {
+    setErrors(next);
+  }, []);
+
   const focusFirst = useCallback(() => {
     const path = Object.keys(errors)[0];
     if (!path || typeof document === "undefined") return;
@@ -49,6 +53,7 @@ export function useApiFormErrors() {
   return {
     errors,
     capture,
+    replace,
     clear,
     focusFirst,
     get: (path: string) => errors[path],

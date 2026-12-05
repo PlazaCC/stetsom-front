@@ -44,7 +44,7 @@ vi.mock("./banner-form", async () => {
       onSave,
       onCancel,
       onDelete,
-      onReorder,
+      onReorderChange,
       banners,
     }: {
       draft: typeof actual.EMPTY_FORM_STATE;
@@ -55,7 +55,7 @@ vi.mock("./banner-form", async () => {
       onSave: () => void;
       onCancel: () => void;
       onDelete?: () => void;
-      onReorder?: (banners: Banner[]) => void;
+      onReorderChange?: (banners: Banner[]) => void;
       banners: Banner[];
       currentBannerId?: string;
     }) => (
@@ -144,13 +144,15 @@ vi.mock("./banner-form", async () => {
         <button onClick={onSave}>Salvar banner</button>
         <button onClick={onCancel}>Cancelar banner</button>
         {onDelete && <button onClick={onDelete}>Excluir banner</button>}
-        {onReorder && (
-          <button onClick={() => onReorder([...banners].reverse())}>
+        {onReorderChange && (
+          <button onClick={() => onReorderChange([...banners].reverse())}>
             Reordenar banners
           </button>
         )}
-        {onReorder && (
-          <button onClick={() => onReorder([])}>Reordenar sem alvo</button>
+        {onReorderChange && (
+          <button onClick={() => onReorderChange([])}>
+            Reordenar sem alvo
+          </button>
         )}
       </div>
     ),
@@ -277,6 +279,14 @@ describe("BannerFormPage", () => {
     renderEditForm(current, [current, other]);
 
     fireEvent.change(screen.getByRole("textbox", { name: "Nome" }), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Reordenar banners" }));
+    expect(api.reorder).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar banner" }));
+    expect(api.reorder).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Nome" }), {
       target: { value: "Banner atualizado" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Salvar banner" }));
@@ -290,15 +300,13 @@ describe("BannerFormPage", () => {
         }),
       ),
     );
-    expect(router.push).toHaveBeenCalledWith("/admin/banners");
-
-    fireEvent.click(screen.getByRole("button", { name: "Reordenar sem alvo" }));
-    expect(api.reorder).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Reordenar banners" }));
     await waitFor(() =>
       expect(api.reorder).toHaveBeenCalledWith("current", { position: 1 }),
     );
-    expect(toast.success).toHaveBeenCalledWith("Posição do banner atualizada");
+    expect(router.push).toHaveBeenCalledWith("/admin/banners");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reordenar sem alvo" }));
+    expect(api.reorder).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir banner" }));
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith("current"));

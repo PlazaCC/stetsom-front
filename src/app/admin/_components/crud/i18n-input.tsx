@@ -19,10 +19,12 @@ type Locale = I18nLocale;
 
 interface I18nInputProps {
   label?: string;
-  /** Current i18n value — `pt` is the only required key. */
+  /** Current localized value. Required locale behavior is configured separately. */
   value: I18nString | undefined;
   onChange: (value: I18nString) => void;
   required?: boolean;
+  /** Locale that satisfies native required validation; `any` is validated as a group. */
+  requiredLocale?: Locale | "any";
   multiline?: boolean;
   placeholder?: string;
   /** Native input type for single-line fields (e.g. `url`). */
@@ -43,11 +45,14 @@ interface I18nInputProps {
   activeLocale?: Locale;
   onLocaleChange?: (locale: Locale) => void;
   showLocaleTabs?: boolean;
+  /** Restrict editable tabs to the record's enabled locales. */
+  availableLocales?: readonly Locale[];
 }
 
 /**
  * Single field that edits an `I18nString` ({ pt, en?, es? }) through PT/EN/ES
- * tabs. PT is always required. Reused across every CMS form that persists a
+ * tabs. PT is the default required locale, while `any` supports group validation.
+ * Reused across every CMS form that persists a
  * multilingual value (products, categories, templates, attributes, banners,
  * blocks). Built on shadcn `Field`, `Tabs` and `Input`/`Textarea`.
  */
@@ -56,6 +61,7 @@ export function I18nInput({
   value,
   onChange,
   required,
+  requiredLocale = "pt",
   multiline,
   placeholder,
   type = "text",
@@ -69,10 +75,14 @@ export function I18nInput({
   activeLocale,
   onLocaleChange,
   showLocaleTabs = true,
+  availableLocales = I18N_LOCALES.map(({ id }) => id),
 }: I18nInputProps) {
   const [selectedLocale, setSelectedLocale] = useState<Locale>("pt");
   const groupLocale = useI18nLocaleGroupLocale();
-  const active = activeLocale ?? groupLocale ?? selectedLocale;
+  const requestedActive = activeLocale ?? groupLocale ?? selectedLocale;
+  const active = availableLocales.includes(requestedActive)
+    ? requestedActive
+    : (availableLocales[0] ?? "pt");
   const inputId = useId();
   const current: I18nString = value ?? { pt: "" };
 
@@ -102,69 +112,76 @@ export function I18nInput({
             </FieldLabel>
           )}
           {showLocaleTabs && !groupLocale && (
-            <I18nLocaleTabs value={current} invalid={invalid} errors={errors} />
+            <I18nLocaleTabs
+              value={current}
+              invalid={invalid}
+              errors={errors}
+              locales={availableLocales}
+            />
           )}
         </div>
 
         {/* Only the active panel is mounted (keepMounted={false}). Keeping
             inactive fields mounted previously produced a full-width off-screen
             box that expanded the document's horizontal scroll. */}
-        {I18N_LOCALES.map((loc) => {
-          const fieldValue =
-            (loc.id === "pt" ? current.pt : current[loc.id]) ?? "";
-          const isInvalid = Boolean(invalid?.[loc.id] || errors?.[loc.id]);
-          return (
-            <TabsContent key={loc.id} value={loc.id} keepMounted={false}>
-              {multiline ? (
-                <Textarea
-                  id={`${inputId}-${loc.id}`}
-                  className="min-h-24"
-                  data-editor-focus={editorField ? "true" : undefined}
-                  ref={editorControlRef}
-                  required={loc.required && required}
-                  aria-invalid={isInvalid || undefined}
-                  aria-describedby={
-                    errors?.[loc.id]
-                      ? `${fieldPath ?? label ?? "field"}.${loc.id}-error`
-                      : undefined
-                  }
-                  name={fieldPath ? `${fieldPath}.${loc.id}` : undefined}
-                  placeholder={placeholder}
-                  value={fieldValue}
-                  onChange={(e) => {
-                    onClearError?.(loc.id);
-                    set(loc.id, e.target.value);
-                  }}
+        {I18N_LOCALES.filter(({ id }) => availableLocales.includes(id)).map(
+          (loc) => {
+            const fieldValue =
+              (loc.id === "pt" ? current.pt : current[loc.id]) ?? "";
+            const isInvalid = Boolean(invalid?.[loc.id] || errors?.[loc.id]);
+            return (
+              <TabsContent key={loc.id} value={loc.id} keepMounted={false}>
+                {multiline ? (
+                  <Textarea
+                    id={`${inputId}-${loc.id}`}
+                    className="min-h-24"
+                    data-editor-focus={editorField ? "true" : undefined}
+                    ref={editorControlRef}
+                    required={required && requiredLocale === loc.id}
+                    aria-invalid={isInvalid || undefined}
+                    aria-describedby={
+                      errors?.[loc.id]
+                        ? `${fieldPath ?? label ?? "field"}.${loc.id}-error`
+                        : undefined
+                    }
+                    name={fieldPath ? `${fieldPath}.${loc.id}` : undefined}
+                    placeholder={placeholder}
+                    value={fieldValue}
+                    onChange={(e) => {
+                      onClearError?.(loc.id);
+                      set(loc.id, e.target.value);
+                    }}
+                  />
+                ) : (
+                  <Input
+                    id={`${inputId}-${loc.id}`}
+                    type={type}
+                    data-editor-focus={editorField ? "true" : undefined}
+                    ref={editorControlRef}
+                    required={required && requiredLocale === loc.id}
+                    aria-invalid={isInvalid || undefined}
+                    aria-describedby={
+                      errors?.[loc.id]
+                        ? `${fieldPath ?? label ?? "field"}.${loc.id}-error`
+                        : undefined
+                    }
+                    name={fieldPath ? `${fieldPath}.${loc.id}` : undefined}
+                    placeholder={placeholder}
+                    value={fieldValue}
+                    onChange={(e) => {
+                      onClearError?.(loc.id);
+                      set(loc.id, e.target.value);
+                    }}
+                  />
+                )}
+                <AdminFieldError
+                  id={`${fieldPath ?? label ?? "field"}.${loc.id}-error`}
+                  message={errors?.[loc.id]}
                 />
-              ) : (
-                <Input
-                  id={`${inputId}-${loc.id}`}
-                  type={type}
-                  data-editor-focus={editorField ? "true" : undefined}
-                  ref={editorControlRef}
-                  required={loc.required && required}
-                  aria-invalid={isInvalid || undefined}
-                  aria-describedby={
-                    errors?.[loc.id]
-                      ? `${fieldPath ?? label ?? "field"}.${loc.id}-error`
-                      : undefined
-                  }
-                  name={fieldPath ? `${fieldPath}.${loc.id}` : undefined}
-                  placeholder={placeholder}
-                  value={fieldValue}
-                  onChange={(e) => {
-                    onClearError?.(loc.id);
-                    set(loc.id, e.target.value);
-                  }}
-                />
-              )}
-              <AdminFieldError
-                id={`${fieldPath ?? label ?? "field"}.${loc.id}-error`}
-                message={errors?.[loc.id]}
-              />
-            </TabsContent>
-          );
-        })}
+              </TabsContent>
+            );
+          },
+        )}
       </Tabs>
     </Field>
   );

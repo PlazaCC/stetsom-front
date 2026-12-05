@@ -5,12 +5,16 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
+import type { PublicLegalPageListItemKind } from "./publicLegalPageListItemKind";
 import type { PublicLegalPageListItemLocalizedSlugs } from "./publicLegalPageListItemLocalizedSlugs";
 import type { PublicLegalPageListItemSemanticKey } from "./publicLegalPageListItemSemanticKey";
 
 export interface PublicLegalPageListItem {
   /** @nullable */
   semantic_key: PublicLegalPageListItemSemanticKey;
+  kind: PublicLegalPageListItemKind;
+  /** @nullable */
+  href: string | null;
   slug: string;
   /** Editorial slugs by locale for canonical links */
   localized_slugs: PublicLegalPageListItemLocalizedSlugs;

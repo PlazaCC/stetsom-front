@@ -13,7 +13,10 @@ Use `<I18nInput>` for every field that accepts multilingual content. It renders 
 <I18nInput label="Nome" required value={name} onChange={setName} multiline />
 ```
 
-- PT is always required (red asterisk)
+- Use `required` to show the required-field asterisk. The default native
+  required locale is PT; pass `requiredLocale="any"` when the rule accepts any
+  one complete translation. Validate that group in the form and show field
+  errors on the locale tabs and active control.
 - Unfilled locales show a blue indicator dot
 - Edit one locale at a time; do not render PT/EN/ES text fields side by side
 - Switching locale preserves values already entered in the other locales
@@ -59,7 +62,10 @@ assembling a feature-local dialog:
 - `<AdminReorderDialog>` — launched from a table action; omit `movableItemId`
   when every item may move.
 - `<AdminReorderField>` — used inside an edit form; pass `currentItemId` so only
-  that record is draggable while every other record remains a drop target.
+  that record is draggable while every other record remains a drop target. Its
+  `onChange` callback updates only the owning form's draft; never call an API
+  from the position dialog. Persist the staged order through the form's normal
+  submit path, after validation succeeds.
 - Both wrappers include arrow controls as an accessible alternative to drag.
 - Display positions as `1..n`; keep zero-based `order` values as an API detail.
 - Reordering a filtered or incomplete page is ambiguous. Load the complete
@@ -106,6 +112,13 @@ try {
 
 - `useAdminToast().apiError(error, fallback)` maps Orval error codes to user-facing messages via `getApiErrorMessage`
 - For per-field inline errors, use `<AdminFieldError>`
+- For API-backed forms, use `useApiFormErrors().capture(error)` and pass its
+  locale-specific messages to `I18nInput` or `AdminFieldError`. Keep the toast
+  summary actionable; never discard safe `error.fields` or replace field
+  validation with a generic error.
+- Mark every required control with `required` on `AdminLabel` or
+  `I18nInput`. Group requirements (such as at least one complete locale) still
+  need the asterisk and a clear form-level explanation.
 
 ## BFF Proxy Contract
 

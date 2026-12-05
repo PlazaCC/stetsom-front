@@ -193,6 +193,15 @@ export function BannerFormPage(props: Props) {
           id: initialBanner.id,
           body: buildUpdatePayload(),
         });
+        const position = orderedBanners.findIndex(
+          (banner) => banner.id === initialBanner.id,
+        );
+        if (position >= 0 && position !== initialBanner.order) {
+          await repositionBanner.mutateAsync({
+            id: initialBanner.id,
+            position,
+          });
+        }
       } else {
         return;
       }
@@ -216,27 +225,13 @@ export function BannerFormPage(props: Props) {
     router.push("/admin/banners");
   }
 
-  async function handleReorder(items: Banner[]) {
-    if (!initialBanner) return;
-    const position = items.findIndex((item) => item.id === initialBanner.id);
-    if (position < 0) return;
-
-    const result = await repositionBanner.mutateAsync({
-      id: initialBanner.id,
-      position,
-    });
-    const positions = new Map(
-      result.positions.map((item) => [item.id, item.order]),
-    );
-    setOrderedBanners((current) =>
-      current
-        .map((banner) => ({
-          ...banner,
-          order: positions.get(banner.id) ?? banner.order,
-        }))
-        .sort((a, b) => a.order - b.order),
-    );
-    toast.success("Posição do banner atualizada");
+  function handleReorderChange(items: Banner[]) {
+    if (
+      !initialBanner ||
+      !items.some((banner) => banner.id === initialBanner.id)
+    )
+      return;
+    setOrderedBanners(items);
   }
 
   function handleCancel() {
@@ -255,7 +250,7 @@ export function BannerFormPage(props: Props) {
       isDeleting={deleteBanner.isPending}
       banners={orderedBanners}
       currentBannerId={initialBanner?.id}
-      onReorder={initialBanner ? handleReorder : undefined}
+      onReorderChange={initialBanner ? handleReorderChange : undefined}
       errors={formErrors.errors}
       onClearError={formErrors.clear}
     />

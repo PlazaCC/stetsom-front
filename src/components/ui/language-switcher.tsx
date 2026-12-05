@@ -71,11 +71,11 @@ export function LanguageSwitcher({
         locale: toApiLocale(locale),
       }).catch(() => []);
       const page = pages.find((item) => item.slug === slug);
-      const target =
-        (page &&
-          (page.localized_slugs[toApiLocale(next)] ??
-            page.localized_slugs.pt)) ??
-        slug;
+      const target = page?.localized_slugs[toApiLocale(next)];
+      if (!target) {
+        router.replace({ pathname: "/", query }, { locale: next });
+        return;
+      }
       router.replace(
         { pathname: "/legal/[slug]", params: { slug: target }, query },
         { locale: next },

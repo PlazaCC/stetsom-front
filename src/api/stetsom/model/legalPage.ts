@@ -5,20 +5,28 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
-import type { I18nString } from "./i18nString";
 import type { LegalHtmlI18n } from "./legalHtmlI18n";
+import type { LegalPageAvailableLocalesItem } from "./legalPageAvailableLocalesItem";
+import type { LegalPageKind } from "./legalPageKind";
 import type { LegalPageSemanticKey } from "./legalPageSemanticKey";
 import type { LegalPageSlug } from "./legalPageSlug";
+import type { LegalPageTitle } from "./legalPageTitle";
 
 export interface LegalPage {
   id: string;
   /** @nullable */
   semantic_key: LegalPageSemanticKey;
+  kind: LegalPageKind;
+  /** @nullable */
+  url: string | null;
+  /** Editorial slugs by locale; validated only for available page locales */
   slug: LegalPageSlug;
+  /** @minItems 1 */
+  available_locales: LegalPageAvailableLocalesItem[];
   /** Footer label and page heading, by locale */
-  title: I18nString;
+  title: LegalPageTitle;
   /** Sanitized HTML body, by locale */
-  content: LegalHtmlI18n;
+  content?: LegalHtmlI18n;
   /**
    * Sort order in the footer
    * @minimum -9007199254740991

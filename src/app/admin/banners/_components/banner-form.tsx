@@ -190,7 +190,7 @@ interface BannerFormProps {
   isDeleting?: boolean;
   banners?: Banner[];
   currentBannerId?: string;
-  onReorder?: (items: Banner[]) => Promise<void>;
+  onReorderChange?: (items: Banner[]) => void;
   errors?: Record<string, string>;
   onClearError?: (path?: string) => void;
 }
@@ -206,7 +206,7 @@ export function BannerForm({
   isDeleting,
   banners = [],
   currentBannerId,
-  onReorder,
+  onReorderChange,
   errors = {},
   onClearError,
 }: BannerFormProps) {
@@ -349,7 +349,7 @@ export function BannerForm({
               <div
                 className={cn(
                   "grid gap-4",
-                  !isCreating && currentBannerId && onReorder
+                  !isCreating && currentBannerId && onReorderChange
                     ? "grid-cols-1 sm:grid-cols-2"
                     : "grid-cols-1",
                 )}
@@ -362,7 +362,7 @@ export function BannerForm({
                     placeholder="Ex: LANÇAMENTO"
                   />
                 </div>
-                {!isCreating && currentBannerId && onReorder ? (
+                {!isCreating && currentBannerId && onReorderChange ? (
                   <AdminReorderField
                     label="Posição no carrossel"
                     description="Define a ordem de exibição na página inicial."
@@ -370,7 +370,7 @@ export function BannerForm({
                     items={banners}
                     currentItemId={currentBannerId}
                     getId={(banner) => banner.id}
-                    onSave={onReorder}
+                    onChange={onReorderChange}
                     renderItem={(banner, { isCurrent }) => (
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">

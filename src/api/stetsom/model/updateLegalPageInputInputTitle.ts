@@ -7,13 +7,7 @@
  */
 
 export type UpdateLegalPageInputInputTitle = {
-  /**
-   * @minLength 1
-   * @maxLength 2000
-   */
-  pt: string;
-  /** @maxLength 2000 */
+  pt?: string;
   en?: string;
-  /** @maxLength 2000 */
   es?: string;
 };

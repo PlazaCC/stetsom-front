@@ -6,11 +6,17 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { LegalHtmlI18n } from "./legalHtmlI18n";
+import type { UpdateLegalPageInputAvailableLocalesItem } from "./updateLegalPageInputAvailableLocalesItem";
+import type { UpdateLegalPageInputKind } from "./updateLegalPageInputKind";
 import type { UpdateLegalPageInputSlug } from "./updateLegalPageInputSlug";
 import type { UpdateLegalPageInputTitle } from "./updateLegalPageInputTitle";
 
 export interface UpdateLegalPageInput {
+  kind?: UpdateLegalPageInputKind;
+  url?: string;
   slug?: UpdateLegalPageInputSlug;
+  /** @minItems 1 */
+  available_locales?: UpdateLegalPageInputAvailableLocalesItem[];
   title?: UpdateLegalPageInputTitle;
   content?: LegalHtmlI18n;
   /**

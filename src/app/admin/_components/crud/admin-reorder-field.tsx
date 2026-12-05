@@ -11,13 +11,15 @@ import {
 
 interface AdminReorderFieldProps<T> extends Pick<
   AdminReorderDialogProps<T>,
-  "items" | "getId" | "renderItem" | "onSave"
+  "items" | "getId" | "renderItem"
 > {
   label: string;
   description?: string;
   dialogTitle?: string;
   dialogDescription?: string;
   currentItemId: string;
+  /** Updates the owning form's draft. Persist the order with the form submit. */
+  onChange: (items: T[]) => void;
   disabled?: boolean;
 }
 
@@ -31,7 +33,7 @@ export function AdminReorderField<T>({
   currentItemId,
   getId,
   renderItem,
-  onSave,
+  onChange,
   disabled = false,
 }: AdminReorderFieldProps<T>) {
   const [open, setOpen] = useState(false);
@@ -67,7 +69,7 @@ export function AdminReorderField<T>({
         getId={getId}
         movableItemId={currentItemId}
         renderItem={renderItem}
-        onSave={onSave}
+        onSave={async (nextItems) => onChange(nextItems)}
         saveLabel="Salvar posição"
       />
     </>

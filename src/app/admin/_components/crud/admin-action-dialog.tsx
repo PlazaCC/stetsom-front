@@ -100,7 +100,7 @@ export function AdminActionDialog({
       <DialogContent
         showCloseButton={showCloseButton && !isPending}
         className={cn(
-          "flex max-h-[min(90dvh,56rem)] flex-col gap-0 overflow-hidden p-0",
+          "flex h-fit max-h-[min(90dvh,56rem)] min-h-0 flex-col gap-0 overflow-hidden p-0",
           SIZE_CLASSES[size],
           contentClassName,
         )}

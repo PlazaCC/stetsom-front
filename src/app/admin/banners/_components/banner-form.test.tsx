@@ -322,7 +322,7 @@ describe("BannerForm", () => {
           } as Banner,
         ]}
         currentBannerId="banner-1"
-        onReorder={onReorder}
+        onReorderChange={onReorder}
         errors={{
           display_from: "Data inválida",
           desktop_image_library_id: "Selecione uma imagem",
