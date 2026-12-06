@@ -119,8 +119,9 @@ export function sanitizeUpstreamError(
     "code" in error && typeof error.code === "string" ? error.code : "";
   const code = SAFE_UPSTREAM_CODES.has(rawCode) ? rawCode : fallbackCode;
   const rawFields = "fields" in error && error.fields;
+  const hasFieldErrors = code === "VALIDATION_ERROR" || code === "CONFLICT";
   const fields =
-    code === "VALIDATION_ERROR" && rawFields && typeof rawFields === "object"
+    hasFieldErrors && rawFields && typeof rawFields === "object"
       ? Object.fromEntries(
           Object.entries(rawFields).filter(
             ([key, value]) =>

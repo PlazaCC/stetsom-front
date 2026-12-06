@@ -24,35 +24,7 @@ vi.mock("@/components/ui/switch", () => ({
 }));
 
 describe("product publish settings", () => {
-  it("requires each translated product name before enabling that locale", () => {
-    const dispatch = vi.fn();
-    const state: WizardState = {
-      ...initWizardState("create"),
-      name: { pt: "Produto", en: "" },
-      available_locales: ["pt"],
-    };
-    const { rerender } = render(
-      <StepPublish state={state} dispatch={dispatch} />,
-    );
-    const switches = screen.getAllByRole("switch");
-    expect(switches[0]).toBeDisabled();
-    expect(switches[1]).toBeDisabled();
-    expect(screen.getByText(/preencha o nome em inglês/i)).toBeInTheDocument();
-
-    const translated: WizardState = {
-      ...state,
-      name: { pt: "Produto", en: "Product" },
-    };
-    rerender(<StepPublish state={translated} dispatch={dispatch} />);
-    const availableLocales = screen.getAllByRole("switch");
-    fireEvent.click(availableLocales[1]!);
-    expect(dispatch).toHaveBeenCalledWith({
-      type: "patch_info",
-      patch: { available_locales: ["pt", "en"] },
-    });
-  });
-
-  it("keeps one language selected and dispatches date, status, and export changes", () => {
+  it("keeps publication details without the locale selector", () => {
     const dispatch = vi.fn();
     const state: WizardState = {
       ...initWizardState("edit"),
@@ -63,12 +35,7 @@ describe("product publish settings", () => {
       variations: [],
     };
     render(<StepPublish state={state} dispatch={dispatch} compact />);
-    const switches = screen.getAllByRole("switch");
-    expect(switches[0]).toBeDisabled();
-    expect(switches[1]).toBeDisabled();
-    expect(
-      screen.getByText("— pelo menos um idioma é obrigatório"),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("Publicar nos idiomas")).not.toBeInTheDocument();
     fireEvent.change(
       document.querySelector<HTMLInputElement>('input[type="date"]')!,
       { target: { value: "2026-12-31" } },

@@ -125,11 +125,6 @@ vi.mock("@/app/admin/_components/crud/editor-footer", () => ({
     </footer>
   ),
 }));
-vi.mock("@/app/admin/_components/crud/i18n-locale-group", () => ({
-  I18nLocaleGroup: ({ children }: React.PropsWithChildren) => (
-    <div>{children}</div>
-  ),
-}));
 vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
   I18nInput: ({
     label,

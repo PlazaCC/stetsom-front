@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   invalidate: vi.fn(),
+  apiError: vi.fn(),
+  capture: vi.fn(),
+  clear: vi.fn(),
+  fields: {} as Record<string, string>,
 }));
 vi.mock("@/api/stetsom", () => ({
   deleteApiAttributesId: mocks.remove,
@@ -31,12 +35,27 @@ vi.mock("@tanstack/react-query", () => ({
   useMutation: (options: {
     mutationFn: (value: never) => unknown;
     onSuccess?: () => unknown;
+    onError?: (error: Error) => unknown;
   }) => ({
     isPending: false,
     mutate: async (value: unknown) => {
-      await options.mutationFn(value as never);
-      await options.onSuccess?.();
+      try {
+        await options.mutationFn(value as never);
+        await options.onSuccess?.();
+      } catch (error) {
+        await options.onError?.(error as Error);
+      }
     },
+  }),
+}));
+vi.mock("@/hooks/use-admin-toast", () => ({
+  useAdminToast: () => ({ apiError: mocks.apiError }),
+}));
+vi.mock("@/lib/forms/api-form-errors", () => ({
+  useApiFormErrors: () => ({
+    capture: mocks.capture,
+    clear: mocks.clear,
+    get: (path: string) => mocks.fields[path],
   }),
 }));
 vi.mock("@/app/admin/_components/crud/admin-page-layout", () => ({
@@ -155,10 +174,12 @@ vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
     label,
     value,
     onChange,
+    errors,
   }: {
     label: string;
     value: { pt: string };
     onChange: (value: { pt: string }) => void;
+    errors?: Partial<Record<"pt" | "en" | "es", string>>;
   }) => (
     <label>
       {label}
@@ -167,6 +188,7 @@ vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
         value={value.pt}
         onChange={(event) => onChange({ pt: event.target.value })}
       />
+      {errors?.pt && <span>{errors.pt}</span>}
     </label>
   ),
 }));
@@ -213,8 +235,12 @@ describe("AdminAtributosPage", () => {
       mocks.update,
       mocks.remove,
       mocks.invalidate,
+      mocks.apiError,
+      mocks.capture,
+      mocks.clear,
     ])
       fn.mockReset();
+    mocks.fields = {};
     mocks.create.mockResolvedValue({ id: "c" });
     mocks.update.mockResolvedValue({ id: "a" });
     mocks.remove.mockResolvedValue(undefined);
@@ -223,6 +249,12 @@ describe("AdminAtributosPage", () => {
 
   it("filters accents across locales, sorts the list and reports the filtered count", () => {
     render(<AdminAtributosPage />);
+    expect(
+      within(screen.getByRole("article", { name: "Potência RMS" })).getByRole(
+        "img",
+        { name: "Idiomas: Português, Inglês" },
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("2 atributos")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Buscar atributo" }), {
       target: { value: "potencia" },
@@ -287,5 +319,21 @@ describe("AdminAtributosPage", () => {
       }),
     );
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("b"));
+  });
+
+  it("shows API field errors and reports failed saves", async () => {
+    mocks.fields["name.pt"] = "Informe o nome do atributo.";
+    render(<AdminAtributosPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Novo atributo" }));
+    expect(screen.getByText("Informe o nome do atributo.")).toBeInTheDocument();
+
+    const error = new Error("invalid name");
+    mocks.create.mockRejectedValueOnce(error);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(mocks.capture).toHaveBeenCalledWith(error));
+    expect(mocks.apiError).toHaveBeenCalledWith(
+      error,
+      "Revise os campos destacados.",
+    );
   });
 });

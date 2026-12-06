@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { GeneralEditor } from "./general-editor";
-import { initWizardState } from "./wizard-store";
+import { initWizardState, type WizardState } from "./wizard-store";
 
 vi.mock("@/components/ui/combobox", () => ({
   Combobox: ({
@@ -60,16 +60,39 @@ vi.mock("@/components/ui/tooltip", () => ({
 vi.mock("@/app/admin/_components/crud/image-guidance", () => ({
   ImageGuidance: () => <p>Orientação da imagem</p>,
 }));
+vi.mock("@/components/ui/switch", () => ({
+  Switch: ({
+    checked,
+    disabled,
+    onCheckedChange,
+    "aria-label": label,
+  }: {
+    checked: boolean;
+    disabled?: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    "aria-label"?: string;
+  }) => (
+    <input
+      aria-label={label}
+      role="switch"
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      onChange={(event) => onCheckedChange(event.target.checked)}
+    />
+  ),
+}));
 vi.mock("./image-gallery", () => ({
   ImageGallery: () => <div>Galeria de imagens</div>,
 }));
 
 describe("GeneralEditor localization and UX", () => {
-  it("uses one locale selector for product name and description while preserving translations", () => {
+  it("uses independent locale selectors for product name and description", () => {
     const dispatch = vi.fn();
     const onClearError = vi.fn();
-    const state = {
+    const state: WizardState = {
       ...initWizardState("create"),
+      available_locales: ["pt", "en"],
       name: { pt: "Produto", en: "Product" },
       description: { pt: "Descrição", en: "Description" },
     };
@@ -88,19 +111,33 @@ describe("GeneralEditor localization and UX", () => {
     );
 
     expect(
-      screen.getByRole("tablist", { name: "Idioma do conteúdo" }),
+      screen.getByRole("tablist", { name: "Idioma de Nome do produto" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
-    expect(screen.getAllByRole("tablist")).toHaveLength(1);
+    expect(
+      screen.getByRole("tablist", { name: "Idioma de Descrição" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.getAllByRole("tablist")).toHaveLength(2);
     expect(screen.getByPlaceholderText("Ex: ST-4000EQ")).toHaveValue("Produto");
     expect(screen.getByPlaceholderText("Descrição do produto...")).toHaveValue(
       "Descrição",
     );
     expect(screen.getByText("Orientação da imagem")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
-    expect(screen.getAllByRole("tablist")).toHaveLength(1);
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Nome do produto" }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
     expect(screen.getByPlaceholderText("Ex: ST-4000EQ")).toHaveValue("Product");
+    expect(screen.getByPlaceholderText("Descrição do produto...")).toHaveValue(
+      "Descrição",
+    );
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Descrição" }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
     expect(screen.getByPlaceholderText("Descrição do produto...")).toHaveValue(
       "Description",
     );
@@ -112,6 +149,49 @@ describe("GeneralEditor localization and UX", () => {
       type: "patch_info",
       patch: { name: { pt: "Produto", en: "Amplifier" } },
     });
+  });
+
+  it("puts locale availability first and shows fields only for enabled locales", () => {
+    const dispatch = vi.fn();
+    const state = {
+      ...initWizardState("create"),
+      available_locales: ["pt"] as ("pt" | "en" | "es")[],
+      name: { pt: "Produto", en: "Product" },
+      description: { pt: "Descrição", en: "Description" },
+    };
+    const props = {
+      state,
+      dispatch,
+      categories: [],
+      lines: [],
+    };
+    const { rerender } = render(<GeneralEditor {...props} />);
+
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Disponível em Inglês" }),
+    );
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "patch_info",
+      patch: { available_locales: ["pt", "en"] },
+    });
+
+    rerender(
+      <GeneralEditor
+        {...props}
+        state={{ ...state, available_locales: ["pt", "en"] }}
+      />,
+    );
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(
+      screen.queryByRole("switch", { name: "Disponível em Espanhol" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "PT",
+      "EN",
+      "PT",
+      "EN",
+    ]);
   });
 
   it("filters line choices to the selected category and shows field errors", () => {

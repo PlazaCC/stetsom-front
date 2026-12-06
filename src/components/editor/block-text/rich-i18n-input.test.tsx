@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { I18nString } from "@/api/stetsom/model";
 
@@ -60,41 +60,42 @@ describe("RichI18nInput", () => {
     });
   });
 
-  it("follows a shared locale selector without rendering another tab strip", () => {
-    const onChange = vi.fn();
-    const onLocaleChange = vi.fn();
-    const value: I18nString = { pt: "<p>Texto</p>", en: "<p>Text</p>" };
-    const { rerender } = render(
-      <RichI18nInput
-        label="Conteúdo"
-        variant="description"
-        value={value}
-        activeLocale="pt"
-        showLocaleTabs={false}
-        onLocaleChange={onLocaleChange}
-        onChange={onChange}
-      />,
+  it("keeps rich field locale selectors independent", () => {
+    const onDescriptionChange = vi.fn();
+    const onTermsChange = vi.fn();
+    const description: I18nString = {
+      pt: "<p>Descrição</p>",
+      en: "<p>Description</p>",
+    };
+    const terms: I18nString = { pt: "<p>Termos</p>", en: "<p>Terms</p>" };
+    render(
+      <>
+        <RichI18nInput
+          label="Descrição"
+          variant="description"
+          value={description}
+          onChange={onDescriptionChange}
+        />
+        <RichI18nInput
+          label="Termos"
+          variant="description"
+          value={terms}
+          onChange={onTermsChange}
+        />
+      </>,
     );
 
-    expect(screen.getAllByRole("textbox")).toHaveLength(1);
-    expect(screen.getByRole("textbox", { name: "Conteúdo (PT)" })).toHaveValue(
-      "<p>Texto</p>",
+    expect(screen.getAllByRole("tablist")).toHaveLength(2);
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Descrição" }),
+      ).getByRole("tab", { name: /EN/ }),
     );
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
-
-    rerender(
-      <RichI18nInput
-        label="Conteúdo"
-        variant="description"
-        value={value}
-        activeLocale="en"
-        showLocaleTabs={false}
-        onLocaleChange={onLocaleChange}
-        onChange={onChange}
-      />,
+    expect(screen.getByRole("textbox", { name: "Descrição (EN)" })).toHaveValue(
+      "<p>Description</p>",
     );
-    expect(screen.getByRole("textbox", { name: "Conteúdo (EN)" })).toHaveValue(
-      "<p>Text</p>",
+    expect(screen.getByRole("textbox", { name: "Termos (PT)" })).toHaveValue(
+      "<p>Termos</p>",
     );
   });
 });

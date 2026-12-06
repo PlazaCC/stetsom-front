@@ -32,6 +32,11 @@ vi.mock("@tanstack/react-query", () => ({
     onError?: (error: Error) => unknown;
   }) => ({
     isPending: false,
+    mutate: (value: unknown) => {
+      void Promise.resolve(options.mutationFn(value as never))
+        .then(() => options.onSuccess?.())
+        .catch((error) => options.onError?.(error as Error));
+    },
     mutateAsync: async (value: unknown) => {
       try {
         const result = await options.mutationFn(value as never);
@@ -116,7 +121,9 @@ vi.mock("@/app/admin/_components/crud/admin-status-toggle", () => ({
   ),
 }));
 vi.mock("@/app/admin/_components/crud/status-badge", () => ({
-  StatusBadge: ({ status }: { status: string }) => <span>{status}</span>,
+  StatusBadge: ({ status, label }: { status: string; label?: string }) => (
+    <span>{label ?? status}</span>
+  ),
 }));
 vi.mock("@/app/admin/_components/crud/admin-row-actions", () => ({
   AdminRowActions: ({ children }: React.PropsWithChildren) => (
@@ -165,7 +172,10 @@ describe("BannersContent", () => {
 
   it("filters by locale and status and clears reorder while filters are active", () => {
     render(<BannersContent />);
-    expect(screen.getByText("PT, EN")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Idiomas: Português, Inglês" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Visível")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute(
       "href",
       "/admin/banners/banner-1",
@@ -186,6 +196,28 @@ describe("BannersContent", () => {
     ).toBeInTheDocument();
   });
 
+  it("searches banner names and clears the search from its filter chip", async () => {
+    render(<BannersContent />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Procurar" }), {
+      target: { value: "  STM0803  " },
+    });
+
+    await waitFor(() =>
+      expect(mocks.params.at(-1)).toMatchObject({ q: "STM0803" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Remover filtro Busca: STM0803" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mover banner" })).toBeDisabled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remover filtro Busca: STM0803" }),
+    );
+    await waitFor(() =>
+      expect(mocks.params.at(-1)).toMatchObject({ q: undefined }),
+    );
+  });
+
   it("toggles status and reorders unfiltered banners with query invalidation", async () => {
     render(<BannersContent />);
     fireEvent.click(screen.getByRole("button", { name: "Alternar status" }));
@@ -200,6 +232,19 @@ describe("BannersContent", () => {
       expect(mocks.reposition).toHaveBeenCalledWith("banner-1", {
         position: 2,
       }),
+    );
+  });
+
+  it("reports API errors when changing banner status fails", async () => {
+    mocks.update.mockRejectedValueOnce(new Error("offline"));
+    render(<BannersContent />);
+    fireEvent.click(screen.getByRole("button", { name: "Alternar status" }));
+
+    await waitFor(() =>
+      expect(mocks.apiError).toHaveBeenCalledWith(
+        expect.any(Error),
+        "Não foi possível alterar o status do banner",
+      ),
     );
   });
 

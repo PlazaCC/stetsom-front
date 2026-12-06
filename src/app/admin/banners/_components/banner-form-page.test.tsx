@@ -99,10 +99,13 @@ vi.mock("./banner-form", async () => {
           }
         />
         <input
-          aria-label="Locale"
-          value={draft.locale}
+          aria-label="Idiomas disponíveis"
+          value={draft.available_locales.join(",")}
           onChange={(event) =>
-            onDraftChange("locale", event.target.value as never)
+            onDraftChange(
+              "available_locales",
+              event.target.value.split(",").filter(Boolean) as never,
+            )
           }
         />
         <input
@@ -125,6 +128,17 @@ vi.mock("./banner-form", async () => {
             } as never)
           }
         />
+        <select
+          aria-label="Status"
+          value={draft.status}
+          onChange={(event) =>
+            onDraftChange("status", event.target.value as never)
+          }
+        >
+          <option value="ACTIVE">Ativo</option>
+          <option value="INACTIVE">Inativo</option>
+          <option value="SCHEDULED">Agendado</option>
+        </select>
         <input
           aria-label="Início"
           type="date"
@@ -203,6 +217,10 @@ describe("BannerFormPage", () => {
   it("validates the draft and creates a localized banner with a whole-day schedule", async () => {
     api.create.mockResolvedValue({ banner: { id: "banner-1" } });
     renderForm();
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Idiomas disponíveis" }),
+      { target: { value: "pt,en" } },
+    );
     fireEvent.click(screen.getByRole("button", { name: "Salvar banner" }));
     expect(toast.error).toHaveBeenCalledWith(
       "Revise o banner antes de salvar",
@@ -239,6 +257,9 @@ describe("BannerFormPage", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Título PT" }), {
       target: { value: "Oferta" },
     });
+    fireEvent.change(screen.getByRole("combobox", { name: "Status" }), {
+      target: { value: "SCHEDULED" },
+    });
     fireEvent.change(screen.getByLabelText("Início"), {
       target: { value: "2026-12-01" },
     });
@@ -255,7 +276,7 @@ describe("BannerFormPage", () => {
           product_id: null,
           desktop_image_library_id: "asset-desktop",
           title: { pt: "Oferta", en: "Sale" },
-          available_locales: ["pt"],
+          available_locales: ["pt", "en"],
           display_from: new Date("2026-12-01T00:00:00").toISOString(),
           display_until: new Date("2026-12-02T23:59:59.999").toISOString(),
         }),
@@ -263,6 +284,33 @@ describe("BannerFormPage", () => {
     );
     expect(router.push).toHaveBeenCalledWith("/admin/banners");
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("creates a banner without destination and omits schedule dates unless scheduled", async () => {
+    api.create.mockResolvedValue({ banner: { id: "banner-without-link" } });
+    renderForm();
+    fireEvent.change(screen.getByRole("textbox", { name: "Nome" }), {
+      target: { value: "Banner institucional" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Imagem desktop" }), {
+      target: { value: "asset-desktop" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar banner" }));
+
+    await waitFor(() =>
+      expect(api.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "Banner institucional",
+          product_id: null,
+          href: null,
+          link_url: null,
+          status: "ACTIVE",
+          display_from: null,
+          display_until: null,
+        }),
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("updates, reorders, deletes and cancels an existing banner", async () => {
@@ -340,9 +388,10 @@ describe("BannerFormPage", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Link do produto" }), {
       target: { value: "?campaign=summer" },
     });
-    fireEvent.change(screen.getByRole("textbox", { name: "Locale" }), {
-      target: { value: "es" },
-    });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Idiomas disponíveis" }),
+      { target: { value: "pt,es" } },
+    );
     fireEvent.click(screen.getByRole("button", { name: "Salvar banner" }));
 
     await waitFor(() =>
@@ -353,7 +402,7 @@ describe("BannerFormPage", () => {
           link_url: "?campaign=summer",
           title: null,
           mobile_image_library_id: null,
-          available_locales: ["es"],
+          available_locales: ["pt", "es"],
           display_from: null,
           display_until: null,
         }),

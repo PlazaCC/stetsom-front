@@ -7,6 +7,7 @@ import {
 } from "@/api/stetsom";
 import type { DepartmentConfigItem } from "@/api/stetsom/model";
 import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { useAdminToast } from "@/hooks/use-admin-toast";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Mail, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -53,6 +56,8 @@ export function DepartmentRoutingModal({
   initialDepartments,
 }: DepartmentRoutingModalProps) {
   const queryClient = useQueryClient();
+  const toast = useAdminToast();
+  const formErrors = useApiFormErrors();
   const [rows, setRows] = useState<DraftRow[]>(() =>
     initialDepartments.map((department) => ({
       ...department,
@@ -86,7 +91,10 @@ export function DepartmentRoutingModal({
       ]);
       onClose();
     },
-    onError: (issue) => setError(issue.message),
+    onError: (issue) => {
+      formErrors.capture(issue);
+      toast.apiError(issue, "Não foi possível salvar os encaminhamentos.");
+    },
   });
 
   function change(key: string, update: (row: DraftRow) => DraftRow) {
@@ -158,103 +166,134 @@ export function DepartmentRoutingModal({
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="-mx-4 space-y-4 px-4 py-1">
-            {rows.map((row, index) => (
-              <fieldset
-                key={row.key}
-                disabled={save.isPending}
-                className="min-w-0 rounded-card border bg-card p-4"
-              >
-                <legend className="sr-only">Departamento {index + 1}</legend>
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <p className="min-w-0 truncate font-medium">
-                    {row.label.pt.trim() || "Novo departamento"}
-                  </p>
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="ghost"
-                    className="text-destructive"
-                    aria-label={`Remover departamento ${index + 1}`}
-                    onClick={() => {
-                      setError("");
-                      setRows((current) =>
-                        current.filter(({ key }) => key !== row.key),
-                      );
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <I18nInput
-                    label="Nome no formulário"
-                    className="min-w-0 sm:col-span-2"
-                    fieldPath={`contact_departments.${index}.label`}
-                    required
-                    value={row.label}
-                    editorControlRef={(input) => {
-                      if (input && focusRow.current === row.key) {
-                        focusRow.current = null;
-                        input.focus();
+            {rows.map((row, index) => {
+              const labelPath = `contact_departments.${index}.label`;
+              const emailPath = `contact_departments.${index}.email`;
+              const slugPath = `contact_departments.${index}.slug`;
+              const emailErrorId = `department-email-error-${row.key}`;
+              const slugErrorId = `department-slug-error-${row.key}`;
+              const emailError = formErrors.get(emailPath);
+              const slugError = formErrors.get(slugPath);
+              return (
+                <fieldset
+                  key={row.key}
+                  disabled={save.isPending}
+                  className="min-w-0 rounded-card border bg-card p-4"
+                >
+                  <legend className="sr-only">Departamento {index + 1}</legend>
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <p className="min-w-0 truncate font-medium">
+                      {row.label.pt.trim() || "Novo departamento"}
+                    </p>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      className="text-destructive"
+                      aria-label={`Remover departamento ${index + 1}`}
+                      onClick={() => {
+                        setError("");
+                        formErrors.clear();
+                        setRows((current) =>
+                          current.filter(({ key }) => key !== row.key),
+                        );
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <I18nInput
+                      label="Nome no formulário"
+                      className="min-w-0 sm:col-span-2"
+                      fieldPath={labelPath}
+                      errors={{
+                        pt: formErrors.get(`${labelPath}.pt`),
+                        en: formErrors.get(`${labelPath}.en`),
+                        es: formErrors.get(`${labelPath}.es`),
+                      }}
+                      onClearError={(locale) =>
+                        formErrors.clear(`${labelPath}.${locale}`)
                       }
-                    }}
-                    onChange={(label) =>
-                      change(row.key, (current) => ({
-                        ...current,
-                        label,
-                        slug:
-                          !current.saved &&
-                          (!current.slug ||
-                            current.slug === slugify(current.label.pt))
-                            ? slugify(label.pt)
-                            : current.slug,
-                      }))
-                    }
-                  />
-                  <Field>
-                    <FieldLabel htmlFor={`email-${row.key}`}>
-                      E-mail de destino
-                    </FieldLabel>
-                    <Input
-                      id={`email-${row.key}`}
-                      type="email"
-                      value={row.email}
                       required
-                      onChange={(event) =>
+                      value={row.label}
+                      editorControlRef={(input) => {
+                        if (input && focusRow.current === row.key) {
+                          focusRow.current = null;
+                          input.focus();
+                        }
+                      }}
+                      onChange={(label) =>
                         change(row.key, (current) => ({
                           ...current,
-                          email: event.target.value,
+                          label,
+                          slug:
+                            !current.saved &&
+                            (!current.slug ||
+                              current.slug === slugify(current.label.pt))
+                              ? slugify(label.pt)
+                              : current.slug,
                         }))
                       }
                     />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor={`slug-${row.key}`}>
-                      Identificador
-                    </FieldLabel>
-                    <Input
-                      id={`slug-${row.key}`}
-                      value={row.slug}
-                      readOnly={row.saved}
-                      pattern={row.saved ? undefined : "[a-z0-9_]+"}
-                      required
-                      aria-describedby={`slug-help-${row.key}`}
-                      onChange={(event) =>
-                        change(row.key, (current) => ({
-                          ...current,
-                          slug: event.target.value,
-                        }))
-                      }
-                    />
-                    <FieldDescription id={`slug-help-${row.key}`}>
-                      {row.saved
-                        ? "Não pode ser alterado após salvar."
-                        : "Gerado pelo nome em português."}
-                    </FieldDescription>
-                  </Field>
-                </div>
-              </fieldset>
-            ))}
+                    <Field>
+                      <FieldLabel htmlFor={`email-${row.key}`}>
+                        E-mail de destino
+                      </FieldLabel>
+                      <Input
+                        id={`email-${row.key}`}
+                        name={emailPath}
+                        type="email"
+                        value={row.email}
+                        required
+                        aria-invalid={emailError ? true : undefined}
+                        aria-describedby={emailError ? emailErrorId : undefined}
+                        onChange={(event) => {
+                          formErrors.clear(emailPath);
+                          change(row.key, (current) => ({
+                            ...current,
+                            email: event.target.value,
+                          }));
+                        }}
+                      />
+                      <AdminFieldError id={emailErrorId} message={emailError} />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`slug-${row.key}`}>
+                        Identificador
+                      </FieldLabel>
+                      <Input
+                        id={`slug-${row.key}`}
+                        name={slugPath}
+                        value={row.slug}
+                        readOnly={row.saved}
+                        pattern={row.saved ? undefined : "[a-z0-9_]+"}
+                        required
+                        aria-invalid={slugError ? true : undefined}
+                        aria-describedby={
+                          slugError
+                            ? `slug-help-${row.key} ${slugErrorId}`
+                            : `slug-help-${row.key}`
+                        }
+                        onChange={(event) => {
+                          formErrors.clear(slugPath);
+                          change(row.key, (current) => ({
+                            ...current,
+                            slug: event.target.value,
+                          }));
+                        }}
+                      />
+                      <FieldDescription id={`slug-help-${row.key}`}>
+                        {row.saved
+                          ? "Não pode ser alterado após salvar."
+                          : "Gerado pelo nome em português."}
+                      </FieldDescription>
+                      <AdminFieldError id={slugErrorId} message={slugError} />
+                    </Field>
+                  </div>
+                </fieldset>
+              );
+            })}
             {rows.length ? (
               <>
                 <p className="text-sm text-muted-foreground">

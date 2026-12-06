@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { FieldSpec } from "./section-field-spec";
@@ -522,7 +522,7 @@ describe("SectionFormRenderer", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
-  it("uses one locale selector for translated fields across the section", () => {
+  it("uses independent locale selectors for translated fields across the section", () => {
     const onChange = vi.fn();
     const fields: FieldSpec[] = [
       { kind: "i18n", key: "title", label: "Título" },
@@ -547,15 +547,26 @@ describe("SectionFormRenderer", () => {
       />,
     );
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getAllByRole("tablist")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
     expect(
       screen.queryByRole("textbox", { name: "URL personalizada" }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Título" }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
     expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue(
       "Title",
+    );
+    expect(screen.getByRole("textbox", { name: "Texto" })).toHaveValue("Corpo");
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Texto" }),
+      ).getByRole("tab", { name: /EN/ }),
     );
     expect(screen.getByRole("textbox", { name: "Texto" })).toHaveValue("Body");
     fireEvent.change(screen.getByRole("textbox", { name: "Título" }), {
@@ -603,9 +614,13 @@ describe("SectionFormRenderer", () => {
       />,
     );
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
     expect(screen.getByText(/EN:/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Vídeo" }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
     expect(screen.getByRole("textbox", { name: "Vídeo" })).toHaveValue(
       "https://example.com/video",
     );
@@ -661,7 +676,7 @@ describe("SectionFormRenderer", () => {
       <SectionFormRenderer fields={fields} data={data} onChange={vi.fn()} />,
     );
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
     expect(
       screen.getByText(/ES: Use um link do YouTube ou do Vimeo/),
     ).toBeInTheDocument();

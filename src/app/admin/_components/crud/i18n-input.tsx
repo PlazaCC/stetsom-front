@@ -7,7 +7,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { AdminFieldError } from "./admin-field-error";
-import { useI18nLocaleGroupLocale } from "./i18n-locale-group";
 import {
   I18N_LOCALES,
   I18nLocaleTabs,
@@ -41,17 +40,13 @@ interface I18nInputProps {
   editorControlRef?: (
     control: HTMLInputElement | HTMLTextAreaElement | null,
   ) => void;
-  /** Use a parent locale selector when several translated fields share one tab. */
-  activeLocale?: Locale;
-  onLocaleChange?: (locale: Locale) => void;
-  showLocaleTabs?: boolean;
   /** Restrict editable tabs to the record's enabled locales. */
   availableLocales?: readonly Locale[];
 }
 
 /**
  * Single field that edits an `I18nString` ({ pt, en?, es? }) through PT/EN/ES
- * tabs. PT is the default required locale, while `any` supports group validation.
+ * tabs. PT is the default required locale, while `any` supports form-level validation.
  * Reused across every CMS form that persists a
  * multilingual value (products, categories, templates, attributes, banners,
  * blocks). Built on shadcn `Field`, `Tabs` and `Input`/`Textarea`.
@@ -72,16 +67,11 @@ export function I18nInput({
   onClearError,
   editorField,
   editorControlRef,
-  activeLocale,
-  onLocaleChange,
-  showLocaleTabs = true,
   availableLocales = I18N_LOCALES.map(({ id }) => id),
 }: I18nInputProps) {
   const [selectedLocale, setSelectedLocale] = useState<Locale>("pt");
-  const groupLocale = useI18nLocaleGroupLocale();
-  const requestedActive = activeLocale ?? groupLocale ?? selectedLocale;
-  const active = availableLocales.includes(requestedActive)
-    ? requestedActive
+  const active = availableLocales.includes(selectedLocale)
+    ? selectedLocale
     : (availableLocales[0] ?? "pt");
   const inputId = useId();
   const current: I18nString = value ?? { pt: "" };
@@ -100,7 +90,6 @@ export function I18nInput({
         onValueChange={(v) => {
           const next = v as Locale;
           setSelectedLocale(next);
-          onLocaleChange?.(next);
         }}
         className="gap-1.5"
       >
@@ -111,14 +100,13 @@ export function I18nInput({
               {required && <span className="text-destructive">*</span>}
             </FieldLabel>
           )}
-          {showLocaleTabs && !groupLocale && (
-            <I18nLocaleTabs
-              value={current}
-              invalid={invalid}
-              errors={errors}
-              locales={availableLocales}
-            />
-          )}
+          <I18nLocaleTabs
+            value={current}
+            invalid={invalid}
+            errors={errors}
+            ariaLabel={label ? `Idioma de ${label}` : "Idioma do campo"}
+            locales={availableLocales}
+          />
         </div>
 
         {/* Only the active panel is mounted (keepMounted={false}). Keeping

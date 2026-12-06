@@ -6,10 +6,9 @@ import type { I18nString } from "@/api/stetsom/model";
 import type { WarrantyFloatConfig } from "@/api/stetsom/model/warrantyFloatConfig";
 import { AdminFormSection } from "@/app/admin/_components/crud/admin-form-section";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
-import { I18nLocaleGroup } from "@/app/admin/_components/crud/i18n-locale-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAdminToast } from "@/hooks/use-admin-toast";
-import { getApiErrorMessage } from "@/lib/api/error-utils";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { WARRANTY_FLOAT_ROUTE_OPTIONS } from "@/lib/warranty-float";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
@@ -25,6 +24,7 @@ export function WarrantyFloatPanel({
 }) {
   const queryClient = useQueryClient();
   const toast = useAdminToast();
+  const formErrors = useApiFormErrors();
   const { data, isError, isLoading, refetch } = useGetApiConfig();
   const [localConfig, setLocalConfig] = useState<WarrantyFloatConfig | null>(
     null,
@@ -43,6 +43,7 @@ export function WarrantyFloatPanel({
       return patchApiConfig({ warranty_float: config });
     },
     onSuccess: async () => {
+      formErrors.clear();
       setEdited(false);
       setLocalConfig(null);
       await queryClient.invalidateQueries({
@@ -50,11 +51,13 @@ export function WarrantyFloatPanel({
       });
       toast.success("Configuração de garantia salva com sucesso");
     },
-    onError: (error) =>
-      toast.error(
+    onError: (error) => {
+      formErrors.capture(error);
+      toast.apiError(
+        error,
         "Não foi possível salvar a configuração de garantia",
-        getApiErrorMessage(error, "Tente novamente."),
-      ),
+      );
+    },
   });
 
   const save = useCallback(() => {
@@ -118,23 +121,35 @@ export function WarrantyFloatPanel({
           </label>
 
           <div className="grid gap-5 rounded-lg border border-border bg-muted/20 p-4">
-            <I18nLocaleGroup values={[config.label, config.href]}>
-              <I18nInput
-                label="Texto do botão"
-                required
-                value={config.label}
-                placeholder="Garantia"
-                onChange={(value) => updateI18n("label", value)}
-              />
-              <I18nInput
-                label="URL do sistema de garantia"
-                required
-                type="url"
-                value={config.href}
-                placeholder="https://..."
-                onChange={(value) => updateI18n("href", value)}
-              />
-            </I18nLocaleGroup>
+            <I18nInput
+              label="Texto do botão"
+              required
+              value={config.label}
+              placeholder="Garantia"
+              onChange={(value) => updateI18n("label", value)}
+              fieldPath="label"
+              errors={{
+                pt: formErrors.get("label.pt"),
+                en: formErrors.get("label.en"),
+                es: formErrors.get("label.es"),
+              }}
+              onClearError={(locale) => formErrors.clear(`label.${locale}`)}
+            />
+            <I18nInput
+              label="URL do sistema de garantia"
+              required
+              type="url"
+              value={config.href}
+              placeholder="https://..."
+              onChange={(value) => updateI18n("href", value)}
+              fieldPath="href"
+              errors={{
+                pt: formErrors.get("href.pt"),
+                en: formErrors.get("href.en"),
+                es: formErrors.get("href.es"),
+              }}
+              onClearError={(locale) => formErrors.clear(`href.${locale}`)}
+            />
             <p className="-mt-2 text-xs text-muted-foreground">
               PT é obrigatório. Quando EN ou ES estiverem vazios, o site usa o
               valor em português automaticamente.

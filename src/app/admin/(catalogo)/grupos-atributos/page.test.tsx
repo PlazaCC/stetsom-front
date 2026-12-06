@@ -20,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   invalidate: vi.fn(),
   apiError: vi.fn(),
   error: vi.fn(),
+  capture: vi.fn(),
+  clear: vi.fn(),
+  fields: {} as Record<string, string>,
 }));
 vi.mock("@/api/stetsom", () => ({
   deleteApiAttributeGroupsId: mocks.remove,
@@ -52,6 +55,13 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@/hooks/use-admin-toast", () => ({
   useAdminToast: () => ({ apiError: mocks.apiError, error: mocks.error }),
+}));
+vi.mock("@/lib/forms/api-form-errors", () => ({
+  useApiFormErrors: () => ({
+    capture: mocks.capture,
+    clear: mocks.clear,
+    get: (path: string) => mocks.fields[path],
+  }),
 }));
 vi.mock("@/app/admin/_components/crud/admin-page-layout", () => ({
   AdminPageLayout: ({ children }: React.PropsWithChildren) => (
@@ -143,10 +153,12 @@ vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
     label,
     value,
     onChange,
+    errors,
   }: {
     label: string;
     value: { pt: string };
     onChange: (value: { pt: string }) => void;
+    errors?: Partial<Record<"pt" | "en" | "es", string>>;
   }) => (
     <label>
       {label}
@@ -155,6 +167,7 @@ vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
         value={value.pt}
         onChange={(event) => onChange({ pt: event.target.value })}
       />
+      {errors?.pt && <span>{errors.pt}</span>}
     </label>
   ),
 }));
@@ -199,8 +212,11 @@ describe("AdminGruposAtributosPage", () => {
       mocks.invalidate,
       mocks.apiError,
       mocks.error,
+      mocks.capture,
+      mocks.clear,
     ])
       fn.mockReset();
+    mocks.fields = {};
     mocks.create.mockResolvedValue({ id: "group-2" });
     mocks.update.mockResolvedValue({ id: "group-1" });
     mocks.remove.mockRejectedValue(new Error("in use"));
@@ -209,6 +225,11 @@ describe("AdminGruposAtributosPage", () => {
 
   it("creates and edits translated attribute groups", async () => {
     render(<AdminGruposAtributosPage />);
+    expect(
+      within(screen.getByRole("article", { name: "Áudio" })).getByRole("img", {
+        name: "Idiomas: Português, Inglês",
+      }),
+    ).toBeInTheDocument();
     fireEvent.click(
       screen.getAllByRole("button", {
         name: "Novo grupo",
@@ -257,5 +278,25 @@ describe("AdminGruposAtributosPage", () => {
       expect.stringContaining("templates e produtos"),
     );
     expect(mocks.apiError).not.toHaveBeenCalled();
+  });
+
+  it("shows API field errors and captures failed saves", async () => {
+    mocks.fields["name.pt"] = "Informe o nome do grupo.";
+    render(<AdminGruposAtributosPage />);
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Novo grupo",
+      })[0] as HTMLButtonElement,
+    );
+    expect(screen.getByText("Informe o nome do grupo.")).toBeInTheDocument();
+
+    const error = new Error("invalid name");
+    mocks.create.mockRejectedValueOnce(error);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(mocks.capture).toHaveBeenCalledWith(error));
+    expect(mocks.apiError).toHaveBeenCalledWith(
+      error,
+      "Revise os campos destacados.",
+    );
   });
 });

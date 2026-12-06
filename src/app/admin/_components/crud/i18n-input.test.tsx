@@ -1,7 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { I18nInput } from "./i18n-input";
-import { I18nLocaleGroup } from "./i18n-locale-group";
 
 describe("I18nInput", () => {
   it("shows one locale field at a time and preserves other translations", async () => {
@@ -37,51 +36,25 @@ describe("I18nInput", () => {
     expect(screen.getByRole("textbox")).toHaveValue("Nome");
   });
 
-  it("follows a shared locale selector without rendering duplicate translation controls", () => {
-    const onChange = vi.fn();
-    const { rerender } = render(
-      <I18nInput
-        label="Título"
-        value={{ pt: "Título", en: "Title" }}
-        activeLocale="pt"
-        showLocaleTabs={false}
-        onChange={onChange}
-      />,
-    );
-
-    expect(screen.getAllByRole("textbox")).toHaveLength(1);
-    expect(screen.getByRole("textbox")).toHaveValue("Título");
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
-
-    rerender(
-      <I18nInput
-        label="Título"
-        value={{ pt: "Título", en: "Title" }}
-        activeLocale="en"
-        showLocaleTabs={false}
-        onChange={onChange}
-      />,
-    );
-
-    expect(screen.getByRole("textbox")).toHaveValue("Title");
-  });
-
-  it("uses one locale selector across related fields in a CMS form", () => {
+  it("keeps locale selectors independent across translated fields", () => {
     const onNameChange = vi.fn();
     const onSlugChange = vi.fn();
     const name = { pt: "Amplificador", en: "Amplifier" };
     const slug = { pt: "amplificador", en: "amplifier" };
     render(
-      <I18nLocaleGroup values={[name, slug]}>
+      <>
         <I18nInput label="Nome" value={name} onChange={onNameChange} />
         <I18nInput label="Path público" value={slug} onChange={onSlugChange} />
-      </I18nLocaleGroup>,
+      </>,
     );
 
+    expect(screen.getAllByRole("tablist")).toHaveLength(2);
     expect(
-      screen.getByRole("tablist", { name: "Idioma do conteúdo" }),
+      screen.getByRole("tablist", { name: "Idioma de Nome" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(
+      screen.getByRole("tablist", { name: "Idioma de Path público" }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
     expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue(
       "Amplificador",
@@ -90,19 +63,23 @@ describe("I18nInput", () => {
       "amplificador",
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
+    fireEvent.click(
+      within(screen.getByRole("tablist", { name: "Idioma de Nome" })).getByRole(
+        "tab",
+        { name: /EN/ },
+      ),
+    );
     expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue(
       "Amplifier",
     );
     expect(screen.getByRole("textbox", { name: "Path público" })).toHaveValue(
-      "amplifier",
+      "amplificador",
     );
   });
 
   it("keeps translated URL and multiline fields accessible while clearing optional locales", () => {
     const onChange = vi.fn();
     const onClearError = vi.fn();
-    const onLocaleChange = vi.fn();
     const editorControlRef = vi.fn();
     const value = { pt: "https://exemplo.test", en: "https://example.test" };
     const view = render(
@@ -111,7 +88,6 @@ describe("I18nInput", () => {
         value={value}
         onChange={onChange}
         onClearError={onClearError}
-        onLocaleChange={onLocaleChange}
         fieldPath="website"
         type="url"
         required
@@ -122,7 +98,6 @@ describe("I18nInput", () => {
     expect(screen.getByRole("textbox")).toHaveAttribute("type", "url");
     expect(screen.getByRole("textbox")).toBeRequired();
     fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
-    expect(onLocaleChange).toHaveBeenCalledWith("en");
     expect(screen.getByRole("textbox")).toHaveAttribute(
       "aria-describedby",
       "website.en-error",
@@ -142,11 +117,10 @@ describe("I18nInput", () => {
         value={{ pt: "Descrição" }}
         onChange={onChange}
         multiline
-        activeLocale="es"
-        showLocaleTabs={false}
+        availableLocales={["pt", "en", "es"]}
         editorField="description"
         editorControlRef={editorControlRef}
-        invalid={{ es: true }}
+        invalid={{ en: true }}
       />,
     );
     const textarea = screen.getByRole("textbox");

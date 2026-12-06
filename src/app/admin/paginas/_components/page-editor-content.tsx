@@ -31,7 +31,6 @@ import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { ProductEditorLayout } from "@/app/admin/_components/product-wizard/product-editor-layout";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { clearLocalDraft } from "@/hooks/use-local-draft";
-import { getApiErrorMessage } from "@/lib/api/error-utils";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   ExternalLink,
@@ -268,10 +267,7 @@ export function PageEditorContent({
       selectSection(created.section_id);
     },
     onError: (error) =>
-      toast.error(
-        "Não foi possível adicionar a seção",
-        getApiErrorMessage(error, "Tente novamente."),
-      ),
+      toast.apiError(error, "Não foi possível adicionar a seção"),
   });
 
   const saveSectionMutation = useMutation({
@@ -300,10 +296,7 @@ export function PageEditorContent({
       setShowSectionErrors(false);
     },
     onError: (error) =>
-      toast.error(
-        "Não foi possível salvar a seção",
-        getApiErrorMessage(error, "Tente novamente."),
-      ),
+      toast.apiError(error, "Não foi possível salvar a seção"),
   });
 
   const localDraft = useSectionLocalDraft(

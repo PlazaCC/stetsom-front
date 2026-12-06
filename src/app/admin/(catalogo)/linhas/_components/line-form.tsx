@@ -16,6 +16,7 @@ import {
   AdminFormSectionContent,
 } from "@/app/admin/_components/crud/admin-form-section";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminReorderField } from "@/app/admin/_components/crud/admin-reorder-field";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { LocalizedNameSlugFields } from "@/app/admin/_components/crud/localized-name-slug-fields";
 import { RelatedProductsTable } from "@/app/admin/_components/crud/related-products-table";
@@ -48,6 +49,7 @@ interface LineDraft {
   slug: I18nString;
   categoryId: string;
   order: number;
+  orderedLineIds: string[] | null;
   coverProductId: string;
   coverImageId: string;
 }
@@ -57,6 +59,7 @@ const EMPTY_DRAFT: LineDraft = {
   slug: { pt: "" },
   categoryId: "",
   order: 0,
+  orderedLineIds: null,
   coverProductId: "",
   coverImageId: "",
 };
@@ -83,11 +86,7 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
   useEffect(() => {
     if (!source || hydratedLineId.current === lineId) return;
     hydratedLineId.current = lineId ?? null;
-    const timer = window.setTimeout(
-      () => setDraft(lineToDraft(source.line, source.categoryId)),
-      0,
-    );
-    return () => window.clearTimeout(timer);
+    setDraft(lineToDraft(source.line, source.categoryId));
   }, [lineId, source]);
 
   useEffect(() => {
@@ -111,6 +110,22 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
   const selectedCategory = (categoriesQuery.data ?? []).find(
     (category) => category.id === (source?.categoryId ?? draft.categoryId),
   );
+  const orderableLines = useMemo(() => {
+    if (!selectedCategory) return [];
+    const lines = [...selectedCategory.lines].sort((a, b) => a.order - b.order);
+    if (!draft.orderedLineIds) return lines;
+    const positions = new Map(
+      draft.orderedLineIds.map((id, index) => [id, index]),
+    );
+    const originalPositions = new Map(
+      lines.map((line, index) => [line.line_id, index]),
+    );
+    return lines.sort(
+      (a, b) =>
+        (positions.get(a.line_id) ?? originalPositions.get(a.line_id) ?? 0) -
+        (positions.get(b.line_id) ?? originalPositions.get(b.line_id) ?? 0),
+    );
+  }, [draft.orderedLineIds, selectedCategory]);
 
   const saveMutation = useMutation({
     mutationFn: () => {
@@ -118,9 +133,11 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
       const body = {
         name: draft.name,
         slug: draft.slug.pt ? draft.slug : { pt: slugify(draft.name.pt) },
-        order: isCreating
-          ? (selectedCategory?.lines.length ?? draft.order)
-          : draft.order,
+        ...(isCreating
+          ? { order: selectedCategory?.lines.length ?? draft.order }
+          : draft.orderedLineIds
+            ? { order: draft.order }
+            : {}),
         ...(isCreating
           ? {}
           : {
@@ -256,21 +273,52 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
                     </SelectContent>
                   </Select>
                 </div>
-                <div>
-                  <AdminLabel>Ordem</AdminLabel>
-                  <input
-                    type="number"
-                    min={0}
-                    value={draft.order}
-                    onChange={(event) =>
+                {lineId && source ? (
+                  <AdminReorderField
+                    label="Posição na categoria"
+                    description="Escolha a posição desta linha em relação às demais."
+                    dialogTitle="Alterar posição da linha"
+                    items={orderableLines}
+                    currentItemId={lineId}
+                    getId={(line) => line.line_id}
+                    onChange={(orderedLines) => {
+                      const order = orderedLines.findIndex(
+                        (line) => line.line_id === lineId,
+                      );
+                      if (order < 0) return;
                       setDraft((current) => ({
                         ...current,
-                        order: Math.max(0, Number(event.target.value) || 0),
-                      }))
-                    }
-                    className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                        order,
+                        orderedLineIds: orderedLines.map(
+                          (line) => line.line_id,
+                        ),
+                      }));
+                    }}
+                    renderItem={(line, { isCurrent }) => (
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">
+                          {line.name.pt}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          /{line.slug.pt}
+                        </p>
+                        {isCurrent && (
+                          <span className="text-xs font-medium text-primary">
+                            Esta linha
+                          </span>
+                        )}
+                      </div>
+                    )}
                   />
-                </div>
+                ) : (
+                  <div className="flex flex-col justify-center rounded-lg border border-dashed border-border p-4">
+                    <p className="text-sm font-medium">Posição na categoria</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      A linha será adicionada ao final. Depois de salvar, você
+                      poderá escolher a posição entre as demais.
+                    </p>
+                  </div>
+                )}
               </div>
             </AdminFormSectionContent>
           </AdminFormSection>
@@ -353,6 +401,7 @@ function lineToDraft(line: Line, categoryId: string): LineDraft {
     slug: line.slug,
     categoryId,
     order: line.order,
+    orderedLineIds: null,
     coverProductId: line.cover_source?.product_id ?? "",
     coverImageId: line.cover_source?.image_id ?? "",
   };

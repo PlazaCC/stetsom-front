@@ -191,7 +191,12 @@ describe("ImportPartnersDialog", () => {
   });
 
   it("keeps the selected CSV and offers a retry when the import API rejects it", async () => {
-    mocks.csv.mockRejectedValueOnce({ response: { status: 413 } });
+    mocks.csv.mockRejectedValueOnce({
+      response: {
+        status: 413,
+        data: { error: { code: "PAYLOAD_TOO_LARGE" } },
+      },
+    });
     renderDialog();
     const csv = new File(["large"], "large.csv", { type: "text/csv" });
     Object.defineProperty(csv, "text", { value: async () => "large" });
@@ -199,17 +204,19 @@ describe("ImportPartnersDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "excede o limite de 10 MB",
     );
-    expect(mocks.error).toHaveBeenCalledWith(
-      "Não foi possível processar a planilha",
-      expect.stringContaining("10 MB"),
-    );
+    expect(mocks.error).not.toHaveBeenCalled();
     expect(
       screen.getByRole("button", { name: "large.csv" }),
     ).toBeInTheDocument();
   });
 
   it("shows a recoverable validation message when the workbook is rejected", async () => {
-    mocks.workbook.mockRejectedValueOnce({ response: { status: 422 } });
+    mocks.workbook.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: { error: { code: "VALIDATION_ERROR" } },
+      },
+    });
     renderDialog();
     selectFile(new File(["workbook"], "rede.xlsx"));
 
@@ -219,10 +226,7 @@ describe("ImportPartnersDialog", () => {
     expect(
       screen.getByRole("button", { name: "rede.xlsx" }),
     ).toBeInTheDocument();
-    expect(mocks.error).toHaveBeenCalledWith(
-      "Não foi possível processar o arquivo XLSX",
-      expect.stringContaining("validar o arquivo"),
-    );
+    expect(mocks.error).not.toHaveBeenCalled();
   });
 
   it("lets the editor deselect sheets, download row corrections, and confirm a workbook", async () => {

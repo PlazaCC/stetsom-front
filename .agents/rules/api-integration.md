@@ -57,10 +57,11 @@ err.message // human-readable — display only, never branch on this
 | 422 | `VALIDATION_ERROR` |
 | 503 | `SERVICE_UNAVAILABLE` |
 
-`VALIDATION_ERROR` responses may include `fields: Record<string, string>`.
-Preserve these safe field paths through the BFF, render each message inline
-with `AdminFieldError` (including localized paths such as `title.pt`), and use
-the field messages for the toast summary. Generic fallback text is reserved for
+`VALIDATION_ERROR` responses and field-specific `CONFLICT` responses may include
+`fields: Record<string, string>` (for example, a duplicate slug). Preserve these
+safe field paths through the BFF, render each message inline with
+`AdminFieldError` (including localized paths such as `title.pt`), and use the
+field messages for the toast summary. Generic fallback text is reserved for
 network failures and errors without field details.
 
 ## Pagination

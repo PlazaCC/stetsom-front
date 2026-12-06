@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   clearDraft: vi.fn(),
   error: vi.fn(),
+  apiError: vi.fn(),
   warrantySave: vi.fn(),
   sectionDraft: null as { savedAt: string } | null,
   restoreDraft: vi.fn(),
@@ -97,7 +98,7 @@ vi.mock("next/link", () => ({
   }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/hooks/use-admin-toast", () => ({
-  useAdminToast: () => ({ error: mocks.error }),
+  useAdminToast: () => ({ error: mocks.error, apiError: mocks.apiError }),
 }));
 vi.mock("@/hooks/use-local-draft", () => ({
   clearLocalDraft: mocks.clearDraft,
@@ -323,6 +324,7 @@ beforeEach(() => {
     mocks.push,
     mocks.clearDraft,
     mocks.error,
+    mocks.apiError,
     mocks.warrantySave,
     mocks.restoreDraft,
     mocks.discardDraft,
@@ -428,9 +430,9 @@ describe("PageEditorContent", () => {
     fireEvent.click(screen.getByRole("button", { name: "Nova" }));
     fireEvent.click(screen.getByRole("button", { name: "Nossa história" }));
     await waitFor(() =>
-      expect(mocks.error).toHaveBeenCalledWith(
+      expect(mocks.apiError).toHaveBeenCalledWith(
+        expect.any(Error),
         "Não foi possível adicionar a seção",
-        "Tente novamente.",
       ),
     );
     expect(screen.getByText("Seções disponíveis")).toBeInTheDocument();
@@ -445,9 +447,9 @@ describe("PageEditorContent", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     await waitFor(() =>
-      expect(mocks.error).toHaveBeenCalledWith(
+      expect(mocks.apiError).toHaveBeenCalledWith(
+        expect.any(Error),
         "Não foi possível salvar a seção",
-        "Tente novamente.",
       ),
     );
     expect(screen.getByTestId("section-editor")).toHaveTextContent("Alterado");

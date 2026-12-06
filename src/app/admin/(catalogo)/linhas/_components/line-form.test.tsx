@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +7,7 @@ const api = vi.hoisted(() => ({
   post: vi.fn(),
   patch: vi.fn(),
   remove: vi.fn(),
+  reorder: vi.fn(),
   categories: [{ id: "cat-1", name: { pt: "Som" }, lines: [] as unknown[] }],
   isLoading: false,
   isError: false,
@@ -35,6 +37,7 @@ vi.mock("@/api/stetsom", () => ({
   getGetApiCategoriesAdminQueryKey: () => ["categories"],
   patchApiCategoriesIdLinesLineId: api.patch,
   postApiCategoriesIdLines: api.post,
+  putApiCategoriesIdLinesOrder: api.reorder,
   useGetApiCategoriesAdmin: () => ({
     data: api.categories,
     isLoading: api.isLoading,
@@ -97,6 +100,19 @@ vi.mock("@/app/admin/_components/crud/admin-page-layout", () => ({
     </main>
   ),
 }));
+vi.mock("@/app/admin/_components/crud/admin-reorder-field", () => ({
+  AdminReorderField: ({
+    items,
+    onChange,
+  }: {
+    items: Array<{ line_id: string }>;
+    onChange: (items: Array<{ line_id: string }>) => void;
+  }) => (
+    <button type="button" onClick={() => onChange([...items].reverse())}>
+      Alterar posição
+    </button>
+  ),
+}));
 vi.mock("@/app/admin/_components/crud/editor-footer", () => ({
   EditorFooter: ({
     onPrimary,
@@ -140,9 +156,6 @@ vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
       />
     </label>
   ),
-}));
-vi.mock("@/app/admin/_components/crud/i18n-locale-group", () => ({
-  I18nLocaleGroup: ({ children }: React.PropsWithChildren) => <>{children}</>,
 }));
 vi.mock("@/app/admin/_components/crud/related-products-table", () => ({
   RelatedProductsTable: ({
@@ -188,15 +201,20 @@ vi.mock("@/components/ui/select", () => ({
 
 import { LineForm } from "./line-form";
 
-function renderForm(lineId?: string, initialCategoryId?: string) {
+function renderForm(
+  lineId?: string,
+  initialCategoryId?: string,
+  strictMode = false,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const form = (
     <QueryClientProvider client={client}>
       <LineForm lineId={lineId} initialCategoryId={initialCategoryId} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  return render(strictMode ? <StrictMode>{form}</StrictMode> : form);
 }
 
 describe("LineForm", () => {
@@ -207,6 +225,7 @@ describe("LineForm", () => {
     api.isError = false;
     api.errorStatus = 500;
     api.productImages = [];
+    api.reorder.mockResolvedValue({});
   });
 
   it("requires a name and category, then creates a line with a generated Portuguese slug", async () => {
@@ -254,12 +273,15 @@ describe("LineForm", () => {
       },
     ];
     api.patch.mockResolvedValue({});
-    renderForm("line-1");
+    renderForm("line-1", undefined, true);
 
     await waitFor(() =>
       expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue(
         "Som antigo",
       ),
+    );
+    expect(screen.getByRole("textbox", { name: "Path público" })).toHaveValue(
+      "som-antigo",
     );
     fireEvent.change(screen.getByRole("textbox", { name: "Nome" }), {
       target: { value: "Som novo" },
@@ -270,11 +292,63 @@ describe("LineForm", () => {
       expect(api.patch).toHaveBeenCalledWith("cat-1", "line-1", {
         name: { pt: "Som novo", en: "Old audio" },
         slug: { pt: "som-antigo" },
-        order: 3,
         cover_source: null,
       }),
     );
     expect(toast.success).toHaveBeenCalledWith("Linha salva");
+  });
+
+  it("stages a friendly position change and saves it with the line update", async () => {
+    api.categories = [
+      {
+        id: "cat-1",
+        name: { pt: "Som" },
+        lines: [
+          {
+            line_id: "line-1",
+            name: { pt: "Linha atual" },
+            slug: { pt: "linha-atual" },
+            order: 0,
+          },
+          {
+            line_id: "line-2",
+            name: { pt: "Outra linha" },
+            slug: { pt: "outra-linha" },
+            order: 1,
+          },
+        ],
+      },
+    ];
+    api.patch.mockResolvedValue({});
+    renderForm("line-1");
+
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue(
+        "Linha atual",
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Alterar posição" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith("cat-1", "line-1", {
+        name: { pt: "Linha atual" },
+        slug: { pt: "linha-atual" },
+        order: 1,
+        cover_source: null,
+      }),
+    );
+    expect(api.reorder).not.toHaveBeenCalled();
+  });
+
+  it("explains that a new line is added at the end of its category", () => {
+    renderForm(undefined, "cat-1");
+
+    expect(screen.getByText("Posição na categoria")).toBeInTheDocument();
+    expect(
+      screen.getByText(/A linha será adicionada ao final/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
   });
 
   it("saves the chosen product image as the line card cover", async () => {

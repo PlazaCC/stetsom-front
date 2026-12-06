@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   patch: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
-  errorMessage: vi.fn(),
+  apiError: vi.fn(),
 }));
 
 vi.mock("@/api/stetsom", () => ({
@@ -41,8 +41,8 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("sonner", () => ({
   toast: { success: mocks.success, error: mocks.error },
 }));
-vi.mock("@/lib/api/error-utils", () => ({
-  getApiErrorMessage: mocks.errorMessage,
+vi.mock("@/hooks/use-admin-toast", () => ({
+  useAdminToast: () => ({ apiError: mocks.apiError }),
 }));
 vi.mock("next/image", () => ({
   default: ({ src }: { src: string }) => (
@@ -145,7 +145,7 @@ describe("ConfigContent", () => {
     mocks.patch.mockReset().mockResolvedValue(undefined);
     mocks.success.mockReset();
     mocks.error.mockReset();
-    mocks.errorMessage.mockReset().mockReturnValue("Detalhe técnico");
+    mocks.apiError.mockReset();
   });
 
   it("shows loading and retry states before configuration is available", () => {
@@ -164,6 +164,15 @@ describe("ConfigContent", () => {
     expect(
       screen.getByRole("heading", { name: "Informações da Empresa" }),
     ).toBeInTheDocument();
+    for (const name of [
+      "Nome da empresa",
+      "E-mail",
+      "Telefone",
+      "WhatsApp",
+      "Endereço",
+    ]) {
+      expect(screen.getByRole("textbox", { name })).toBeInTheDocument();
+    }
     fireEvent.change(screen.getAllByRole("textbox")[0]!, {
       target: { value: "Stetsom Brasil" },
     });
@@ -230,12 +239,9 @@ describe("ConfigContent", () => {
         }),
       ),
     );
-    expect(mocks.errorMessage).toHaveBeenCalledWith(
+    expect(mocks.apiError).toHaveBeenCalledWith(
       expect.any(Error),
-      "Tente novamente.",
+      "Não foi possível salvar as configurações.",
     );
-    expect(mocks.error).toHaveBeenCalledWith("Erro ao salvar configurações", {
-      description: "Detalhe técnico",
-    });
   });
 });

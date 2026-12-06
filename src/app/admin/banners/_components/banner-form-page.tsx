@@ -48,9 +48,9 @@ function titlePayload(title: I18nString): I18nString | null {
 function validateDraft(draft: BannerFormState): string[] {
   const issues: string[] = [];
   if (!draft.name.trim()) issues.push("Informe o nome do banner.");
+  if (draft.available_locales.length === 0)
+    issues.push("Selecione ao menos um idioma disponível.");
   if (!draft.desktop_image_library_id) issues.push("Escolha a imagem desktop.");
-  if (!draft.product_id && !draft.href.trim())
-    issues.push("Associe um produto ou informe um link.");
   if (
     !draft.product_id &&
     draft.href.trim() &&
@@ -65,6 +65,7 @@ function validateDraft(draft: BannerFormState): string[] {
   )
     issues.push("Preencha o título em português antes dos outros idiomas.");
   if (
+    draft.status === "SCHEDULED" &&
     draft.display_from &&
     draft.display_until &&
     draft.display_until < draft.display_from
@@ -152,9 +153,15 @@ export function BannerFormPage(props: Props) {
       title: titlePayload(draft.title),
       label: draft.label || null,
       status: draft.status,
-      available_locales: draft.locale ? [toApiLocale(draft.locale)] : undefined,
-      display_from: dateInputToIso(draft.display_from, "start"),
-      display_until: dateInputToIso(draft.display_until, "end"),
+      available_locales: draft.available_locales.map(toApiLocale),
+      display_from:
+        draft.status === "SCHEDULED"
+          ? dateInputToIso(draft.display_from, "start")
+          : null,
+      display_until:
+        draft.status === "SCHEDULED"
+          ? dateInputToIso(draft.display_until, "end")
+          : null,
     };
   }
 
@@ -170,9 +177,15 @@ export function BannerFormPage(props: Props) {
       title: titlePayload(draft.title),
       label: draft.label || null,
       status: draft.status,
-      available_locales: draft.locale ? [toApiLocale(draft.locale)] : undefined,
-      display_from: dateInputToIso(draft.display_from, "start"),
-      display_until: dateInputToIso(draft.display_until, "end"),
+      available_locales: draft.available_locales.map(toApiLocale),
+      display_from:
+        draft.status === "SCHEDULED"
+          ? dateInputToIso(draft.display_from, "start")
+          : null,
+      display_until:
+        draft.status === "SCHEDULED"
+          ? dateInputToIso(draft.display_until, "end")
+          : null,
     };
   }
 

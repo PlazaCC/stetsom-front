@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LocalizedNameSlugFields } from "./localized-name-slug-fields";
 
 describe("LocalizedNameSlugFields", () => {
-  it("uses one locale selector and preserves both translations when a field changes", () => {
+  it("uses independent locale selectors and preserves each field's translations", () => {
     const setDraft = vi.fn();
     const formErrors = { get: vi.fn(() => undefined), clear: vi.fn() };
     const draft = {
@@ -20,14 +20,20 @@ describe("LocalizedNameSlugFields", () => {
       />,
     );
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getAllByRole("tablist")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
+    fireEvent.click(
+      within(screen.getByRole("tablist", { name: "Idioma de Nome" })).getByRole(
+        "tab",
+        { name: /EN/ },
+      ),
+    );
     expect(screen.getByRole("textbox", { name: /Nome/ })).toHaveValue(
       "Amplifier",
     );
     expect(screen.getByRole("textbox", { name: /Path público/ })).toHaveValue(
-      "amplifier",
+      "amplificador",
     );
     fireEvent.change(screen.getByRole("textbox", { name: /Nome/ }), {
       target: { value: "Power amplifier" },

@@ -23,7 +23,7 @@ import type {
   LibraryPickedAsset,
 } from "@/app/admin/_components/crud/library-asset-ref";
 import { Input } from "@/components/ui/input";
-import { getApiErrorMessage } from "@/lib/api/error-utils";
+import { useAdminToast } from "@/hooks/use-admin-toast";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -48,6 +48,7 @@ function ConfigForm({
   initialConfig: CmsConfig;
 }) {
   const [config, setConfig] = useState<CmsConfig>(initialConfig);
+  const adminToast = useAdminToast();
   const { mutate: updateConfig, isPending } = useMutation({
     mutationFn: (body: PatchApiConfigBody) => patchApiConfig(body),
   });
@@ -87,9 +88,7 @@ function ConfigForm({
     updateConfig(body, {
       onSuccess: () => toast.success("Configurações salvas com sucesso"),
       onError: (err) =>
-        toast.error("Erro ao salvar configurações", {
-          description: getApiErrorMessage(err, "Tente novamente."),
-        }),
+        adminToast.apiError(err, "Não foi possível salvar as configurações."),
     });
   }
 
@@ -186,16 +185,18 @@ function ConfigForm({
           >
             <AdminFormSectionContent>
               <div>
-                <AdminLabel>Nome da empresa</AdminLabel>
+                <AdminLabel htmlFor="company-name">Nome da empresa</AdminLabel>
                 <Input
+                  id="company-name"
                   value={config.company_name}
                   onChange={(e) => handleChange("company_name", e.target.value)}
                 />
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <AdminLabel>E-mail</AdminLabel>
+                  <AdminLabel htmlFor="company-email">E-mail</AdminLabel>
                   <Input
+                    id="company-email"
                     type="email"
                     value={config.company_email}
                     onChange={(e) =>
@@ -204,8 +205,9 @@ function ConfigForm({
                   />
                 </div>
                 <div>
-                  <AdminLabel>Telefone</AdminLabel>
+                  <AdminLabel htmlFor="company-phone">Telefone</AdminLabel>
                   <Input
+                    id="company-phone"
                     value={config.company_phone}
                     onChange={(e) =>
                       handleChange("company_phone", e.target.value)
@@ -233,8 +235,9 @@ function ConfigForm({
                 </p>
               </div>
               <div>
-                <AdminLabel>Endereço</AdminLabel>
+                <AdminLabel htmlFor="company-address">Endereço</AdminLabel>
                 <Input
+                  id="company-address"
                   value={config.company_address}
                   onChange={(e) =>
                     handleChange("company_address", e.target.value)
@@ -253,8 +256,9 @@ function ConfigForm({
           >
             <AdminFormSectionContent>
               <div>
-                <AdminLabel>Instagram</AdminLabel>
+                <AdminLabel htmlFor="social-instagram">Instagram</AdminLabel>
                 <Input
+                  id="social-instagram"
                   type="url"
                   value={config.social_instagram ?? ""}
                   onChange={(e) =>
@@ -264,8 +268,9 @@ function ConfigForm({
                 />
               </div>
               <div>
-                <AdminLabel>Facebook</AdminLabel>
+                <AdminLabel htmlFor="social-facebook">Facebook</AdminLabel>
                 <Input
+                  id="social-facebook"
                   type="url"
                   value={config.social_facebook ?? ""}
                   onChange={(e) =>
@@ -275,8 +280,9 @@ function ConfigForm({
                 />
               </div>
               <div>
-                <AdminLabel>YouTube</AdminLabel>
+                <AdminLabel htmlFor="social-youtube">YouTube</AdminLabel>
                 <Input
+                  id="social-youtube"
                   type="url"
                   value={config.social_youtube ?? ""}
                   onChange={(e) =>
@@ -286,8 +292,9 @@ function ConfigForm({
                 />
               </div>
               <div>
-                <AdminLabel>LinkedIn</AdminLabel>
+                <AdminLabel htmlFor="social-linkedin">LinkedIn</AdminLabel>
                 <Input
+                  id="social-linkedin"
                   type="url"
                   value={config.social_linkedin ?? ""}
                   onChange={(e) =>

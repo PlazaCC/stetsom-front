@@ -83,9 +83,9 @@ export function ImportPartnersDialog({
 
   function describeImportError(error: unknown) {
     const apiError = getApiError(error);
-    if (apiError.status === 413)
+    if (apiError.code === "PAYLOAD_TOO_LARGE")
       return "O arquivo excede o limite de 10 MB. Reduza o tamanho da planilha e tente novamente.";
-    if (apiError.status === 422 || apiError.status === 400)
+    if (apiError.code === "VALIDATION_ERROR" || apiError.code === "BAD_REQUEST")
       return "Não foi possível validar o arquivo enviado. Baixe o modelo oficial, confira os campos obrigatórios e tente novamente.";
     return "Não foi possível processar a importação agora. Mantenha o arquivo selecionado e tente novamente em alguns instantes.";
   }
@@ -126,7 +126,6 @@ export function ImportPartnersDialog({
     } catch (err) {
       const message = describeImportError(err);
       setImportError(message);
-      toast.error("Não foi possível processar a planilha", message);
     } finally {
       setBusy(false);
     }
@@ -157,7 +156,6 @@ export function ImportPartnersDialog({
     } catch (err) {
       const message = describeImportError(err);
       setImportError(message);
-      toast.error("Não foi possível processar o arquivo XLSX", message);
     } finally {
       setBusy(false);
     }

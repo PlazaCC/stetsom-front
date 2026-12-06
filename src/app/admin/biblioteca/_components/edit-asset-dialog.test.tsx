@@ -100,15 +100,20 @@ vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
   I18nInput: ({
     value,
     onChange,
+    errors,
   }: {
     value: { pt: string; en?: string; es?: string };
     onChange: (value: { pt: string; en?: string; es?: string }) => void;
+    errors?: { pt?: string };
   }) => (
-    <input
-      aria-label="Texto alternativo"
-      value={value.pt}
-      onChange={(event) => onChange({ ...value, pt: event.target.value })}
-    />
+    <>
+      <input
+        aria-label="Texto alternativo"
+        value={value.pt}
+        onChange={(event) => onChange({ ...value, pt: event.target.value })}
+      />
+      {errors?.pt && <p>{errors.pt}</p>}
+    </>
   ),
 }));
 vi.mock("./asset-versions-tab", () => ({
@@ -163,6 +168,23 @@ describe("EditAssetDialog", () => {
     );
     expect(mocks.success).toHaveBeenCalledWith("Asset atualizado");
     expect(onSaved).toHaveBeenCalled();
+  });
+
+  it("requires Portuguese alt text when another locale is present", async () => {
+    render(
+      <EditAssetDialog asset={asset} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    fireEvent.change(screen.getByLabelText("Texto alternativo"), {
+      target: { value: "   " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(
+      await screen.findByText(
+        "Informe o texto em português antes de preencher outros idiomas.",
+      ),
+    ).toBeInTheDocument();
+    expect(mocks.patch).not.toHaveBeenCalled();
   });
 
   it("shows version and redirect tools and reports save errors", async () => {

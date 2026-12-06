@@ -10,6 +10,7 @@ import {
 import type { I18nString, LegalPage } from "@/api/stetsom/model";
 import { AdminActionDialog } from "@/app/admin/_components/crud/admin-action-dialog";
 import { AdminConfirmDialog } from "@/app/admin/_components/crud/admin-confirm-dialog";
+import { AvailableLocalesField } from "@/app/admin/_components/crud/available-locales-field";
 import {
   AdminDataTable,
   type AdminTableColumn,
@@ -37,8 +38,8 @@ import { Input } from "@/components/ui/input";
 import { LegalEditor } from "@/components/editor/legal/legal-editor";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { getApiErrorMessage } from "@/lib/api/error-utils";
 import { useApiFormErrors } from "@/lib/forms/api-form-errors";
+import { useAdminToast } from "@/hooks/use-admin-toast";
 import { stripHtmlTags } from "@/lib/utils/plain-text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import DOMPurify from "dompurify";
@@ -189,6 +190,7 @@ function draftFromPage(page: LegalPage): Draft {
 
 export function LegalPagesContent() {
   const queryClient = useQueryClient();
+  const adminToast = useAdminToast();
   const listQuery = useGetApiLegalPages();
   const pages = useMemo(() => listQuery.data ?? [], [listQuery.data]);
   const formErrors = useApiFormErrors();
@@ -287,9 +289,7 @@ export function LegalPagesContent() {
     },
     onError: (err) => {
       formErrors.capture(err);
-      toast.error("Erro ao salvar", {
-        description: getApiErrorMessage(err, "Revise os campos destacados."),
-      });
+      adminToast.apiError(err, "Revise os campos destacados.");
     },
   });
   const publishMutation = useMutation({
@@ -300,9 +300,7 @@ export function LegalPagesContent() {
       toast.success("Status atualizado");
     },
     onError: (error) =>
-      toast.error("Erro ao atualizar status", {
-        description: getApiErrorMessage(error, "Tente novamente."),
-      }),
+      adminToast.apiError(error, "Não foi possível atualizar o status."),
   });
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteApiLegalPagesId(id),
@@ -312,10 +310,8 @@ export function LegalPagesContent() {
       setDraft(null);
       toast.success("Item removido");
     },
-    onError: (err) =>
-      toast.error("Erro ao remover", {
-        description: getApiErrorMessage(err, "Tente novamente."),
-      }),
+    onError: (error) =>
+      adminToast.apiError(error, "Não foi possível remover o item."),
   });
 
   function save() {
@@ -585,55 +581,27 @@ export function LegalPagesContent() {
                 }
               />
             </div>
-            <section className="space-y-3 rounded-lg border border-border p-4">
-              <div>
-                <AdminLabel required>Idiomas disponíveis</AdminLabel>
-                <p className="text-xs text-muted-foreground">
-                  {draft.kind === "LINK"
-                    ? "O link aparecerá nos idiomas selecionados. Informe o texto em cada um; a URL será a mesma."
-                    : "A página aparecerá nos idiomas selecionados. Cada idioma exige slug, texto no rodapé e conteúdo."}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-3">
-                {I18N_LOCALES.map(({ id, Flag }) => {
-                  const selected = draft.available_locales.includes(id);
-                  const isLastSelected =
-                    selected && draft.available_locales.length === 1;
-                  return (
-                    <label
-                      key={id}
-                      className="inline-flex items-center gap-2 text-sm"
-                    >
-                      <Switch
-                        size="sm"
-                        aria-label={`Disponível em ${LOCALE_LABELS[id]}`}
-                        checked={selected}
-                        disabled={isLastSelected}
-                        onCheckedChange={(checked) => {
-                          if (!checked) {
-                            formErrors.clear(`title.${id}`);
-                            formErrors.clear(`slug.${id}`);
-                            formErrors.clear(`content.${id}`);
-                          }
-                          setDraft((current) => {
-                            if (!current) return current;
-                            const available_locales = checked
-                              ? [...current.available_locales, id]
-                              : current.available_locales.filter(
-                                  (locale) => locale !== id,
-                                );
-                            return { ...current, available_locales };
-                          });
-                        }}
-                      />
-                      <Flag />
-                      <span>{LOCALE_LABELS[id]}</span>
-                    </label>
-                  );
-                })}
-              </div>
-              <AdminFieldError message={formErrors.get("available_locales")} />
-            </section>
+            <AvailableLocalesField
+              value={draft.available_locales}
+              description={
+                draft.kind === "LINK"
+                  ? "O link aparecerá nos idiomas selecionados. Informe o texto em cada um; a URL será a mesma."
+                  : "A página aparecerá nos idiomas selecionados. Cada idioma exige slug, texto no rodapé e conteúdo."
+              }
+              error={formErrors.get("available_locales")}
+              onChange={(available_locales) => {
+                for (const id of draft.available_locales.filter(
+                  (locale) => !available_locales.includes(locale),
+                )) {
+                  formErrors.clear(`title.${id}`);
+                  formErrors.clear(`slug.${id}`);
+                  formErrors.clear(`content.${id}`);
+                }
+                setDraft((current) =>
+                  current ? { ...current, available_locales } : current,
+                );
+              }}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               <I18nInput
                 label="Texto no rodapé"

@@ -22,15 +22,17 @@ export function I18nLocaleTabs({
   value,
   invalid,
   errors,
+  ariaLabel = "Idioma do conteúdo",
   locales = I18N_LOCALES.map(({ id }) => id),
 }: {
   value: I18nString;
   invalid?: Partial<Record<I18nLocale, boolean>>;
   errors?: Partial<Record<I18nLocale, string>>;
+  ariaLabel?: string;
   locales?: readonly I18nLocale[];
 }) {
   return (
-    <TabsList aria-label="Idioma do conteúdo" className="ml-auto gap-0.5">
+    <TabsList aria-label={ariaLabel} className="ml-auto gap-0.5">
       {I18N_LOCALES.filter(({ id }) => locales.includes(id)).map(
         ({ id, Flag, label }) => {
           const isInvalid = Boolean(invalid?.[id] || errors?.[id]);

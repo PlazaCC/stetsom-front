@@ -5,19 +5,12 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
   CalendarDays,
-  Languages,
   Layers,
   PackageCheck,
   Tag,
   type LucideIcon,
 } from "lucide-react";
-import type { WizardAction, WizardLocale, WizardState } from "./wizard-store";
-
-const LOCALES: { id: WizardLocale; label: string }[] = [
-  { id: "pt", label: "Português" },
-  { id: "en", label: "Inglês" },
-  { id: "es", label: "Espanhol" },
-];
+import type { WizardAction, WizardState } from "./wizard-store";
 
 const LINE_OPTIONS = [
   { label: "Em linha", discontinued: false },
@@ -65,77 +58,8 @@ export function StepPublish({
   dispatch,
   compact = false,
 }: StepPublishProps) {
-  function isPublished(locale: WizardLocale): boolean {
-    return state.available_locales.includes(locale);
-  }
-
-  /** A locale can only be published once its own product name is filled in. */
-  function canPublish(locale: WizardLocale): boolean {
-    return Boolean(state.name[locale]?.trim());
-  }
-
-  function toggleLocale(locale: WizardLocale, enabled: boolean) {
-    const next = enabled
-      ? [...state.available_locales, locale]
-      : state.available_locales.filter((l) => l !== locale);
-
-    dispatch({
-      type: "patch_info",
-      patch: { available_locales: [...new Set(next)] },
-    });
-  }
-
   return (
     <div className={cn("flex flex-col gap-3", !compact && "max-w-2xl")}>
-      <PublishSection
-        icon={Languages}
-        title="Publicar nos idiomas"
-        description="Escolha em quais idiomas o produto aparece. Cada idioma exige o nome do produto traduzido. Produtos de exportação podem ficar sem português."
-      >
-        <div className="flex flex-col gap-2.5">
-          {LOCALES.map((loc) => {
-            const published = isPublished(loc.id);
-            // Turning a locale on requires its name; turning it off is always
-            // allowed, except for the last remaining locale — a product must
-            // stay visible somewhere.
-            const missingName = !published && !canPublish(loc.id);
-            const isLastPublished =
-              published && state.available_locales.length === 1;
-            const disabled = missingName || isLastPublished;
-
-            return (
-              <label
-                key={loc.id}
-                className={cn(
-                  "flex items-center gap-2.5 text-sm text-foreground",
-                  disabled ? "cursor-not-allowed" : "cursor-pointer",
-                )}
-              >
-                <Switch
-                  size="sm"
-                  checked={published}
-                  disabled={disabled}
-                  onCheckedChange={(checked) => toggleLocale(loc.id, checked)}
-                />
-                <span className={cn(missingName && "text-muted-foreground")}>
-                  {loc.label}
-                </span>
-                {missingName && (
-                  <span className="text-xs text-muted-foreground">
-                    — preencha o nome em {loc.label.toLowerCase()}
-                  </span>
-                )}
-                {isLastPublished && (
-                  <span className="text-xs text-muted-foreground">
-                    — pelo menos um idioma é obrigatório
-                  </span>
-                )}
-              </label>
-            );
-          })}
-        </div>
-      </PublishSection>
-
       <PublishSection
         icon={CalendarDays}
         title="Data de lançamento"

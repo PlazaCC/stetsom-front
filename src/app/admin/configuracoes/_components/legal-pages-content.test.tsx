@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   invalidate: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  apiError: vi.fn(),
 }));
 
 vi.mock("@/api/stetsom", () => ({
@@ -41,6 +42,9 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("sonner", () => ({
   toast: { success: mocks.success, error: mocks.error },
+}));
+vi.mock("@/hooks/use-admin-toast", () => ({
+  useAdminToast: () => ({ apiError: mocks.apiError }),
 }));
 vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
   I18nInput: ({
@@ -150,6 +154,7 @@ beforeEach(() => {
     mocks.invalidate,
     mocks.success,
     mocks.error,
+    mocks.apiError,
   ])
     fn.mockReset();
 });
@@ -284,6 +289,33 @@ describe("LegalPagesContent", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sim, excluir" }));
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("privacy"));
     expect(mocks.success).toHaveBeenCalledWith("Item removido");
+  });
+
+  it("uses the shared API error toast for status and deletion failures", async () => {
+    mocks.pages = [page];
+    mocks.patch.mockRejectedValue(new Error("status unavailable"));
+    mocks.remove.mockRejectedValue(new Error("delete unavailable"));
+    render(<LegalPagesContent />);
+
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Despublicar Privacidade" }),
+    );
+    await waitFor(() =>
+      expect(mocks.apiError).toHaveBeenCalledWith(
+        expect.any(Error),
+        "Não foi possível atualizar o status.",
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sim, excluir" }));
+    await waitFor(() =>
+      expect(mocks.apiError).toHaveBeenCalledWith(
+        expect.any(Error),
+        "Não foi possível remover o item.",
+      ),
+    );
   });
 
   it("creates a direct footer link without page content", async () => {

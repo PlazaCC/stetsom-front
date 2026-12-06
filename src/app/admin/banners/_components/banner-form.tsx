@@ -12,6 +12,7 @@ import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout"
 import { AdminProductPicker } from "@/app/admin/_components/crud/admin-product-picker";
 import { AdminReorderField } from "@/app/admin/_components/crud/admin-reorder-field";
 import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
+import { AvailableLocalesField } from "@/app/admin/_components/crud/available-locales-field";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { RichI18nInput } from "@/components/editor/block-text/rich-i18n-input";
 import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
@@ -26,9 +27,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Banner, BannerStatus, I18nString } from "@/api/stetsom/model";
+import type { I18nLocale } from "@/app/admin/_components/crud/i18n-locale-tabs";
 import { useGetApiLibraryId } from "@/api/stetsom";
 import { currentAssetUrl } from "@/app/admin/_components/crud/library-asset-ref";
-import { toApiLocale, toDisplayLocale } from "@/i18n/locale";
+import { toApiLocale } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
 import { Image as ImageIcon } from "lucide-react";
@@ -38,7 +40,7 @@ import { useState } from "react";
  * Banner form state - UI layer representation
  *
  * API mapping:
- * - locale -> available_locales[0] (singular to array)
+ * - available_locales use API locale keys
  * - library ids are the canonical image references sent to the API
  */
 export interface BannerFormState {
@@ -51,7 +53,7 @@ export interface BannerFormState {
   link_url: string;
   display_from: string;
   display_until: string;
-  locale: string;
+  available_locales: I18nLocale[];
   desktop_image_library_id: string;
   mobile_image_library_id: string;
 }
@@ -66,7 +68,7 @@ export const EMPTY_FORM_STATE: BannerFormState = {
   link_url: "",
   display_from: "",
   display_until: "",
-  locale: "pt-BR",
+  available_locales: ["pt"],
   desktop_image_library_id: "",
   mobile_image_library_id: "",
 };
@@ -104,10 +106,15 @@ export function bannerToFormState(b: Banner): BannerFormState {
     link_url: b.link_url ?? "",
     display_from: isoToDateInput(b.display_from),
     display_until: isoToDateInput(b.display_until),
-    locale: toDisplayLocale(b.available_locales?.[0] ?? "pt"),
+    available_locales: bannerLocales(b.available_locales),
     desktop_image_library_id: b.desktop_image_library_id,
     mobile_image_library_id: b.mobile_image_library_id ?? "",
   };
+}
+
+function bannerLocales(locales: string[] | undefined): I18nLocale[] {
+  if (!locales?.length) return ["pt", "en", "es"];
+  return [...new Set(locales.map(toApiLocale))];
 }
 
 /**
@@ -115,7 +122,7 @@ export function bannerToFormState(b: Banner): BannerFormState {
  * (`hero-carousel.tsx`) at preview scale, in the banner's language.
  */
 function BannerTextOverlay({ draft }: { draft: BannerFormState }) {
-  const locale = toApiLocale(draft.locale);
+  const locale = draft.available_locales[0] ?? "pt";
   const title = draft.title[locale]?.trim() || draft.title.pt.trim();
   const label = draft.label.trim();
   if (!title && !label) return null;
@@ -210,9 +217,9 @@ export function BannerForm({
   errors = {},
   onClearError,
 }: BannerFormProps) {
-  const [destinationType, setDestinationType] = useState<"product" | "link">(
-    draft.product_id ? "product" : "link",
-  );
+  const [destinationType, setDestinationType] = useState<
+    "none" | "product" | "link"
+  >(draft.product_id ? "product" : draft.href ? "link" : "none");
 
   return (
     <AdminPageLayout
@@ -269,10 +276,21 @@ export function BannerForm({
                     if (value === "product") {
                       setDestinationType("product");
                       onDraftChange("href", "");
-                    } else {
+                      onClearError?.("href");
+                    } else if (value === "link") {
                       setDestinationType("link");
                       onDraftChange("product_id", "");
                       onDraftChange("link_url", "");
+                      onClearError?.("product_id");
+                      onClearError?.("link_url");
+                    } else {
+                      setDestinationType("none");
+                      onDraftChange("product_id", "");
+                      onDraftChange("href", "");
+                      onDraftChange("link_url", "");
+                      onClearError?.("product_id");
+                      onClearError?.("href");
+                      onClearError?.("link_url");
                     }
                   }}
                 >
@@ -284,6 +302,7 @@ export function BannerForm({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="none">Sem link</SelectItem>
                     <SelectItem value="product">Associar produto</SelectItem>
                     <SelectItem value="link">Link personalizado</SelectItem>
                   </SelectContent>
@@ -315,7 +334,7 @@ export function BannerForm({
                     <AdminFieldError message={errors.link_url} />
                   </div>
                 </div>
-              ) : (
+              ) : destinationType === "link" ? (
                 <div>
                   <AdminLabel>Link personalizado</AdminLabel>
                   <Input
@@ -329,12 +348,23 @@ export function BannerForm({
                   />
                   <AdminFieldError message={errors.href} />
                 </div>
-              )}
+              ) : null}
+
+              <AvailableLocalesField
+                value={draft.available_locales}
+                description="Escolha em quais idiomas o banner será exibido. O título só aparece nos idiomas selecionados."
+                error={errors.available_locales}
+                onChange={(available_locales) => {
+                  onClearError?.("available_locales");
+                  onDraftChange("available_locales", available_locales);
+                }}
+              />
 
               <RichI18nInput
                 variant="title"
                 label="Título do banner"
                 value={draft.title}
+                availableLocales={draft.available_locales}
                 onChange={(title) => onDraftChange("title", title)}
                 fieldPath="title"
                 errors={{
@@ -406,35 +436,19 @@ export function BannerForm({
                 ) : null}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <AdminLabel>Idioma</AdminLabel>
-                  <Select
-                    value={draft.locale}
-                    onValueChange={(value) =>
-                      onDraftChange("locale", value ?? "")
-                    }
-                  >
-                    <SelectTrigger
-                      className="w-full"
-                      data-field-path="locale"
-                      aria-invalid={errors.locale ? true : undefined}
-                    >
-                      <SelectValue placeholder="Selecione..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pt-BR">🇧🇷 Português (BR)</SelectItem>
-                      <SelectItem value="en">🇺🇸 English</SelectItem>
-                      <SelectItem value="es">🇪🇸 Español</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                   <AdminLabel>Status</AdminLabel>
                   <Select
                     value={draft.status}
                     onValueChange={(value) => {
                       if (value) onDraftChange("status", value as BannerStatus);
+                      if (value && value !== "SCHEDULED") {
+                        onDraftChange("display_from", "");
+                        onDraftChange("display_until", "");
+                        onClearError?.("display_from");
+                        onClearError?.("display_until");
+                      }
                     }}
                   >
                     <SelectTrigger
@@ -454,43 +468,47 @@ export function BannerForm({
               </div>
             </AdminFormSectionContent>
 
-            <AdminFormSectionTitle
-              title="Período de exibição"
-              description="Deixe em branco para exibir indefinidamente."
-              className="border-t"
-            />
-            <AdminFormSectionContent>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <AdminLabel>Início</AdminLabel>
-                  <Input
-                    type="date"
-                    name="display_from"
-                    data-field-path="display_from"
-                    aria-invalid={errors.display_from ? true : undefined}
-                    value={draft.display_from}
-                    onChange={(e) =>
-                      onDraftChange("display_from", e.target.value)
-                    }
-                  />
-                  <AdminFieldError message={errors.display_from} />
-                </div>
-                <div>
-                  <AdminLabel>Fim</AdminLabel>
-                  <Input
-                    type="date"
-                    name="display_until"
-                    data-field-path="display_until"
-                    aria-invalid={errors.display_until ? true : undefined}
-                    value={draft.display_until}
-                    onChange={(e) =>
-                      onDraftChange("display_until", e.target.value)
-                    }
-                  />
-                  <AdminFieldError message={errors.display_until} />
-                </div>
-              </div>
-            </AdminFormSectionContent>
+            {draft.status === "SCHEDULED" && (
+              <>
+                <AdminFormSectionTitle
+                  title="Período de exibição"
+                  description="Deixe em branco para exibir indefinidamente."
+                  className="border-t"
+                />
+                <AdminFormSectionContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <AdminLabel>Início</AdminLabel>
+                      <Input
+                        type="date"
+                        name="display_from"
+                        data-field-path="display_from"
+                        aria-invalid={errors.display_from ? true : undefined}
+                        value={draft.display_from}
+                        onChange={(e) =>
+                          onDraftChange("display_from", e.target.value)
+                        }
+                      />
+                      <AdminFieldError message={errors.display_from} />
+                    </div>
+                    <div>
+                      <AdminLabel>Fim</AdminLabel>
+                      <Input
+                        type="date"
+                        name="display_until"
+                        data-field-path="display_until"
+                        aria-invalid={errors.display_until ? true : undefined}
+                        value={draft.display_until}
+                        onChange={(e) =>
+                          onDraftChange("display_until", e.target.value)
+                        }
+                      />
+                      <AdminFieldError message={errors.display_until} />
+                    </div>
+                  </div>
+                </AdminFormSectionContent>
+              </>
+            )}
 
             <AdminFormSectionTitle title="Imagens" className="border-t" />
             <AdminFormSectionContent>

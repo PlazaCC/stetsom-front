@@ -98,6 +98,28 @@ describe("CMS API route helpers", () => {
     });
   });
 
+  it("preserves safe field details for known conflict errors", () => {
+    expect(
+      sanitizeUpstreamError({
+        error: {
+          code: "CONFLICT",
+          message: "internal detail",
+          fields: {
+            slug: "Slug: valor já utilizado.",
+            "internal column": "must not pass",
+          },
+        },
+      }),
+    ).toEqual({
+      error: {
+        code: "CONFLICT",
+        message:
+          "Não foi possível concluir porque os dados entram em conflito.",
+        fields: { slug: "Slug: valor já utilizado." },
+      },
+    });
+  });
+
   it("serializes known errors and reports unexpected errors to Sentry", async () => {
     const known = toErrorResponse(new HttpError(409, "CONFLICT", "Conflito"));
     expect(known.status).toBe(409);

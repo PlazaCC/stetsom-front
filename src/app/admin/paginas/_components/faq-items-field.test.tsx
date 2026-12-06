@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -153,12 +153,21 @@ describe("FaqItemsField", () => {
     ).toBeInTheDocument();
   });
 
-  it("adds one FAQ with a shared locale across question and answer", async () => {
+  it("adds one FAQ with independent locale selectors for question and answer", async () => {
     render(<FaqItemsField field={field} />);
     fireEvent.click(screen.getByRole("button", { name: "Adicionar pergunta" }));
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
-    fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Pergunta" }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Resposta" }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
     fireEvent.change(screen.getByRole("textbox", { name: "Pergunta" }), {
       target: { value: "How do I install it?" },
     });
@@ -189,7 +198,11 @@ describe("FaqItemsField", () => {
     render(<FaqItemsField field={field} />);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[0]!);
-    fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Pergunta" }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
     fireEvent.change(screen.getByRole("textbox", { name: "Pergunta" }), {
       target: { value: "How to install?" },
     });

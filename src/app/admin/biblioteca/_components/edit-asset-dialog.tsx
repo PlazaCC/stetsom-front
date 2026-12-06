@@ -35,13 +35,26 @@ import {
 
 // The file name is not editable: it comes from the uploaded file and shapes the
 // object key in the bucket, so a rename here would only desync the two.
+const altSchema = z
+  .object({
+    pt: z.string().trim().max(2000, "Use até 2000 caracteres."),
+    en: z.string().max(2000, "Use até 2000 caracteres.").optional(),
+    es: z.string().max(2000, "Use até 2000 caracteres.").optional(),
+  })
+  .superRefine((value, context) => {
+    if (!value.pt && (value.en || value.es)) {
+      context.addIssue({
+        code: "custom",
+        path: ["pt"],
+        message:
+          "Informe o texto em português antes de preencher outros idiomas.",
+      });
+    }
+  });
+
 const formSchema = z.object({
   type: z.enum(LibraryAssetType),
-  alt: z.object({
-    pt: z.string(),
-    en: z.string().optional(),
-    es: z.string().optional(),
-  }),
+  alt: altSchema,
   tags: z.string(),
   redirect_paths: z.array(z.string()),
 });
@@ -182,6 +195,15 @@ export function EditAssetDialog({
                           label="Texto alternativo (alt)"
                           value={field.value}
                           onChange={field.onChange}
+                          fieldPath="alt"
+                          errors={{
+                            pt: form.formState.errors.alt?.pt?.message,
+                            en: form.formState.errors.alt?.en?.message,
+                            es: form.formState.errors.alt?.es?.message,
+                          }}
+                          onClearError={(locale) =>
+                            form.clearErrors(`alt.${locale}`)
+                          }
                         />
                       )}
                     />

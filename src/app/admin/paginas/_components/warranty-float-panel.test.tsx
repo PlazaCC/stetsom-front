@@ -3,18 +3,20 @@ import {
   fireEvent,
   render,
   screen,
+  within,
   waitFor,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WarrantyFloatConfig } from "@/api/stetsom/model";
+import { OrvalApiError } from "@/api/stetsom/orval-client";
 
 const { configQuery, patchConfig, refetch, toast, onStateChange } = vi.hoisted(
   () => ({
     configQuery: vi.fn(),
     patchConfig: vi.fn(),
     refetch: vi.fn(),
-    toast: { success: vi.fn(), error: vi.fn() },
+    toast: { success: vi.fn(), error: vi.fn(), apiError: vi.fn() },
     onStateChange: vi.fn(),
   }),
 );
@@ -70,11 +72,23 @@ beforeEach(() => {
 });
 
 describe("WarrantyFloatPanel", () => {
-  it("edits the label and destination together in one locale and saves the full config", async () => {
+  it("edits label and destination with independent locale selectors and saves the full config", async () => {
     renderPanel();
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
-    fireEvent.click(screen.getByRole("tab", { name: /EN/ }));
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
+    expect(screen.getAllByRole("tablist")).toHaveLength(2);
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", { name: "Idioma de Texto do botão" }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
+    fireEvent.click(
+      within(
+        screen.getByRole("tablist", {
+          name: "Idioma de URL do sistema de garantia",
+        }),
+      ).getByRole("tab", { name: /EN/ }),
+    );
     const textFields = screen.getAllByRole("textbox");
     expect(textFields).toHaveLength(2);
     expect(textFields[0]).toHaveValue("Warranty");
@@ -129,5 +143,33 @@ describe("WarrantyFloatPanel", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it("shows localized API field errors when saving fails", async () => {
+    patchConfig.mockRejectedValue(
+      new OrvalApiError(422, "VALIDATION_ERROR", "Revise os campos", {
+        "href.pt": "Informe uma URL HTTPS válida.",
+      }),
+    );
+    renderPanel();
+    const urlInput = screen.getByRole("textbox", { name: /URL do sistema/ });
+    urlInput.scrollIntoView = vi.fn();
+
+    const save = onStateChange.mock.lastCall?.[0].save as
+      | (() => void)
+      | undefined;
+    await act(async () => {
+      save?.();
+      await Promise.resolve();
+    });
+
+    expect(
+      await screen.findByText("Informe uma URL HTTPS válida."),
+    ).toBeInTheDocument();
+    expect(urlInput).toHaveAttribute("aria-invalid", "true");
+    expect(toast.apiError).toHaveBeenCalledWith(
+      expect.any(OrvalApiError),
+      "Não foi possível salvar a configuração de garantia",
+    );
   });
 });

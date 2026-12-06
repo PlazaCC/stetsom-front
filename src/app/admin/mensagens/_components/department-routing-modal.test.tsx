@@ -6,6 +6,10 @@ const mocks = vi.hoisted(() => ({
   patch: vi.fn(),
   invalidate: vi.fn(),
   close: vi.fn(),
+  apiError: vi.fn(),
+  capture: vi.fn(),
+  clear: vi.fn(),
+  fields: {} as Record<string, string>,
 }));
 
 vi.mock("@/api/stetsom", () => ({
@@ -29,6 +33,28 @@ vi.mock("@tanstack/react-query", () => ({
         options.onError?.(error as Error);
       }
     },
+  }),
+}));
+vi.mock("@/hooks/use-admin-toast", () => ({
+  useAdminToast: () => ({ apiError: mocks.apiError }),
+}));
+vi.mock("@/lib/forms/api-form-errors", () => ({
+  useApiFormErrors: () => ({
+    capture: (error: Error & { fields?: Record<string, string> }) => {
+      mocks.capture(error);
+      Object.assign(mocks.fields, error.fields);
+    },
+    clear: (path?: string) => {
+      mocks.clear(path);
+      if (!path) mocks.fields = {};
+      else {
+        for (const key of Object.keys(mocks.fields)) {
+          if (key === path || key.startsWith(`${path}.`))
+            delete mocks.fields[key];
+        }
+      }
+    },
+    get: (path: string) => mocks.fields[path],
   }),
 }));
 vi.mock("@/components/ui/dialog", () => ({
@@ -101,11 +127,13 @@ vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
     value,
     onChange,
     editorControlRef,
+    errors,
   }: {
     label: string;
     value: { pt: string; en?: string; es?: string };
     onChange: (value: { pt: string; en?: string; es?: string }) => void;
     editorControlRef?: (input: HTMLInputElement | null) => void;
+    errors?: Partial<Record<"pt" | "en" | "es", string>>;
   }) => (
     <label>
       {label}
@@ -115,6 +143,7 @@ vi.mock("@/app/admin/_components/crud/i18n-input", () => ({
         value={value.pt}
         onChange={(event) => onChange({ ...value, pt: event.target.value })}
       />
+      {errors?.pt && <span>{errors.pt}</span>}
     </label>
   ),
 }));
@@ -123,8 +152,16 @@ import { DepartmentRoutingModal } from "./department-routing-modal";
 
 describe("DepartmentRoutingModal", () => {
   beforeEach(() => {
-    for (const fn of [mocks.patch, mocks.invalidate, mocks.close])
+    for (const fn of [
+      mocks.patch,
+      mocks.invalidate,
+      mocks.close,
+      mocks.apiError,
+      mocks.capture,
+      mocks.clear,
+    ])
       fn.mockReset();
+    mocks.fields = {};
     mocks.patch.mockResolvedValue({});
     mocks.invalidate.mockResolvedValue(undefined);
   });
@@ -252,8 +289,9 @@ describe("DepartmentRoutingModal", () => {
     );
   });
 
-  it("keeps a manually edited identifier and reports save errors without discarding edits", async () => {
-    mocks.patch.mockRejectedValueOnce(new Error("offline"));
+  it("keeps edits after a save error and reports a safe API toast", async () => {
+    const error = new Error("offline");
+    mocks.patch.mockRejectedValueOnce(error);
     const { container } = render(
       <DepartmentRoutingModal initialDepartments={[]} onClose={mocks.close} />,
     );
@@ -287,11 +325,54 @@ describe("DepartmentRoutingModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("offline"),
+      expect(mocks.apiError).toHaveBeenCalledWith(
+        error,
+        "Não foi possível salvar os encaminhamentos.",
+      ),
     );
+    expect(mocks.capture).toHaveBeenCalledWith(error);
     expect(
       screen.getByRole("textbox", { name: "Nome no formulário" }),
     ).toHaveValue("Suporte");
     expect(container.querySelector("form")).toBeInTheDocument();
+  });
+
+  it("shows API errors on the matching department fields", async () => {
+    const error = Object.assign(new Error("validation failed"), {
+      fields: {
+        "contact_departments.0.label.pt": "Informe o nome em português.",
+        "contact_departments.0.email": "Informe um e-mail válido.",
+      },
+    });
+    mocks.patch.mockRejectedValueOnce(error);
+    const props = { initialDepartments: [], onClose: mocks.close };
+    const view = render(<DepartmentRoutingModal {...props} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Adicionar departamento" }),
+    );
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Nome no formulário" }),
+      {
+        target: { value: "Suporte" },
+      },
+    );
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "E-mail de destino" }),
+      {
+        target: { value: "suporte@example.com" },
+      },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(mocks.capture).toHaveBeenCalledWith(error));
+    view.rerender(<DepartmentRoutingModal {...props} />);
+    expect(
+      screen.getByText("Informe o nome em português."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Informe um e-mail válido.")).toBeInTheDocument();
+    expect(mocks.apiError).toHaveBeenCalledWith(
+      error,
+      "Não foi possível salvar os encaminhamentos.",
+    );
   });
 });

@@ -3,7 +3,6 @@
 import type { I18nString } from "@/api/stetsom/model";
 import type { Dispatch, SetStateAction } from "react";
 import { I18nInput, type I18nLocale } from "./i18n-input";
-import { I18nLocaleGroup } from "./i18n-locale-group";
 
 type LocaleErrors = Partial<Record<I18nLocale, string>>;
 type IdentityDraft = { name: I18nString; slug: I18nString };
@@ -20,7 +19,7 @@ interface LocalizedNameSlugFieldsProps<T extends IdentityDraft> {
   guidance?: string;
 }
 
-/** Shared localized identity fields: one locale selector for a name and slug. */
+/** Shared localized identity fields with a separate locale selector per field. */
 export function LocalizedNameSlugFields<T extends IdentityDraft>({
   draft,
   setDraft,
@@ -40,14 +39,7 @@ export function LocalizedNameSlugFields<T extends IdentityDraft>({
   };
 
   return (
-    <I18nLocaleGroup
-      values={[draft.name, draft.slug]}
-      errors={{
-        pt: nameErrors?.pt ?? slugErrors?.pt,
-        en: nameErrors?.en ?? slugErrors?.en,
-        es: nameErrors?.es ?? slugErrors?.es,
-      }}
-    >
+    <div className="flex flex-col gap-3">
       <div className="grid gap-4 lg:grid-cols-2">
         <I18nInput
           label="Nome"
@@ -77,6 +69,6 @@ export function LocalizedNameSlugFields<T extends IdentityDraft>({
       {guidance ? (
         <p className="text-xs text-muted-foreground">{guidance}</p>
       ) : null}
-    </I18nLocaleGroup>
+    </div>
   );
 }

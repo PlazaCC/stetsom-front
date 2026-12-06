@@ -112,23 +112,52 @@ vi.mock("@/components/editor/block-text/rich-i18n-input", () => ({
     label,
     value,
     onChange,
+    availableLocales,
   }: {
     label: string;
     value: { pt: string; en?: string };
     onChange: (value: { pt: string; en?: string }) => void;
+    availableLocales: readonly string[];
   }) => (
-    <label>
-      {label}
-      <input
-        aria-label={label}
-        value={value.pt}
-        onChange={(event) => onChange({ ...value, pt: event.target.value })}
-      />
-    </label>
+    <div>
+      <span>{availableLocales.join(",")}</span>
+      <label>
+        {label}
+        <input
+          aria-label={label}
+          value={value.pt}
+          onChange={(event) => onChange({ ...value, pt: event.target.value })}
+        />
+      </label>
+    </div>
+  ),
+}));
+vi.mock("@/components/ui/switch", () => ({
+  Switch: ({
+    checked,
+    disabled,
+    onCheckedChange,
+    "aria-label": label,
+  }: {
+    checked: boolean;
+    disabled?: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    "aria-label"?: string;
+  }) => (
+    <input
+      aria-label={label}
+      role="switch"
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      onChange={(event) => onCheckedChange(event.target.checked)}
+    />
   ),
 }));
 vi.mock("@/app/admin/_components/crud/status-badge", () => ({
-  StatusBadge: ({ status }: { status: string }) => <span>{status}</span>,
+  StatusBadge: ({ status, label }: { status: string; label?: string }) => (
+    <span>{label ?? status}</span>
+  ),
 }));
 vi.mock("@/app/admin/_components/crud/library-asset-picker", () => ({
   LibraryAssetPicker: ({
@@ -239,7 +268,7 @@ describe("BannerForm", () => {
       display_until: null,
     } as unknown as Banner;
     const draft = bannerToFormState(banner);
-    expect(draft.locale).toBe("en");
+    expect(draft.available_locales).toEqual(["en"]);
     expect(draft.display_from).toBe("2026-01-02");
     expect(draft.display_until).toBe("");
     expect(formatDateRange()).toBe("—");
@@ -254,6 +283,42 @@ describe("BannerForm", () => {
       bannerToFormState({ ...banner, display_from: "invalid" } as Banner)
         .display_from,
     ).toBe("");
+  });
+
+  it("limits the title editor to selected languages and keeps one available", () => {
+    const onDraftChange = vi.fn();
+    const { rerender } = render(
+      <BannerForm
+        draft={{ ...EMPTY_FORM_STATE, available_locales: ["pt", "en"] }}
+        isCreating
+        isSaving={false}
+        onDraftChange={onDraftChange}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("pt,en")).toBeInTheDocument();
+    expect(
+      screen.getByRole("switch", { name: "Disponível em Português" }),
+    ).toBeEnabled();
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Disponível em Inglês" }),
+    );
+    expect(onDraftChange).toHaveBeenCalledWith("available_locales", ["pt"]);
+    rerender(
+      <BannerForm
+        draft={{ ...EMPTY_FORM_STATE, available_locales: ["pt"] }}
+        isCreating
+        isSaving={false}
+        onDraftChange={onDraftChange}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("switch", { name: "Disponível em Português" }),
+    ).toBeDisabled();
   });
 
   it("switches between product and custom URL destinations and updates translated preview", () => {
@@ -290,6 +355,12 @@ describe("BannerForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Link personalizado" }));
     expect(onDraftChange).toHaveBeenCalledWith("product_id", "");
     expect(onDraftChange).toHaveBeenCalledWith("link_url", "");
+    fireEvent.click(screen.getByRole("button", { name: "Sem link" }));
+    expect(onDraftChange).toHaveBeenCalledWith("href", "");
+    expect(onDraftChange).toHaveBeenCalledWith("link_url", "");
+    expect(
+      screen.queryByPlaceholderText("https://exemplo.com/promocao"),
+    ).not.toBeInTheDocument();
     expect(BANNER_IMAGE_HINTS.mobile).toContain("1080 × 1440 px");
   });
 
@@ -300,6 +371,7 @@ describe("BannerForm", () => {
     const draft = {
       ...EMPTY_FORM_STATE,
       name: "Banner existente",
+      status: "SCHEDULED" as const,
       desktop_image_library_id: "desktop",
       mobile_image_library_id: "mobile",
     };
@@ -386,14 +458,9 @@ describe("BannerForm", () => {
       "",
     );
 
-    const startDateInput = container.querySelector<HTMLInputElement>(
-      'input[name="display_from"]',
-    );
-    expect(startDateInput).not.toBeNull();
-    if (startDateInput) {
-      fireEvent.change(startDateInput, { target: { value: "2026-12-03" } });
-    }
-    expect(onDraftChange).toHaveBeenCalledWith("display_from", "2026-12-03");
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="display_from"]'),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Criar banner" }));
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(onSave).toHaveBeenCalledOnce();

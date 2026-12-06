@@ -6,6 +6,11 @@ import {
 } from "@/app/admin/_components/crud/admin-data-table";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import {
+  LocalizedNameCell,
+  LocaleFlagsCell,
+  populatedLocales,
+} from "@/app/admin/_components/crud/localized-table-cells";
+import {
   AdminRowAction,
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
@@ -26,11 +31,14 @@ export default function AdminTemplatesPage() {
 
   const columns: AdminTableColumn<Template>[] = [
     {
-      key: "name.pt",
-      header: "Nome (PT)",
-      render: (t) => (
-        <span className="font-medium text-foreground">{t.name.pt}</span>
-      ),
+      key: "name",
+      header: "Nome",
+      render: (t) => <LocalizedNameCell value={t.name} />,
+    },
+    {
+      key: "locales",
+      header: "Idiomas",
+      render: (t) => <LocaleFlagsCell locales={populatedLocales(t.name)} />,
     },
     {
       key: "attributes",

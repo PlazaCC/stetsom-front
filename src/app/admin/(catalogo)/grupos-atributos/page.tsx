@@ -10,7 +10,11 @@ import {
   AdminRowAction,
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
-import { CopyId } from "@/app/admin/_components/crud/copy-id";
+import {
+  LocalizedNameCell,
+  LocaleFlagsCell,
+  populatedLocales,
+} from "@/app/admin/_components/crud/localized-table-cells";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +36,7 @@ import {
 } from "@/api/stetsom";
 import { OrvalApiError, toApiError } from "@/api/stetsom/orval-client";
 import { useAdminToast } from "@/hooks/use-admin-toast";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Layers, Plus } from "lucide-react";
 import { useState } from "react";
@@ -41,11 +46,13 @@ function AttributeGroupForm({
   onClose,
   onSave,
   isPending,
+  formErrors,
 }: {
   group?: AttributeGroup;
   onClose: () => void;
   onSave: (name: I18nString) => void;
   isPending: boolean;
+  formErrors: ReturnType<typeof useApiFormErrors>;
 }) {
   const [name, setName] = useState<I18nString>(group?.name ?? { pt: "" });
 
@@ -64,7 +71,19 @@ function AttributeGroupForm({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-4 py-1">
-            <I18nInput label="Nome" required value={name} onChange={setName} />
+            <I18nInput
+              label="Nome"
+              required
+              value={name}
+              onChange={setName}
+              fieldPath="name"
+              errors={{
+                pt: formErrors.get("name.pt"),
+                en: formErrors.get("name.en"),
+                es: formErrors.get("name.es"),
+              }}
+              onClearError={(locale) => formErrors.clear(`name.${locale}`)}
+            />
             <p className="text-xs text-muted-foreground">
               Vira o título da seção na tabela de especificações — ex.:
               Alimentação, Potência e áudio, Dados gerais.
@@ -87,6 +106,7 @@ function AttributeGroupForm({
 export default function AdminGruposAtributosPage() {
   const queryClient = useQueryClient();
   const toast = useAdminToast();
+  const formErrors = useApiFormErrors();
   const { data: groups = [], isLoading } = useGetApiAttributeGroups();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AttributeGroup | undefined>();
@@ -106,7 +126,10 @@ export default function AdminGruposAtributosPage() {
       invalidate();
       closeForm();
     },
-    onError: (error) => toast.apiError(error, "Erro ao criar o grupo."),
+    onError: (error) => {
+      formErrors.capture(error);
+      toast.apiError(error, "Revise os campos destacados.");
+    },
   });
 
   const updateMutation = useMutation({
@@ -116,7 +139,10 @@ export default function AdminGruposAtributosPage() {
       invalidate();
       closeForm();
     },
-    onError: (error) => toast.apiError(error, "Erro ao salvar o grupo."),
+    onError: (error) => {
+      formErrors.capture(error);
+      toast.apiError(error, "Revise os campos destacados.");
+    },
   });
 
   const deleteMutation = useMutation({
@@ -144,6 +170,7 @@ export default function AdminGruposAtributosPage() {
   function closeForm() {
     setFormOpen(false);
     setEditing(undefined);
+    formErrors.clear();
   }
 
   function handleSave(name: I18nString) {
@@ -153,30 +180,14 @@ export default function AdminGruposAtributosPage() {
 
   const columns: AdminTableColumn<AttributeGroup>[] = [
     {
-      key: "name.pt",
-      header: "Nome (PT)",
-      render: (g) => (
-        <span className="font-medium text-foreground">{g.name.pt}</span>
-      ),
+      key: "name",
+      header: "Nome",
+      render: (g) => <LocalizedNameCell value={g.name} />,
     },
     {
-      key: "name.en",
-      header: "Nome (EN)",
-      render: (g) => (
-        <span className="text-muted-foreground">{g.name.en ?? "—"}</span>
-      ),
-    },
-    {
-      key: "name.es",
-      header: "Nome (ES)",
-      render: (g) => (
-        <span className="text-muted-foreground">{g.name.es ?? "—"}</span>
-      ),
-    },
-    {
-      key: "id",
-      header: "ID",
-      render: (g) => <CopyId value={g.id} />,
+      key: "locales",
+      header: "Idiomas",
+      render: (g) => <LocaleFlagsCell locales={populatedLocales(g.name)} />,
     },
     {
       key: "actions",
@@ -208,6 +219,7 @@ export default function AdminGruposAtributosPage() {
     <button
       type="button"
       onClick={() => {
+        formErrors.clear();
         setEditing(undefined);
         setFormOpen(true);
       }}
@@ -226,6 +238,7 @@ export default function AdminGruposAtributosPage() {
           onClose={closeForm}
           onSave={handleSave}
           isPending={createMutation.isPending || updateMutation.isPending}
+          formErrors={formErrors}
         />
       )}
       <AdminConfirmDialog

@@ -4,7 +4,6 @@ import type { I18nString, ProductCardItem } from "@/api/stetsom/model";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { RichI18nInput } from "@/components/editor/block-text/rich-i18n-input";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
-import { I18nLocaleGroup } from "@/app/admin/_components/crud/i18n-locale-group";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -88,94 +87,6 @@ function itemId(item: Item, index: number): string {
   return typeof id === "string" && id ? id : `idx-${index}`;
 }
 
-function collectLocalizedValues(fields: FieldSpec[], data: Data): I18nString[] {
-  return fields.flatMap((field) => {
-    if (
-      field.visibleWhen &&
-      data[field.visibleWhen.key] !== field.visibleWhen.value
-    ) {
-      return [];
-    }
-    if (field.kind === "i18n") return [asI18n(data[field.key])];
-    if (field.kind === "group") {
-      const group = data[field.key];
-      return group && typeof group === "object" && !Array.isArray(group)
-        ? collectLocalizedValues(field.fields, group as Data)
-        : [];
-    }
-    if (field.kind === "list") {
-      const items = data[field.key];
-      return Array.isArray(items)
-        ? items.flatMap((item) =>
-            item && typeof item === "object"
-              ? collectLocalizedValues(field.itemFields, item as Data)
-              : [],
-          )
-        : [];
-    }
-    return [];
-  });
-}
-
-function collectLocalizedErrors(
-  fields: FieldSpec[],
-  data: Data,
-): Partial<Record<"pt" | "en" | "es", string>> {
-  const errors: Partial<Record<"pt" | "en" | "es", string>> = {};
-  for (const field of fields) {
-    if (
-      field.visibleWhen &&
-      data[field.visibleWhen.key] !== field.visibleWhen.value
-    ) {
-      continue;
-    }
-    if (field.kind === "i18n") {
-      for (const [locale, invalid] of Object.entries(
-        invalidLocales(field, data[field.key]),
-      )) {
-        if (invalid && !errors[locale as "pt" | "en" | "es"]) {
-          errors[locale as "pt" | "en" | "es"] = VIDEO_LINK_ERROR;
-        }
-      }
-    } else if (field.kind === "group") {
-      const group = data[field.key];
-      if (group && typeof group === "object" && !Array.isArray(group)) {
-        Object.assign(
-          errors,
-          mergeLocaleErrors(
-            errors,
-            collectLocalizedErrors(field.fields, group as Data),
-          ),
-        );
-      }
-    } else if (field.kind === "list" && Array.isArray(data[field.key])) {
-      for (const item of data[field.key] as unknown[]) {
-        if (item && typeof item === "object") {
-          Object.assign(
-            errors,
-            mergeLocaleErrors(
-              errors,
-              collectLocalizedErrors(field.itemFields, item as Data),
-            ),
-          );
-        }
-      }
-    }
-  }
-  return errors;
-}
-
-function mergeLocaleErrors(
-  current: Partial<Record<"pt" | "en" | "es", string>>,
-  next: Partial<Record<"pt" | "en" | "es", string>>,
-) {
-  return {
-    pt: current.pt ?? next.pt,
-    en: current.en ?? next.en,
-    es: current.es ?? next.es,
-  };
-}
-
 interface FieldProps {
   field: FieldSpec;
   data: Data;
@@ -201,6 +112,7 @@ function Field({ field, data, onChange, showErrors }: FieldProps) {
             <RichI18nInput
               variant={field.rich}
               label={field.label}
+              invalid={invalid}
               value={asI18n(data[field.key])}
               onChange={(v) => onChange({ ...data, [field.key]: v })}
             />
@@ -906,8 +818,7 @@ export function SectionFormRenderer({
   onChange,
   showErrors,
 }: SectionFormRendererProps) {
-  const localizedValues = collectLocalizedValues(fields, data);
-  const content = (
+  return (
     <div className="space-y-4">
       {fields.map((field) => (
         <Field
@@ -919,15 +830,5 @@ export function SectionFormRenderer({
         />
       ))}
     </div>
-  );
-
-  if (localizedValues.length < 2) return content;
-  return (
-    <I18nLocaleGroup
-      values={localizedValues}
-      errors={collectLocalizedErrors(fields, data)}
-    >
-      {content}
-    </I18nLocaleGroup>
   );
 }

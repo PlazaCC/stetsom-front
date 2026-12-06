@@ -8,6 +8,7 @@ import {
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { AdminStatusToggle } from "@/app/admin/_components/crud/admin-status-toggle";
 import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
+import { LocaleFlagsCell } from "@/app/admin/_components/crud/localized-table-cells";
 import {
   AdminRowAction,
   AdminRowActions,
@@ -23,28 +24,68 @@ import type { PatchApiBannersIdBodyStatus } from "@/api/stetsom/model";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Image as ImageIcon, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAdminToast } from "@/hooks/use-admin-toast";
+import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
+import {
+  FilterChips,
+  type FilterChip,
+} from "@/app/admin/_components/crud/filter-chips";
 import { formatDateRange } from "./banner-form";
-
-function toLocaleDisplay(locale: string): string {
-  return locale === "pt-BR" ? "PT" : locale.toUpperCase();
-}
 
 const EMPTY_BANNERS: Banner[] = [];
 
 export function BannersContent() {
   const queryClient = useQueryClient();
   const toast = useAdminToast();
+  const [inputValue, setInputValue] = useState("");
+  const [search, setSearch] = useState("");
   const [locale, setLocale] = useState<GetApiBannersParams["locale"]>();
   const [status, setStatus] = useState<GetApiBannersParams["status"]>();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(inputValue.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [inputValue]);
+
   const { data, isLoading, isError } = useGetApiBanners({
     limit: 200,
     locale,
     status,
+    q: search || undefined,
   });
   const banners = data?.items ?? EMPTY_BANNERS;
-  const hasFilters = Boolean(locale || status);
+  const hasFilters = Boolean(locale || status || inputValue || search);
+  const chips: FilterChip[] = [
+    ...(locale
+      ? [
+          {
+            key: "locale",
+            label: `Idioma: ${
+              locale === "pt"
+                ? "Português"
+                : locale === "en"
+                  ? "Inglês"
+                  : "Espanhol"
+            }`,
+          },
+        ]
+      : []),
+    ...(status
+      ? [
+          {
+            key: "status",
+            label: `Status: ${
+              status === "ACTIVE"
+                ? "Ativo"
+                : status === "INACTIVE"
+                  ? "Inativo"
+                  : "Agendado"
+            }`,
+          },
+        ]
+      : []),
+    ...(search ? [{ key: "search", label: `Busca: ${search}` }] : []),
+  ];
   const repositionBanner = useMutation({
     mutationFn: ({ id, position }: { id: string; position: number }) =>
       patchApiBannersIdPosition(id, { position }),
@@ -57,39 +98,60 @@ export function BannersContent() {
   const selectClass =
     "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm";
   const toolbar = (
-    <div className="flex flex-wrap items-center gap-2">
-      <select
-        aria-label="Idioma"
-        className={selectClass}
-        value={locale ?? ""}
-        disabled={repositionBanner.isPending}
-        onChange={(event) =>
-          setLocale(
-            (event.target.value || undefined) as GetApiBannersParams["locale"],
-          )
-        }
-      >
-        <option value="">Todos os idiomas</option>
-        <option value="pt">Português</option>
-        <option value="en">Inglês</option>
-        <option value="es">Espanhol</option>
-      </select>
-      <select
-        aria-label="Status"
-        className={selectClass}
-        value={status ?? ""}
-        disabled={repositionBanner.isPending}
-        onChange={(event) =>
-          setStatus(
-            (event.target.value || undefined) as GetApiBannersParams["status"],
-          )
-        }
-      >
-        <option value="">Todos os status</option>
-        <option value="ACTIVE">Ativo</option>
-        <option value="INACTIVE">Inativo</option>
-        <option value="SCHEDULED">Agendado</option>
-      </select>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <AdminSearchInput
+          value={inputValue}
+          onChange={setInputValue}
+          placeholder="Procurar"
+          className="max-w-72 min-w-0 flex-1"
+        />
+        <select
+          aria-label="Idioma"
+          className={selectClass}
+          value={locale ?? ""}
+          disabled={repositionBanner.isPending}
+          onChange={(event) =>
+            setLocale(
+              (event.target.value ||
+                undefined) as GetApiBannersParams["locale"],
+            )
+          }
+        >
+          <option value="">Todos os idiomas</option>
+          <option value="pt">Português</option>
+          <option value="en">Inglês</option>
+          <option value="es">Espanhol</option>
+        </select>
+        <select
+          aria-label="Status"
+          className={selectClass}
+          value={status ?? ""}
+          disabled={repositionBanner.isPending}
+          onChange={(event) =>
+            setStatus(
+              (event.target.value ||
+                undefined) as GetApiBannersParams["status"],
+            )
+          }
+        >
+          <option value="">Todos os status</option>
+          <option value="ACTIVE">Ativo</option>
+          <option value="INACTIVE">Inativo</option>
+          <option value="SCHEDULED">Agendado</option>
+        </select>
+      </div>
+      <FilterChips
+        chips={chips}
+        onRemove={(key) => {
+          if (key === "locale") setLocale(undefined);
+          if (key === "status") setStatus(undefined);
+          if (key === "search") {
+            setInputValue("");
+            setSearch("");
+          }
+        }}
+      />
     </div>
   );
 
@@ -105,6 +167,9 @@ export function BannersContent() {
       id: string;
       body: { status: PatchApiBannersIdBodyStatus };
     }) => patchApiBannersId(id, body),
+    onSuccess: invalidate,
+    onError: (error) =>
+      toast.apiError(error, "Não foi possível alterar o status do banner"),
   });
 
   // The API already lists banners by `order`, the same sequence the home hero uses.
@@ -156,20 +221,36 @@ export function BannersContent() {
       key: "available_locales",
       header: "Idiomas",
       render: (banner) => (
-        <span className="text-xs text-muted-foreground">
-          {banner.available_locales?.map(toLocaleDisplay).join(", ") ||
-            "Todos os idiomas"}
-        </span>
+        <LocaleFlagsCell
+          locales={banner.available_locales ?? []}
+          emptyMeansAll
+        />
       ),
     },
     {
       key: "display_from",
       header: "Exibição",
-      render: (banner) => (
-        <span className="text-xs text-muted-foreground">
-          {formatDateRange(banner.display_from, banner.display_until)}
-        </span>
-      ),
+      render: (banner) => {
+        if (banner.status === "ACTIVE")
+          return <StatusBadge status="ACTIVE" label="Visível" />;
+        if (banner.status === "INACTIVE")
+          return <StatusBadge status="INACTIVE" label="Inativo" />;
+        const dateRange = formatDateRange(
+          banner.display_from,
+          banner.display_until,
+        );
+        return (
+          <StatusBadge
+            status="SCHEDULED"
+            label={dateRange === "—" ? "Agendado" : dateRange}
+            tooltip={
+              dateRange === "—"
+                ? "Agendado sem período definido"
+                : "Período agendado"
+            }
+          />
+        );
+      },
     },
     {
       key: "status",
@@ -179,16 +260,16 @@ export function BannersContent() {
           {banner.status !== "SCHEDULED" && (
             <AdminStatusToggle
               active={banner.status === "ACTIVE"}
-              onToggle={async () => {
+              isPending={updateBanner.isPending}
+              onToggle={() => {
                 const newStatus =
                   banner.status === "ACTIVE"
                     ? ("INACTIVE" as const)
                     : ("ACTIVE" as const);
-                await updateBanner.mutateAsync({
+                updateBanner.mutate({
                   id: banner.id,
                   body: { status: newStatus },
                 });
-                invalidate();
               }}
             />
           )}

@@ -11,7 +11,11 @@ import {
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
 import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
-import { CopyId } from "@/app/admin/_components/crud/copy-id";
+import {
+  LocalizedNameCell,
+  LocaleFlagsCell,
+  populatedLocales,
+} from "@/app/admin/_components/crud/localized-table-cells";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +37,8 @@ import {
   type PatchApiAttributesIdBody,
   type PostApiAttributesBody,
 } from "@/api/stetsom";
+import { useAdminToast } from "@/hooks/use-admin-toast";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ListFilter, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -79,11 +85,13 @@ function AttributeForm({
   onClose,
   onSave,
   isPending,
+  formErrors,
 }: {
   attribute?: Attribute;
   onClose: () => void;
   onSave: (data: PostApiAttributesBody | PatchApiAttributesIdBody) => void;
   isPending: boolean;
+  formErrors: ReturnType<typeof useApiFormErrors>;
 }) {
   const [name, setName] = useState<I18nString>(attribute?.name ?? { pt: "" });
 
@@ -102,7 +110,19 @@ function AttributeForm({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-4 py-1">
-            <I18nInput label="Nome" required value={name} onChange={setName} />
+            <I18nInput
+              label="Nome"
+              required
+              value={name}
+              onChange={setName}
+              fieldPath="name"
+              errors={{
+                pt: formErrors.get("name.pt"),
+                en: formErrors.get("name.en"),
+                es: formErrors.get("name.es"),
+              }}
+              onClearError={(locale) => formErrors.clear(`name.${locale}`)}
+            />
             <p className="text-xs text-muted-foreground">
               No produto, cada atributo recebe uma ou mais entradas (valor +
               rótulo opcional). Várias entradas aparecem lado a lado no site.
@@ -124,6 +144,8 @@ function AttributeForm({
 
 export default function AdminAtributosPage() {
   const queryClient = useQueryClient();
+  const toast = useAdminToast();
+  const formErrors = useApiFormErrors();
   const { data: attributes = [], isLoading } = useGetApiAttributes();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Attribute | undefined>();
@@ -149,6 +171,10 @@ export default function AdminAtributosPage() {
       invalidate();
       closeForm();
     },
+    onError: (error) => {
+      formErrors.capture(error);
+      toast.apiError(error, "Revise os campos destacados.");
+    },
   });
 
   const updateMutation = useMutation({
@@ -163,6 +189,10 @@ export default function AdminAtributosPage() {
       invalidate();
       closeForm();
     },
+    onError: (error) => {
+      formErrors.capture(error);
+      toast.apiError(error, "Revise os campos destacados.");
+    },
   });
 
   const deleteMutation = useMutation({
@@ -171,11 +201,13 @@ export default function AdminAtributosPage() {
       invalidate();
       setDeleteTarget(undefined);
     },
+    onError: (error) => toast.apiError(error, "Erro ao excluir o atributo."),
   });
 
   function closeForm() {
     setFormOpen(false);
     setEditing(undefined);
+    formErrors.clear();
   }
 
   function handleSave(data: PostApiAttributesBody | PatchApiAttributesIdBody) {
@@ -188,30 +220,14 @@ export default function AdminAtributosPage() {
 
   const columns: AdminTableColumn<Attribute>[] = [
     {
-      key: "name.pt",
-      header: "Nome (PT)",
-      render: (a) => (
-        <span className="font-medium text-foreground">{a.name.pt}</span>
-      ),
+      key: "name",
+      header: "Nome",
+      render: (a) => <LocalizedNameCell value={a.name} />,
     },
     {
-      key: "name.en",
-      header: "Nome (EN)",
-      render: (a) => (
-        <span className="text-muted-foreground">{a.name.en ?? "—"}</span>
-      ),
-    },
-    {
-      key: "name.es",
-      header: "Nome (ES)",
-      render: (a) => (
-        <span className="text-muted-foreground">{a.name.es ?? "—"}</span>
-      ),
-    },
-    {
-      key: "id",
-      header: "ID",
-      render: (a) => <CopyId value={a.id} />,
+      key: "locales",
+      header: "Idiomas",
+      render: (a) => <LocaleFlagsCell locales={populatedLocales(a.name)} />,
     },
     {
       key: "actions",
@@ -243,6 +259,7 @@ export default function AdminAtributosPage() {
     <button
       type="button"
       onClick={() => {
+        formErrors.clear();
         setEditing(undefined);
         setFormOpen(true);
       }}
@@ -261,6 +278,7 @@ export default function AdminAtributosPage() {
           onClose={closeForm}
           onSave={handleSave}
           isPending={createMutation.isPending || updateMutation.isPending}
+          formErrors={formErrors}
         />
       )}
       <AdminConfirmDialog

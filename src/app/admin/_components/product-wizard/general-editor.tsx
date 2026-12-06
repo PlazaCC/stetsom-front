@@ -1,7 +1,7 @@
 "use client";
 
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
-import { I18nLocaleGroup } from "@/app/admin/_components/crud/i18n-locale-group";
+import { AvailableLocalesField } from "@/app/admin/_components/crud/available-locales-field";
 import {
   AdminInput,
   AdminLabel,
@@ -157,14 +157,15 @@ export function GeneralEditor({
   const currentLine = categoryLines.find((l) => l.id === state.line_id) ?? null;
 
   return (
-    <I18nLocaleGroup
-      values={[state.name, state.description]}
-      errors={{
-        pt: errors["name.pt"] ?? errors["description.pt"],
-        en: errors["name.en"] ?? errors["description.en"],
-        es: errors["name.es"] ?? errors["description.es"],
-      }}
-    >
+    <>
+      <AvailableLocalesField
+        value={state.available_locales}
+        description="Escolha em quais idiomas o produto aparece. O nome precisa estar preenchido em cada idioma selecionado. Produtos de exportação podem ficar sem português."
+        error={errors.available_locales}
+        onChange={(available_locales) =>
+          dispatch({ type: "patch_info", patch: { available_locales } })
+        }
+      />
       <div className="flex flex-col gap-4">
         <I18nInput
           label="Nome do produto"
@@ -174,6 +175,8 @@ export function GeneralEditor({
           }}
           fieldPath="name"
           required
+          requiredLocale="any"
+          availableLocales={state.available_locales}
           value={state.name}
           onChange={(name) => {
             onClearError?.("name");
@@ -242,6 +245,13 @@ export function GeneralEditor({
             descriptionControlRef.current = control;
           }}
           multiline
+          availableLocales={state.available_locales}
+          errors={{
+            pt: errors["description.pt"],
+            en: errors["description.en"],
+            es: errors["description.es"],
+          }}
+          onClearError={(locale) => onClearError?.(`description.${locale}`)}
           value={state.description}
           onChange={(description) =>
             dispatch({ type: "patch_info", patch: { description } })
@@ -366,6 +376,6 @@ export function GeneralEditor({
           />
         </div>
       </div>
-    </I18nLocaleGroup>
+    </>
   );
 }
