@@ -15,18 +15,29 @@ import {
 } from "@/app/admin/_components/crud/admin-form-section";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { SortableList } from "@/app/admin/_components/crud/sortable-list";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
 import { DEFAULT_BRAND_LOGOS } from "@/lib/brand";
+import { SOCIAL_ICON_OPTIONS } from "@/lib/social-icons";
 import type {
   LibraryAssetRef,
   LibraryPickedAsset,
 } from "@/app/admin/_components/crud/library-asset-ref";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ChevronDown, ChevronUp, Plus, Share2, Trash2 } from "lucide-react";
 
 export type ConfigTab = "identidade-visual" | "empresa" | "redes-sociais";
 
@@ -74,10 +85,9 @@ function ConfigForm({
       company_phone: config.company_phone,
       company_whatsapp: config.company_whatsapp,
       company_address: config.company_address,
-      social_instagram: config.social_instagram || undefined,
-      social_facebook: config.social_facebook || undefined,
-      social_youtube: config.social_youtube || undefined,
-      social_linkedin: config.social_linkedin || undefined,
+      social_links: (config.social_links ?? []).filter(
+        (link) => link.name.trim() && link.url.trim(),
+      ),
       logo_dark: config.logo_dark
         ? { pt: sharedLogoUrl(config.logo_dark) ?? "" }
         : undefined,
@@ -242,55 +252,211 @@ function ConfigForm({
 
         {activeTab === "redes-sociais" && (
           <AdminFormSection title="Perfis oficiais" raw>
-            <AdminFormSectionContent>
-              <div>
-                <AdminLabel htmlFor="social-instagram">Instagram</AdminLabel>
-                <Input
-                  id="social-instagram"
-                  type="url"
-                  value={config.social_instagram ?? ""}
-                  onChange={(e) =>
-                    handleChange("social_instagram", e.target.value)
-                  }
-                  placeholder="https://instagram.com/stetsom"
-                />
-              </div>
-              <div>
-                <AdminLabel htmlFor="social-facebook">Facebook</AdminLabel>
-                <Input
-                  id="social-facebook"
-                  type="url"
-                  value={config.social_facebook ?? ""}
-                  onChange={(e) =>
-                    handleChange("social_facebook", e.target.value)
-                  }
-                  placeholder="https://facebook.com/stetsom"
-                />
-              </div>
-              <div>
-                <AdminLabel htmlFor="social-youtube">YouTube</AdminLabel>
-                <Input
-                  id="social-youtube"
-                  type="url"
-                  value={config.social_youtube ?? ""}
-                  onChange={(e) =>
-                    handleChange("social_youtube", e.target.value)
-                  }
-                  placeholder="https://youtube.com/@stetsom"
-                />
-              </div>
-              <div>
-                <AdminLabel htmlFor="social-linkedin">LinkedIn</AdminLabel>
-                <Input
-                  id="social-linkedin"
-                  type="url"
-                  value={config.social_linkedin ?? ""}
-                  onChange={(e) =>
-                    handleChange("social_linkedin", e.target.value)
-                  }
-                  placeholder="https://linkedin.com/company/stetsom"
-                />
-              </div>
+            <AdminFormSectionContent className="gap-2 px-2 py-2 sm:gap-3 sm:px-5 sm:py-3">
+              <p className="text-sm text-muted-foreground">
+                Configure os links e confira o logo que será exibido no rodapé.
+              </p>
+              {(config.social_links ?? []).length === 0 && (
+                <div className="flex items-center gap-3 rounded-md border border-dashed bg-muted/30 px-3 py-3 text-sm text-muted-foreground">
+                  <Share2 aria-hidden="true" className="size-4 shrink-0" />
+                  <span>Nenhuma rede social configurada.</span>
+                </div>
+              )}
+              <SortableList
+                items={config.social_links ?? []}
+                getId={(link) => link.id}
+                onReorder={(social_links) =>
+                  setConfig((current) => ({ ...current, social_links }))
+                }
+                append={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-fit"
+                    onClick={() =>
+                      setConfig((current) => ({
+                        ...current,
+                        social_links: [
+                          ...(current.social_links ?? []),
+                          {
+                            id: crypto.randomUUID(),
+                            name: "",
+                            url: "",
+                            icon: "instagram",
+                          },
+                        ],
+                      }))
+                    }
+                  >
+                    <Plus aria-hidden="true" />
+                    Adicionar rede social
+                  </Button>
+                }
+                renderItem={(link, handle, controls) => {
+                  const prefix = `social-link-${link.id}`;
+                  return (
+                    <div
+                      className={`rounded-md border bg-card p-2 sm:p-3 ${controls.isDragging ? "shadow-lg" : ""}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          {handle}
+                          <span className="truncate text-xs text-muted-foreground">
+                            {controls.position}.{" "}
+                            {link.name || "Nova rede social"}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-md"
+                            aria-label={`Mover ${link.name || "rede social"} para cima`}
+                            title="Mover para cima"
+                            className="size-7 text-muted-foreground sm:size-8"
+                            disabled={!controls.canMoveUp}
+                            onClick={controls.moveUp}
+                          >
+                            <ChevronUp
+                              aria-hidden="true"
+                              className="size-3.5 sm:size-4"
+                            />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-md"
+                            aria-label={`Mover ${link.name || "rede social"} para baixo`}
+                            title="Mover para baixo"
+                            className="size-7 text-muted-foreground sm:size-8"
+                            disabled={!controls.canMoveDown}
+                            onClick={controls.moveDown}
+                          >
+                            <ChevronDown
+                              aria-hidden="true"
+                              className="size-3.5 sm:size-4"
+                            />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-md"
+                            aria-label={`Remover ${link.name || "rede social"}`}
+                            title={`Remover ${link.name || "rede social"}`}
+                            className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:size-8"
+                            onClick={() =>
+                              setConfig((current) => ({
+                                ...current,
+                                social_links: current.social_links?.filter(
+                                  (item) => item.id !== link.id,
+                                ),
+                              }))
+                            }
+                          >
+                            <Trash2
+                              aria-hidden="true"
+                              className="size-3.5 sm:size-4"
+                            />
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(9rem,.8fr)_minmax(14rem,1.5fr)_minmax(10rem,.8fr)] sm:gap-3">
+                        <div className="min-w-0">
+                          <AdminLabel htmlFor={`${prefix}-name`}>
+                            Nome
+                          </AdminLabel>
+                          <Input
+                            id={`${prefix}-name`}
+                            className="h-9"
+                            value={link.name}
+                            onChange={(event) =>
+                              setConfig((current) => ({
+                                ...current,
+                                social_links: current.social_links?.map(
+                                  (item, i) =>
+                                    i === controls.index
+                                      ? { ...item, name: event.target.value }
+                                      : item,
+                                ),
+                              }))
+                            }
+                            placeholder="TikTok"
+                          />
+                        </div>
+                        <div className="col-span-2 col-start-1 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                          <AdminLabel htmlFor={`${prefix}-url`}>
+                            Link
+                          </AdminLabel>
+                          <Input
+                            id={`${prefix}-url`}
+                            type="url"
+                            className="h-9"
+                            value={link.url}
+                            onChange={(event) =>
+                              setConfig((current) => ({
+                                ...current,
+                                social_links: current.social_links?.map(
+                                  (item, i) =>
+                                    i === controls.index
+                                      ? { ...item, url: event.target.value }
+                                      : item,
+                                ),
+                              }))
+                            }
+                            placeholder="https://tiktok.com/@stetsom"
+                          />
+                        </div>
+                        <div className="col-start-2 row-start-1 min-w-0 sm:col-start-3">
+                          <AdminLabel htmlFor={`${prefix}-icon`}>
+                            Logo
+                          </AdminLabel>
+                          <Select
+                            value={link.icon}
+                            onValueChange={(value) => {
+                              if (value === null) return;
+                              const icon = value;
+                              setConfig((current) => ({
+                                ...current,
+                                social_links: current.social_links?.map(
+                                  (item, i) =>
+                                    i === controls.index
+                                      ? { ...item, icon }
+                                      : item,
+                                ),
+                              }));
+                            }}
+                          >
+                            <SelectTrigger
+                              id={`${prefix}-icon`}
+                              aria-label={`Logo de ${link.name || "rede social"}`}
+                              className="w-full"
+                            >
+                              <SelectValue placeholder="Escolha" />
+                            </SelectTrigger>
+                            <SelectContent align="start">
+                              {SOCIAL_ICON_OPTIONS.map((option) => (
+                                <SelectItem
+                                  key={option.icon}
+                                  value={option.icon}
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <span
+                                      aria-hidden="true"
+                                      className={`inline-block size-4 shrink-0 ${option.className}`}
+                                    />
+                                    <span>{option.name}</span>
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }}
+              />
             </AdminFormSectionContent>
           </AdminFormSection>
         )}

@@ -7,11 +7,16 @@ import { cva } from "class-variance-authority";
 import { Loader2, Search } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ProductCardItem } from "@/api/stetsom/model";
 import { productStatusBadgeVariants } from "@/components/ui/product-card";
 import { recordSiteEvent } from "@/lib/analytics";
 import { useSearchSuggestions } from "./use-search-suggestions";
+
+// Catalog search executes a server render and an upstream API request. Waiting
+// until typing settles avoids requesting a new catalog for every short pause.
+const CATALOG_SEARCH_DEBOUNCE_MS = 750;
 
 /** Desktop pill container — flat, translucent on the transparent header. */
 const searchPillVariants = cva(
@@ -62,15 +67,24 @@ export function HeaderSearch({
 }: HeaderSearchProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const routeParams = useParams<{ category?: string; line?: string }>();
+  const catalogScope = `${routeParams.category ?? ""}/${routeParams.line ?? ""}`;
   const { search: catalogSearch, setSearch: setCatalogSearch } =
     useCatalogFilters();
   const t = useTranslations("Header");
   const isCatalogPage =
     pathname === "/produtos" || pathname.startsWith("/produtos/");
   const [query, setQuery] = useState(catalogSearch);
-  const [syncedCatalogSearch, setSyncedCatalogSearch] = useState(catalogSearch);
+  const [hasPendingCatalogEdit, setHasPendingCatalogEdit] = useState(false);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const queryRef = useRef(query);
+  const catalogSearchRef = useRef(catalogSearch);
+  const previousCatalogSearchRef = useRef(catalogSearch);
+  const setCatalogSearchRef = useRef(setCatalogSearch);
+  const lastCommittedSearchRef = useRef<string | null>(null);
+  const catalogScopeRef = useRef(catalogScope);
+  const wasCatalogPageRef = useRef(isCatalogPage);
 
   const { suggestions, remaining, isLoading, isActive } = useSearchSuggestions(
     isCatalogPage ? "" : query,
@@ -79,19 +93,81 @@ export function HeaderSearch({
   const showDropdown = !isCatalogPage && open && isActive;
   const hasMore = remaining > 0;
 
-  // The URL is the shared search state on catalog pages, so both desktop and
-  // mobile header inputs stay in sync with deep links and browser navigation.
-  if (isCatalogPage && catalogSearch !== syncedCatalogSearch) {
-    setSyncedCatalogSearch(catalogSearch);
-    setQuery(catalogSearch);
-  }
+  // The input owns the raw text while the user edits. URL changes acknowledge
+  // a committed query, or synchronize deliberate navigation (back/forward,
+  // category or locale changes); stale route results never replace active text.
+  useLayoutEffect(() => {
+    queryRef.current = query;
+    catalogSearchRef.current = catalogSearch;
+    setCatalogSearchRef.current = setCatalogSearch;
+
+    const scopeChanged = catalogScopeRef.current !== catalogScope;
+    const enteredCatalog = !wasCatalogPageRef.current && isCatalogPage;
+    const externallyChangedSearch =
+      previousCatalogSearchRef.current !== catalogSearch;
+    catalogScopeRef.current = catalogScope;
+    previousCatalogSearchRef.current = catalogSearch;
+    wasCatalogPageRef.current = isCatalogPage;
+
+    if (scopeChanged || enteredCatalog) {
+      lastCommittedSearchRef.current = null;
+      setHasPendingCatalogEdit(false);
+      queryRef.current = catalogSearch;
+      setQuery(catalogSearch);
+      return;
+    }
+
+    if (!isCatalogPage) return;
+
+    if (hasPendingCatalogEdit) {
+      if (
+        externallyChangedSearch &&
+        lastCommittedSearchRef.current !== catalogSearch
+      ) {
+        lastCommittedSearchRef.current = null;
+        setHasPendingCatalogEdit(false);
+        queryRef.current = catalogSearch;
+        setQuery(catalogSearch);
+        return;
+      }
+      if (
+        lastCommittedSearchRef.current === catalogSearch &&
+        queryRef.current.trim() === catalogSearch
+      ) {
+        lastCommittedSearchRef.current = null;
+        setHasPendingCatalogEdit(false);
+      }
+      return;
+    }
+
+    if (queryRef.current !== catalogSearch) {
+      queryRef.current = catalogSearch;
+      setQuery(catalogSearch);
+    }
+  }, [
+    catalogScope,
+    catalogSearch,
+    hasPendingCatalogEdit,
+    isCatalogPage,
+    query,
+    setCatalogSearch,
+  ]);
 
   useEffect(() => {
+    if (!isCatalogPage || !hasPendingCatalogEdit) return;
     const normalizedQuery = query.trim();
-    if (!isCatalogPage || normalizedQuery === catalogSearch) return;
-    const id = setTimeout(() => setCatalogSearch(normalizedQuery), 400);
+    if (normalizedQuery === catalogSearchRef.current) {
+      lastCommittedSearchRef.current = null;
+      setHasPendingCatalogEdit(false);
+      return;
+    }
+    const id = setTimeout(() => {
+      if (queryRef.current.trim() !== normalizedQuery) return;
+      lastCommittedSearchRef.current = normalizedQuery;
+      setCatalogSearchRef.current(normalizedQuery);
+    }, CATALOG_SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(id);
-  }, [catalogSearch, isCatalogPage, query, setCatalogSearch]);
+  }, [hasPendingCatalogEdit, isCatalogPage, query]);
 
   // ── close on outside click ─────────────────────────────────────────────
   useEffect(() => {
@@ -129,10 +205,11 @@ export function HeaderSearch({
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const q = query.trim();
+    const q = queryRef.current.trim();
     if (isCatalogPage) {
-      setCatalogSearch(q);
-      setQuery(q);
+      lastCommittedSearchRef.current = q;
+      setHasPendingCatalogEdit(q !== catalogSearchRef.current);
+      setCatalogSearchRef.current(q);
       setOpen(false);
       onNavigate?.();
       return;
@@ -163,7 +240,14 @@ export function HeaderSearch({
           type="search"
           autoComplete="off"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            const value = e.target.value;
+            queryRef.current = value;
+            setQuery(value);
+            setHasPendingCatalogEdit(
+              isCatalogPage && value.trim() !== catalogSearchRef.current,
+            );
+          }}
           onFocus={() => setOpen(true)}
           placeholder={t(
             isDesktop ? "searchPlaceholderShort" : "searchPlaceholder",

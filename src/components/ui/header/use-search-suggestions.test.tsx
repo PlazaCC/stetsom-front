@@ -41,9 +41,9 @@ describe("useSearchSuggestions", () => {
       suggestions: [],
     });
     rerender({ query: "  amp  " });
-    expect(result.current.isActive).toBe(false);
+    expect(result.current.isActive).toBe(true);
     act(() => vi.advanceTimersByTime(299));
-    expect(result.current.isActive).toBe(false);
+    expect(result.current.isLoading).toBe(true);
     act(() => vi.advanceTimersByTime(1));
     expect(result.current.isActive).toBe(true);
     expect(state.params.at(-1)).toEqual({
@@ -54,7 +54,7 @@ describe("useSearchSuggestions", () => {
     });
   });
 
-  it("limits suggestions, reports remaining results, and reflects request loading", () => {
+  it("hides previous suggestions while a current request is loading", () => {
     state.data = {
       items: Array.from({ length: 5 }, (_, index) => ({
         id: `product-${index}`,
@@ -67,9 +67,21 @@ describe("useSearchSuggestions", () => {
     expect(result.current).toMatchObject({
       isActive: true,
       isLoading: true,
+      total: 0,
+      remaining: 0,
+    });
+    expect(result.current.suggestions).toHaveLength(0);
+
+    state.isFetching = false;
+    const { result: settled } = renderHook(() =>
+      useSearchSuggestions("speaker"),
+    );
+    act(() => vi.advanceTimersByTime(300));
+    expect(settled.current).toMatchObject({
+      isLoading: false,
       total: 8,
       remaining: 5,
     });
-    expect(result.current.suggestions).toHaveLength(3);
+    expect(settled.current.suggestions).toHaveLength(3);
   });
 });

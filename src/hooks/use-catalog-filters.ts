@@ -30,9 +30,13 @@ export function useCatalogFilters() {
   const showAll = pathname === "/produtos/[category]/produtos";
 
   const replaceTaxonomyPath = useCallback(
-    (category?: string, line?: string, all = false) => {
+    (category?: string, line?: string, all = false, clearSearch = false) => {
       const p = new URLSearchParams(searchParams.toString());
       p.delete("page");
+      if (clearSearch) {
+        p.delete("q");
+        p.delete("discontinued");
+      }
       const path = !category
         ? { pathname: "/produtos" as const }
         : line
@@ -92,7 +96,12 @@ export function useCatalogFilters() {
         filterAction: slug === "todos" ? "remove" : "apply",
         ...(slug === "todos" ? {} : { filterValue: slug }),
       });
-      replaceTaxonomyPath(slug === "todos" ? undefined : slug);
+      replaceTaxonomyPath(
+        slug === "todos" ? undefined : slug,
+        undefined,
+        false,
+        true,
+      );
     },
     [replaceTaxonomyPath],
   );
@@ -133,6 +142,7 @@ export function useCatalogFilters() {
       replaceTaxonomyPath(
         category === "todos" ? undefined : category,
         undefined,
+        true,
         true,
       );
     },

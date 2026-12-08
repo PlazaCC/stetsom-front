@@ -39,6 +39,13 @@ describe("localized taxonomy", () => {
     ).toBeUndefined();
   });
 
+  it("resolves older locale aliases so routes can redirect to the active locale", () => {
+    expect(findCategoryByLocalizedSlug([category], "categoria", "en")).toBe(
+      category,
+    );
+    expect(findLineByLocalizedSlug([line], "linha", "en")).toBe(line);
+  });
+
   it("resolves optional lines and rejects unknown taxonomy paths", () => {
     expect(resolveLocalizedTaxonomy([category], "categoria")).toEqual({
       category,

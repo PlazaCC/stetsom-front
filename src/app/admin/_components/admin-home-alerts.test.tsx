@@ -10,7 +10,14 @@ vi.mock("@/api/stetsom", () => ({
     data: {
       company_name: "Stetsom",
       company_email: "contato@stetsom.com.br",
-      social_instagram: "https://instagram.com/stetsom",
+      social_links: [
+        {
+          id: "instagram",
+          name: "Instagram",
+          url: "https://instagram.com/stetsom",
+          icon: "instagram",
+        },
+      ],
     },
     isLoading: false,
     isError: false,

@@ -123,10 +123,7 @@ export function AdminHomeAlerts() {
     config.data?.company_name.trim() && config.data?.company_email.trim(),
   );
   const hasSocialLink = Boolean(
-    config.data?.social_instagram?.trim() ||
-    config.data?.social_facebook?.trim() ||
-    config.data?.social_youtube?.trim() ||
-    config.data?.social_linkedin?.trim(),
+    config.data?.social_links?.some((link) => link.url.trim()),
   );
   const categoryCount = categories.data?.length ?? 0;
   const firstHealthSuggestion = healthDetails.data?.checks.find(

@@ -67,7 +67,7 @@ describe("useCatalogFilters", () => {
     expect(result.current.search).toBe("som alto");
   });
 
-  it("switches taxonomy routes and preserves search when clearing the modal filters", () => {
+  it("preserves search across line changes and clears it when selecting another category", () => {
     const { result } = renderHook(() => useCatalogFilters());
     act(() => result.current.setShowAll(true));
     expect(router.replace).toHaveBeenCalledWith(
@@ -161,14 +161,14 @@ describe("useCatalogFilters", () => {
       {
         pathname: "/produtos/[category]/produtos",
         params: { category: "subwoofers" },
-        query: { q: "amp" },
+        query: {},
       },
       { scroll: false },
     );
 
     act(() => result.current.setActiveCategory("todos"));
     expect(router.replace).toHaveBeenLastCalledWith(
-      { pathname: "/produtos", query: { q: "amp" } },
+      { pathname: "/produtos", query: {} },
       { scroll: false },
     );
   });

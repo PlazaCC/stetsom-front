@@ -76,6 +76,20 @@ describe("ProductCard analytics", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it("anchors discontinued badges to the bottom-left of the product image", () => {
+    render(
+      <ProductCard
+        analyticsProductId="product-1"
+        name="Amplificador"
+        category="Áudio"
+        badge="Descontinuado"
+        badgeTone="discontinued"
+      />,
+    );
+
+    expect(screen.getByText("Descontinuado")).toHaveClass("bottom-2", "left-2");
+  });
+
   it("records one visible impression after consent is granted", () => {
     render(
       <ProductCard

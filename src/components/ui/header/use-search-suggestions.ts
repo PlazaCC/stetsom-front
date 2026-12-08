@@ -42,8 +42,9 @@ export interface SearchSuggestionsResult {
  */
 export function useSearchSuggestions(query: string): SearchSuggestionsResult {
   const locale = useLocale();
-  const debounced = useDebouncedValue(query.trim(), DEBOUNCE_MS);
-  const isActive = debounced.length >= MIN_QUERY_LENGTH;
+  const normalizedQuery = query.trim();
+  const debounced = useDebouncedValue(normalizedQuery, DEBOUNCE_MS);
+  const isActive = normalizedQuery.length >= MIN_QUERY_LENGTH;
 
   const { data, isFetching } = useGetApiProducts(
     {
@@ -52,16 +53,27 @@ export function useSearchSuggestions(query: string): SearchSuggestionsResult {
       locale: toApiLocale(locale),
       include_discontinued: true,
     },
-    { query: { enabled: isActive } },
+    {
+      query: {
+        enabled:
+          isActive &&
+          normalizedQuery === debounced &&
+          debounced.length >= MIN_QUERY_LENGTH,
+      },
+    },
   );
 
-  const total = data?.total ?? 0;
+  const hasCurrentResults =
+    isActive && normalizedQuery === debounced && !isFetching;
+  const total = hasCurrentResults ? (data?.total ?? 0) : 0;
 
   return {
-    suggestions: data?.items.slice(0, MAX_SUGGESTIONS) ?? [],
+    suggestions: hasCurrentResults
+      ? (data?.items.slice(0, MAX_SUGGESTIONS) ?? [])
+      : [],
     total,
     remaining: Math.max(0, total - MAX_SUGGESTIONS),
-    isLoading: isActive && isFetching,
+    isLoading: isActive && (!hasCurrentResults || isFetching),
     isActive,
   };
 }

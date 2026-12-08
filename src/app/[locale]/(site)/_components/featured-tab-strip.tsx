@@ -25,11 +25,10 @@ export function FeaturedTabStrip({
     <Container className="flex scrollbar-none items-center justify-between gap-6 overflow-x-auto lg:gap-8">
       <div
         role="tablist"
-        className="flex w-max shrink-0 items-center gap-6 lg:gap-8"
+        className="flex w-max shrink-0 items-end gap-6 lg:gap-8"
       >
         {categories.map((category, index) => {
           const isActive = index === activeIndex;
-          const isNovelties = category.slug === "novidades";
           return (
             <motion.button
               type="button"
@@ -40,12 +39,12 @@ export function FeaturedTabStrip({
               layout
               transition={{ layout: { duration: 0.1 } }}
               className={cn(
-                "relative shrink-0 px-0 pb-1 font-sans-condensed capitalize transition-[color,font-size,font-weight] duration-300",
-                isNovelties
-                  ? "text-lg font-normal lg:text-2xl"
+                "relative shrink-0 cursor-pointer px-0 pb-1 font-sans-condensed capitalize transition-[color,font-size,font-weight] duration-300",
+                isActive
+                  ? "text-lg font-semibold lg:text-2xl"
                   : "text-base font-normal lg:text-lg",
                 isActive
-                  ? "font-semibold text-brand-dark"
+                  ? "text-brand-dark"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

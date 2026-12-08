@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -129,10 +130,14 @@ const config = {
   company_phone: "123",
   company_whatsapp: "456",
   company_address: "Brasil",
-  social_instagram: "https://instagram.com/stetsom",
-  social_facebook: "",
-  social_youtube: "",
-  social_linkedin: "",
+  social_links: [
+    {
+      id: "instagram",
+      name: "Instagram",
+      url: "https://instagram.com/stetsom",
+      icon: "instagram",
+    },
+  ],
   logo_dark: { en: "/dark-en.svg" },
   logo_white: { es: "/white-es.svg" },
 };
@@ -162,7 +167,7 @@ describe("ConfigContent", () => {
   it("edits company details and saves the settings payload", async () => {
     render(<ConfigContent activeTab="empresa" />);
     expect(
-      screen.getByRole("heading", { name: "Informações da Empresa" }),
+      screen.getByRole("heading", { name: "Contato e endereço" }),
     ).toBeInTheDocument();
     for (const name of [
       "Nome da empresa",
@@ -223,25 +228,75 @@ describe("ConfigContent", () => {
     );
   });
 
-  it("omits blank social links and reports save errors to the user", async () => {
+  it("saves editable social links and reports save errors to the user", async () => {
+    const user = userEvent.setup();
     mocks.patch.mockRejectedValue(new Error("offline"));
     render(<ConfigContent activeTab="redes-sociais" />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Nome" }), {
+      target: { value: "TikTok" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Link" }), {
+      target: { value: "https://tiktok.com/@stetsom" },
+    });
+    await user.click(screen.getByRole("combobox", { name: "Logo de TikTok" }));
+    await user.click(screen.getByRole("option", { name: "TikTok" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Salvar configurações" }),
     );
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(
         expect.objectContaining({
-          social_instagram: "https://instagram.com/stetsom",
-          social_facebook: undefined,
-          social_youtube: undefined,
-          social_linkedin: undefined,
+          social_links: [
+            {
+              id: "instagram",
+              name: "TikTok",
+              url: "https://tiktok.com/@stetsom",
+              icon: "tiktok",
+            },
+          ],
         }),
       ),
     );
     expect(mocks.apiError).toHaveBeenCalledWith(
       expect.any(Error),
       "Não foi possível salvar as configurações.",
+    );
+  });
+
+  it("reorders social links with the arrow controls and saves that order", async () => {
+    mocks.config = {
+      ...config,
+      social_links: [
+        ...config.social_links,
+        {
+          id: "tiktok",
+          name: "TikTok",
+          url: "https://tiktok.com/@stetsom",
+          icon: "tiktok",
+        },
+      ],
+    };
+    render(<ConfigContent activeTab="redes-sociais" />);
+
+    expect(screen.getAllByRole("button", { name: "Reordenar" })).toHaveLength(
+      2,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Mover TikTok para cima" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Salvar configurações" }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.patch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          social_links: [
+            expect.objectContaining({ id: "tiktok" }),
+            expect.objectContaining({ id: "instagram" }),
+          ],
+        }),
+      ),
     );
   });
 });

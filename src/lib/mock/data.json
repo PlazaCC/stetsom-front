@@ -17,10 +17,32 @@
         "support": false
       }
     },
-    "social_instagram": "https://instagram.com/stetsombrasil",
-    "social_facebook": "https://facebook.com/stetsom",
-    "social_youtube": "https://youtube.com/@stetsom",
-    "social_linkedin": "https://linkedin.com/company/stetsom"
+    "social_links": [
+      {
+        "id": "instagram",
+        "name": "Instagram",
+        "url": "https://instagram.com/stetsombrasil",
+        "icon": "instagram"
+      },
+      {
+        "id": "tiktok",
+        "name": "TikTok",
+        "url": "https://tiktok.com/@stetsom",
+        "icon": "tiktok"
+      },
+      {
+        "id": "youtube",
+        "name": "YouTube",
+        "url": "https://www.youtube.com/@stetsombrasil",
+        "icon": "youtube"
+      },
+      {
+        "id": "linkedin",
+        "name": "LinkedIn",
+        "url": "https://linkedin.com/company/stetsom",
+        "icon": "linkedin"
+      }
+    ]
   },
   "categories": [
     {
@@ -20223,10 +20245,32 @@
         "support": false
       }
     },
-    "social_instagram": "https://instagram.com/stetsombrasil",
-    "social_facebook": "https://facebook.com/stetsom",
-    "social_youtube": "https://youtube.com/@stetsom",
-    "social_linkedin": "https://linkedin.com/company/stetsom",
+    "social_links": [
+      {
+        "id": "instagram",
+        "name": "Instagram",
+        "url": "https://instagram.com/stetsombrasil",
+        "icon": "instagram"
+      },
+      {
+        "id": "tiktok",
+        "name": "TikTok",
+        "url": "https://tiktok.com/@stetsom",
+        "icon": "tiktok"
+      },
+      {
+        "id": "youtube",
+        "name": "YouTube",
+        "url": "https://www.youtube.com/@stetsombrasil",
+        "icon": "youtube"
+      },
+      {
+        "id": "linkedin",
+        "name": "LinkedIn",
+        "url": "https://linkedin.com/company/stetsom",
+        "icon": "linkedin"
+      }
+    ],
     "contact_departments": [],
     "updated_at": "2026-12-04T04:55:54.678Z",
     "updated_by": "6ae0e6bff79cabe74188c0ba"

@@ -172,28 +172,34 @@ export function ProductCard({
           <div className="absolute inset-1/4 rounded bg-muted" />
         )}
 
-        {(badge || onCompare) && (
+        {onCompare && (
           <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-start justify-end gap-1">
-            {onCompare && (
-              <button
-                type="button"
-                onClick={handleCompare}
-                title={compareLabel}
-                className={cn(
-                  "pointer-events-auto mr-auto flex items-center gap-1 rounded-sm bg-brand px-2 py-1 font-sans-condensed text-2xs leading-tight font-black text-white uppercase shadow-xs transition-opacity hover:bg-brand-dark",
-                  "opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100",
-                )}
-              >
-                <GitCompareArrows size={12} />
-                {compareLabel}
-              </button>
-            )}
-            {badge && (
-              <span className={productStatusBadgeVariants({ tone: badgeTone })}>
-                {badge}
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={handleCompare}
+              title={compareLabel}
+              className={cn(
+                "pointer-events-auto mr-auto flex items-center gap-1 rounded-sm bg-brand px-2 py-1 font-sans-condensed text-2xs leading-tight font-black text-white uppercase shadow-xs transition-opacity hover:bg-brand-dark",
+                "opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100",
+              )}
+            >
+              <GitCompareArrows size={12} />
+              {compareLabel}
+            </button>
           </div>
+        )}
+        {badge && (
+          <span
+            className={cn(
+              "absolute z-10",
+              badgeTone === "discontinued"
+                ? "bottom-2 left-2"
+                : "top-2 right-2",
+              productStatusBadgeVariants({ tone: badgeTone }),
+            )}
+          >
+            {badge}
+          </span>
         )}
       </div>
 

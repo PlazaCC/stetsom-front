@@ -6,6 +6,8 @@ import type { ProductCardItem } from "@/api/stetsom/model";
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   pathname: "/",
+  category: undefined as string | undefined,
+  line: undefined as string | undefined,
   catalogSearch: "",
   setCatalogSearch: vi.fn(),
   suggestionsQuery: "",
@@ -25,6 +27,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: mocks.push }),
   usePathname: () => mocks.pathname,
+}));
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ category: mocks.category, line: mocks.line }),
 }));
 vi.mock("@/hooks/use-catalog-filters", () => ({
   useCatalogFilters: () => ({
@@ -75,6 +80,8 @@ describe("HeaderSearch", () => {
   beforeEach(() => {
     mocks.push.mockReset();
     mocks.pathname = "/";
+    mocks.category = undefined;
+    mocks.line = undefined;
     mocks.catalogSearch = "";
     mocks.setCatalogSearch.mockReset();
     mocks.suggestionsQuery = "";
@@ -150,6 +157,7 @@ describe("HeaderSearch", () => {
     });
 
     mocks.pathname = "/produtos/[category]";
+    mocks.category = "amplificadores";
     mocks.catalogSearch = "vulcan";
     rerender(<HeaderSearch variant="mobile" />);
     expect(screen.getByPlaceholderText("Buscar produtos")).toHaveValue(
@@ -180,11 +188,69 @@ describe("HeaderSearch", () => {
     ).not.toBeInTheDocument();
     expect(mocks.setCatalogSearch).not.toHaveBeenCalled();
 
-    act(() => vi.advanceTimersByTime(400));
+    act(() => vi.advanceTimersByTime(750));
     expect(mocks.setCatalogSearch).toHaveBeenCalledWith("strobo");
 
     fireEvent.change(input, { target: { value: "  vulcan  " } });
     fireEvent.submit(input.closest("form")!);
     expect(mocks.setCatalogSearch).toHaveBeenLastCalledWith("vulcan");
+  });
+
+  it("cancels a pending catalog search when the selected category changes", () => {
+    mocks.pathname = "/produtos/[category]";
+    mocks.category = "amplificadores";
+    vi.useFakeTimers();
+
+    const { rerender } = render(<HeaderSearch variant="desktop" />);
+    const input = screen.getByPlaceholderText("Buscar");
+    fireEvent.change(input, { target: { value: "strobo" } });
+
+    mocks.category = "acessorios";
+    rerender(<HeaderSearch variant="desktop" />);
+
+    expect(input).toHaveValue("");
+    act(() => vi.advanceTimersByTime(800));
+    expect(mocks.setCatalogSearch).not.toHaveBeenCalled();
+  });
+
+  it("keeps the newest raw text while an older search navigation is acknowledged", () => {
+    mocks.pathname = "/produtos";
+    mocks.catalogSearch = "";
+    vi.useFakeTimers();
+
+    const { rerender } = render(<HeaderSearch variant="desktop" />);
+    const input = screen.getByPlaceholderText("Buscar");
+    fireEvent.change(input, { target: { value: "vt 5" } });
+    act(() => vi.advanceTimersByTime(750));
+    expect(mocks.setCatalogSearch).toHaveBeenLastCalledWith("vt 5");
+
+    fireEvent.change(input, { target: { value: "vt 5 amplificador" } });
+    // A completed older navigation must not replace the text still being typed.
+    mocks.catalogSearch = "vt 5";
+    rerender(<HeaderSearch variant="desktop" />);
+    expect(input).toHaveValue("vt 5 amplificador");
+
+    act(() => vi.advanceTimersByTime(750));
+    expect(mocks.setCatalogSearch).toHaveBeenLastCalledWith(
+      "vt 5 amplificador",
+    );
+    expect(input).toHaveValue("vt 5 amplificador");
+  });
+
+  it("cancels a pending query when a filter clears the URL search", () => {
+    mocks.pathname = "/produtos";
+    mocks.catalogSearch = "vt 5";
+    vi.useFakeTimers();
+
+    const { rerender } = render(<HeaderSearch variant="desktop" />);
+    const input = screen.getByPlaceholderText("Buscar");
+    fireEvent.change(input, { target: { value: "vt 5 amplificador" } });
+
+    mocks.catalogSearch = "";
+    rerender(<HeaderSearch variant="desktop" />);
+    expect(input).toHaveValue("");
+
+    act(() => vi.advanceTimersByTime(800));
+    expect(mocks.setCatalogSearch).not.toHaveBeenCalled();
   });
 });

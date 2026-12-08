@@ -5,6 +5,7 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
+import type { PublicConfigSocialLinksItem } from "./publicConfigSocialLinksItem";
 import type { PublicWarrantyFloatConfig } from "./publicWarrantyFloatConfig";
 
 export interface PublicConfig {
@@ -13,12 +14,9 @@ export interface PublicConfig {
   company_whatsapp: string;
   company_address: string;
   warranty_float: PublicWarrantyFloatConfig;
+  social_links: PublicConfigSocialLinksItem[];
   /** Light logo URL for dark backgrounds, shared across locales */
   logo_dark?: string;
   /** Dark logo URL for light backgrounds, shared across locales */
   logo_white?: string;
-  social_instagram?: string;
-  social_facebook?: string;
-  social_youtube?: string;
-  social_linkedin?: string;
 }

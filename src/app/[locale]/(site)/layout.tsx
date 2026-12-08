@@ -46,12 +46,7 @@ export default async function SiteLayout({
       <WarrantyFloat config={config.warranty_float} />
       <Footer
         logoDark={logoDark}
-        socials={{
-          instagram: config.social_instagram,
-          facebook: config.social_facebook,
-          youtube: config.social_youtube,
-          linkedin: config.social_linkedin,
-        }}
+        socials={config.social_links}
         legalPages={legalPages}
         productCategories={productCategories}
       />

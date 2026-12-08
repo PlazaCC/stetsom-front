@@ -33,7 +33,9 @@ export function findCategoryByLocalizedSlug(
 ): PublicCategory | undefined {
   return categories.find(
     (category) =>
-      localizedTaxonomySlug(category.localized_slugs, locale) === slug,
+      localizedTaxonomySlug(category.localized_slugs, locale) === slug ||
+      category.slug === slug ||
+      localizedSlugValues(category.localized_slugs).includes(slug),
   );
 }
 
@@ -43,7 +45,10 @@ export function findLineByLocalizedSlug(
   locale: Locale = "pt-BR",
 ): PublicLine | undefined {
   return lines.find(
-    (line) => localizedTaxonomySlug(line.localized_slugs, locale) === slug,
+    (line) =>
+      localizedTaxonomySlug(line.localized_slugs, locale) === slug ||
+      line.slug === slug ||
+      localizedSlugValues(line.localized_slugs).includes(slug),
   );
 }
 
