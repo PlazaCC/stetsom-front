@@ -86,6 +86,7 @@ export function AboutPageSections({
             rich
             section={{
               handle: social.handle,
+              profileImageUrl: social.profile_image_url,
               title: social.title ?? "",
               subtitle: social.subtitle,
               ctaHref: social.ctaHref ?? "#",

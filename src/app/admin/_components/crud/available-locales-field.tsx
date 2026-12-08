@@ -47,7 +47,7 @@ export function AvailableLocalesField({
               : value.filter((locale) => locale !== id);
 
           return (
-            <label key={id} className="inline-flex items-center gap-2 text-sm">
+            <AdminLabel key={id} variant="control" className="cursor-pointer">
               <Switch
                 size="sm"
                 aria-label={`Disponível em ${LOCALE_LABELS[id]}`}
@@ -62,7 +62,7 @@ export function AvailableLocalesField({
                   — pelo menos um idioma é obrigatório
                 </span>
               )}
-            </label>
+            </AdminLabel>
           );
         })}
       </div>

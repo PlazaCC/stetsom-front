@@ -1,10 +1,12 @@
 "use client";
 
 import type { I18nString, ProductCardItem } from "@/api/stetsom/model";
-import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import {
+  AdminInput as Input,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
 import { RichI18nInput } from "@/components/editor/block-text/rich-i18n-input";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,7 +32,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
+import { AdminUrlField } from "@/app/admin/_components/crud/admin-url-field";
 import type { LibraryAssetRef } from "@/app/admin/_components/crud/library-asset-ref";
+import { SocialPostsField } from "./social-posts-field";
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
 import { Plus, Trash2 } from "lucide-react";
 import { getApiProductsAdminId, useGetApiCategoriesAdmin } from "@/api/stetsom";
@@ -93,9 +97,24 @@ interface FieldProps {
   onChange: (data: Data) => void;
   /** Show validation messages — set after a blocked save attempt. */
   showErrors?: boolean;
+  serverErrors?: Record<string, string>;
+  errorPathPrefix?: string;
+  onClearServerError?: (path: string) => void;
 }
 
-function Field({ field, data, onChange, showErrors }: FieldProps) {
+function Field({
+  field,
+  data,
+  onChange,
+  showErrors,
+  serverErrors,
+  errorPathPrefix,
+  onClearServerError,
+}: FieldProps) {
+  const errorPath = errorPathPrefix
+    ? `${errorPathPrefix}.${field.key}`
+    : undefined;
+  const serverError = errorPath ? serverErrors?.[errorPath] : undefined;
   if (
     field.visibleWhen &&
     data[field.visibleWhen.key] !== field.visibleWhen.value
@@ -129,7 +148,10 @@ function Field({ field, data, onChange, showErrors }: FieldProps) {
           )}
           {invalidLabels.length > 0 && (
             <FieldError>
-              {invalidLabels.join(", ")}: {VIDEO_LINK_ERROR}
+              {invalidLabels.join(", ")}:{" "}
+              {field.validate === "video-link"
+                ? VIDEO_LINK_ERROR
+                : "Informe uma URL HTTPS válida, começando com https://."}
             </FieldError>
           )}
         </div>
@@ -137,6 +159,23 @@ function Field({ field, data, onChange, showErrors }: FieldProps) {
     }
 
     case "text":
+      if (field.inputType === "url") {
+        return (
+          <AdminUrlField
+            label={field.label}
+            value={asStr(data[field.key])}
+            placeholder={field.placeholder}
+            required={field.required}
+            allowRelative={field.allowRelative}
+            showValidationError={showErrors}
+            error={serverError}
+            name={errorPath}
+            fieldPath={errorPath}
+            onClearError={() => errorPath && onClearServerError?.(errorPath)}
+            onChange={(value) => onChange({ ...data, [field.key]: value })}
+          />
+        );
+      }
       return (
         <div>
           <AdminLabel>{field.label}</AdminLabel>
@@ -202,6 +241,7 @@ function Field({ field, data, onChange, showErrors }: FieldProps) {
           variant={field.variant ?? "image"}
           accept={field.accept}
           hint={field.hint}
+          previewClassName={field.previewClassName}
           value={value}
           onChange={(asset) => {
             const next = { ...data };
@@ -248,6 +288,21 @@ function Field({ field, data, onChange, showErrors }: FieldProps) {
           field={field}
           onChange={onChange}
           showErrors={showErrors}
+        />
+      );
+
+    case "social-posts":
+      return (
+        <SocialPostsField
+          label={field.label}
+          posts={
+            Array.isArray(data[field.key]) ? (data[field.key] as unknown[]) : []
+          }
+          onChange={(posts) => onChange({ ...data, [field.key]: posts })}
+          serverErrors={serverErrors}
+          errorPathPrefix={errorPath}
+          onClearServerError={onClearServerError}
+          showValidationError={showErrors}
         />
       );
 
@@ -458,7 +513,7 @@ function FeaturedTabEditor({
         <span className="flex-1 font-medium">
           {category?.name ?? "Categoria indisponível"}
         </span>
-        <label className="flex items-center gap-2 text-sm">
+        <AdminLabel variant="control" className="cursor-pointer">
           <Checkbox
             checked={!tab.hidden}
             onCheckedChange={(checked) =>
@@ -466,7 +521,7 @@ function FeaturedTabEditor({
             }
           />{" "}
           Exibir
-        </label>
+        </AdminLabel>
       </div>
       {!tab.hidden && (
         <Select
@@ -810,6 +865,9 @@ interface SectionFormRendererProps {
   data: Data;
   onChange: (data: Data) => void;
   showErrors?: boolean;
+  serverErrors?: Record<string, string>;
+  errorPathPrefix?: string;
+  onClearServerError?: (path: string) => void;
 }
 
 export function SectionFormRenderer({
@@ -817,6 +875,9 @@ export function SectionFormRenderer({
   data,
   onChange,
   showErrors,
+  serverErrors,
+  errorPathPrefix,
+  onClearServerError,
 }: SectionFormRendererProps) {
   return (
     <div className="space-y-4">
@@ -827,6 +888,9 @@ export function SectionFormRenderer({
           data={data}
           onChange={onChange}
           showErrors={showErrors}
+          serverErrors={serverErrors}
+          errorPathPrefix={errorPathPrefix}
+          onClearServerError={onClearServerError}
         />
       ))}
     </div>

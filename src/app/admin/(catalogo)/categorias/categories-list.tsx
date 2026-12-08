@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPrimaryActionLink } from "@/app/admin/_components/crud/admin-primary-action-link";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronUp, Plus, Tags } from "lucide-react";
@@ -15,7 +16,7 @@ import {
   type AdminTableColumn,
 } from "@/app/admin/_components/crud/admin-data-table";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
-import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
+import { AdminFilterSearch } from "@/app/admin/_components/crud/admin-filter-bar";
 import {
   AdminRowAction,
   AdminRowActions,
@@ -83,13 +84,10 @@ export function CategoriesList() {
     reorderMutation.mutate(normalized);
   }
   const action = (
-    <Link
-      href="/admin/categorias/novo"
-      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background hover:opacity-80"
-    >
+    <AdminPrimaryActionLink href="/admin/categorias/novo">
       <Plus className="size-4" />
       Nova categoria
-    </Link>
+    </AdminPrimaryActionLink>
   );
   const columns: AdminTableColumn<Category>[] = [
     {
@@ -173,11 +171,10 @@ export function CategoriesList() {
         emptyAction={search ? undefined : action}
         action={action}
         toolbar={
-          <AdminSearchInput
+          <AdminFilterSearch
             value={inputValue}
             onChange={setInputValue}
             placeholder="Buscar categoria"
-            className="max-w-72"
           />
         }
       />

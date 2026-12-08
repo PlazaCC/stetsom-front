@@ -4,7 +4,11 @@ description: 'Use when running local Sonar, reviewing frontend/CMS findings, cha
 
 # Local Sonar and CMS Quality Workflow
 
-- Run `pnpm sonar` from each affected repository after implementing changes to code, tests, fixtures, dependencies, or analysis configuration. Use `pnpm sonar:check` for documentation-only changes that touch Sonar artifacts.
+1. During implementation, follow the project rules and [Sonar quality targets](../../docs/quality/sonar-quality-gate.json). Use `pnpm test -- <file>` for fast feedback. Review existing findings for the files you change.
+2. When the implementation and review fixes are complete, run `pnpm test:coverage` in each affected repository. Check the tests, the 80% line threshold, and coverage of the changed behavior. Resolve failures before you scan.
+3. Run `pnpm sonar` once per affected repository for the finished changes to code, tests, fixtures, dependencies, or analysis configuration. If fixes are needed, finish and validate them before the next scan. Use `pnpm sonar:check` for offline checks of the generated artifacts.
+
+
 - Report the analysis ID, coverage, and Quality Gate. Use `node scripts/sonar-inputs.mjs` to check the working tree against the snapshot. If analysis fails to run, report the cause and the date of the last analysis.
 - For read-only reviews, query the MCP with the project key from `sonar-project.properties` and check snapshot freshness offline. When MCP is unavailable, use `docs/quality/SONAR_SUMMARY.md` and `docs/quality/SONAR_ISSUES.md`.
 - Pre-commit checks artifacts and warns when the staged snapshot does not match relevant staged inputs. Full scans run at implementation completion. Keep hooks offline and keep analysis local.
@@ -16,7 +20,7 @@ description: 'Use when running local Sonar, reviewing frontend/CMS findings, cha
 - Keep `pnpm sonar:check` lightweight. It validates the committed Sonar configuration, JSON/Markdown baseline, and README badges without contacting Sonar or starting Docker.
 - The local Sonar API output is the source for metric snapshots, summaries, findings, generated SVG badges, and README badge links. Do not edit measured values manually. Local displays must consume these generated artifacts.
 - Keep credentials and raw API/scanner output under this repository's Git-ignored `.sonar-local/`. Never commit or print the token. Commit only the sanitized `docs/quality/SONAR_ISSUES.md`, `sonar-issues.json`, summary, and metrics snapshot so every coding agent can review the same evidence offline.
-- Before editing a finding, read `docs/quality/SONAR_ISSUES.md` and `SONAR_SUMMARY.md`; use rule key, file and line to identify the concern, then confirm the live source because line numbers can become stale. After fixes, run `pnpm sonar` and review the regenerated report. Never hand-edit measured findings or badges.
+- Before editing a finding, read `docs/quality/SONAR_ISSUES.md` and `SONAR_SUMMARY.md`; use rule key, file and line to identify the concern, then confirm the live source because line numbers can become stale. Validate the completed fixes through the sequence above. Never hand-edit measured findings or badges.
 - Read `docs/quality/sonar-quality-gate.json` for required repository targets: Security/Reliability/Maintainability A, zero open bugs/vulnerabilities/code smells, at least 80% measured LCOV, and duplication below 3%. Treat the current gate as unmet until a fresh analysis proves otherwise.
 - Security Hotspots are deprecated in the current Community Build; do not track the retired Hotspot review metric. Continue resolving Sonar security issues and vulnerabilities that the edition reports.
 - A Sonar coverage value of 0% without `coverage/lcov.info` means coverage was not measured. Do not claim a coverage target is met until valid LCOV is generated from tests.

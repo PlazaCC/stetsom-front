@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PageBlock } from "@/api/stetsom/model";
+import { OrvalApiError } from "@/api/stetsom/orval-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PageEditorContent } from "./page-editor-content";
 
@@ -9,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   loading: false,
   postBlock: vi.fn(),
   patchBlock: vi.fn(),
+  patchConfig: vi.fn(),
   invalidate: vi.fn(),
   setQueryData: vi.fn(),
   push: vi.fn(),
@@ -16,6 +18,18 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   apiError: vi.fn(),
   warrantySave: vi.fn(),
+  config: {
+    social_feed: {
+      profile_image_library_id: "",
+      profile_image_url: "",
+      handle: "@STETSOMBRASIL",
+      title: { pt: "MÍDIAS SOCIAIS" },
+      subtitle: { pt: "Participe" },
+      ctaLabel: { pt: "Seguir no Instagram" },
+      ctaHref: "https://instagram.com/stetsombrasil",
+      posts: [],
+    },
+  },
   sectionDraft: null as { savedAt: string } | null,
   restoreDraft: vi.fn(),
   discardDraft: vi.fn(),
@@ -28,6 +42,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/api/stetsom", () => ({
   getGetApiPagesSlugCmsQueryKey: (pageId: string) => ["page", pageId],
+  getGetApiPagesSlugQueryKey: (slug: string) => ["public-page", slug],
+  getGetApiConfigQueryKey: () => ["config"],
   getApiProducts: vi.fn(),
   getApiLibraryId: vi.fn(),
   getApiProductsAdminId: vi.fn(),
@@ -45,7 +61,11 @@ vi.mock("@/api/stetsom", () => ({
   useGetApiPagesSlug: () => ({ data: { blocks: [] } }),
   useGetApiCategoriesAdmin: () => ({ data: mocks.previewCategories }),
   useGetApiProducts: () => ({ data: { items: mocks.previewProducts } }),
-  useGetApiConfig: () => ({ data: undefined }),
+  useGetApiConfig: () => ({ data: mocks.config }),
+}));
+vi.mock("@/api/stetsom/endpoints/config/config", () => ({
+  getGetApiConfigQueryKey: () => ["config"],
+  patchApiConfig: mocks.patchConfig,
 }));
 vi.mock("@/api/stetsom/endpoints/faq-public/faq-public", () => ({
   useGetApiFaqs: () => ({ data: [] }),
@@ -230,10 +250,12 @@ vi.mock("./section-form-renderer", () => ({
     data,
     onChange,
     showErrors,
+    serverErrors,
   }: {
     data: Record<string, unknown>;
     onChange: (value: Record<string, unknown>) => void;
     showErrors: boolean;
+    serverErrors?: Record<string, string>;
   }) => (
     <div data-testid="section-editor" data-show-errors={showErrors}>
       <span>
@@ -245,6 +267,11 @@ vi.mock("./section-form-renderer", () => ({
       >
         Alterar rascunho
       </button>
+      {Object.values(serverErrors ?? {}).map((message) => (
+        <p key={message} role="alert">
+          {message}
+        </p>
+      ))}
     </div>
   ),
 }));
@@ -326,6 +353,7 @@ beforeEach(() => {
     mocks.error,
     mocks.apiError,
     mocks.warrantySave,
+    mocks.patchConfig,
     mocks.restoreDraft,
     mocks.discardDraft,
   ])
@@ -344,9 +372,83 @@ beforeEach(() => {
       body: { data: PageBlock["data"] },
     ) => ({ ...block, block_id: blockId, data: body.data }),
   );
+  mocks.patchConfig.mockImplementation(async (body: unknown) => ({
+    ...mocks.config,
+    ...(body as object),
+  }));
 });
 
 describe("PageEditorContent", () => {
+  it.each(["home", "about"])(
+    "saves %s social edits once through shared config instead of the page block",
+    async (pageId) => {
+      mocks.page = {
+        title: { pt: pageId },
+        blocks: [
+          {
+            ...block,
+            block_id: "social-home",
+            section_id: "social",
+            type: "GALLERY",
+            data: {},
+          },
+        ],
+      };
+      render(<PageEditorContent pageId={pageId} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Mídias sociais" }));
+      fireEvent.click(screen.getByRole("button", { name: "Alterar rascunho" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Salvar alterações" }),
+      );
+
+      await waitFor(() => expect(mocks.patchConfig).toHaveBeenCalledOnce());
+      await waitFor(() => expect(mocks.setQueryData).toHaveBeenCalled());
+      expect(mocks.patchConfig).toHaveBeenCalledWith({
+        social_feed: expect.objectContaining({ title: { pt: "Alterado" } }),
+      });
+      expect(mocks.patchBlock).not.toHaveBeenCalled();
+      expect(mocks.setQueryData).toHaveBeenCalledWith(
+        ["config"],
+        expect.objectContaining({ social_feed: expect.any(Object) }),
+      );
+      expect(mocks.invalidate).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("returns API validation errors to the social section field and toast", async () => {
+    mocks.page = {
+      title: { pt: "Home" },
+      blocks: [
+        {
+          ...block,
+          block_id: "social-home",
+          section_id: "social",
+          type: "GALLERY",
+          data: {},
+        },
+      ],
+    };
+    mocks.patchConfig.mockRejectedValue(
+      new OrvalApiError(422, "VALIDATION_ERROR", "Revise os dados enviados.", {
+        "social_feed.posts.0.permalink": "Campo: valor inválido.",
+      }),
+    );
+    render(<PageEditorContent pageId="home" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mídias sociais" }));
+    fireEvent.click(screen.getByRole("button", { name: "Alterar rascunho" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Campo: valor inválido.",
+    );
+    expect(mocks.apiError).toHaveBeenCalledWith(
+      expect.any(OrvalApiError),
+      "Não foi possível salvar as mídias sociais",
+    );
+  });
+
   it("directs catalog editors to product management and returns to the page list", () => {
     render(<PageEditorContent pageId="catalog" />);
     expect(

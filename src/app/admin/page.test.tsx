@@ -186,7 +186,7 @@ describe("AdminHome", () => {
             id: "banner-scheduled",
             name: "Campanha de dezembro",
             status: "SCHEDULED",
-            display_from: "2026-12-04T12:00:00.000Z",
+            scheduled_at: "2026-12-04T12:00:00.000Z",
           },
         ],
         total: 1,

@@ -69,13 +69,21 @@ describe("buildPagePreviewModel", () => {
     });
   });
 
-  it("keeps public values for automatic sections while admin values override them", () => {
+  it("resolves manual social post captions for the live preview", () => {
     const model = buildPagePreviewModel(
       "home",
       [
         block("social", {
           title: { pt: "Admin", en: "Admin" },
-          link: "/perfil",
+          posts: [
+            {
+              id: "post-1",
+              media_url: "/post.webp",
+              permalink: "https://instagram.com/p/post-1",
+              caption: { pt: "Publicação", en: "Post" },
+              date: "2026-12-08",
+            },
+          ],
         }),
       ],
       [],
@@ -84,7 +92,6 @@ describe("buildPagePreviewModel", () => {
       [
         block("social", {
           title: { pt: "Público" },
-          description: { pt: "Texto público" },
         }),
       ],
     );
@@ -94,8 +101,13 @@ describe("buildPagePreviewModel", () => {
     );
     expect(social?.data).toMatchObject({
       title: "Admin",
-      description: { pt: "Texto público" },
-      link: "/perfil",
+      posts: [
+        {
+          media_url: "/post.webp",
+          caption: "Publicação",
+          date: "2026-12-08",
+        },
+      ],
     });
   });
 

@@ -13,6 +13,7 @@ import {
   type AdminTableColumn,
 } from "@/app/admin/_components/crud/admin-data-table";
 import {
+  AdminInput as Input,
   AdminLabel,
   AdminTextarea,
 } from "@/app/admin/_components/crud/admin-input";
@@ -20,7 +21,6 @@ import {
   AdminRowAction,
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,

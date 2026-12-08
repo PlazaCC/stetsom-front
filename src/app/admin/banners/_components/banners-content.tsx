@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  AdminFilterBar,
+  AdminFilterSearch,
+  AdminFilterSelect,
+} from "@/app/admin/_components/crud/admin-filter-bar";
+import { AdminPrimaryActionLink } from "@/app/admin/_components/crud/admin-primary-action-link";
 import { AdminActionBar } from "@/app/admin/_components/crud/admin-action-bar";
 import {
   AdminDataTable,
@@ -24,16 +30,14 @@ import {
 import type { PatchApiBannersIdBodyStatus } from "@/api/stetsom/model";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Image as ImageIcon, Plus } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAdminToast } from "@/hooks/use-admin-toast";
-import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
 import {
   FilterChips,
   type FilterChip,
 } from "@/app/admin/_components/crud/filter-chips";
-import { formatDateRange } from "./banner-form";
 import { getEffectiveBannerStatus } from "@/lib/banner-availability";
+import { formatAdminInstant } from "@/lib/admin-datetime";
 
 const EMPTY_BANNERS: Banner[] = [];
 
@@ -46,6 +50,7 @@ export function BannersContent() {
   const [search, setSearch] = useState("");
   const [locale, setLocale] = useState<GetApiBannersParams["locale"]>();
   const [status, setStatus] = useState<GetApiBannersParams["status"]>();
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(inputValue.trim()), 300);
     return () => window.clearTimeout(timer);
@@ -58,7 +63,22 @@ export function BannersContent() {
     q: search || undefined,
   });
   const banners = data?.items ?? EMPTY_BANNERS;
-  const now = new Date();
+  useEffect(() => {
+    const nextStart = banners
+      .filter((banner) => banner.status === "SCHEDULED" && banner.scheduled_at)
+      .map((banner) => new Date(banner.scheduled_at!).getTime())
+      .filter(
+        (timestamp) => Number.isFinite(timestamp) && timestamp > now.getTime(),
+      )
+      .sort((left, right) => left - right)[0];
+    if (nextStart === undefined) return;
+
+    const timer = window.setTimeout(
+      () => setNow(new Date()),
+      Math.max(0, nextStart - now.getTime()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [banners, now]);
   const hasFilters = Boolean(locale || status || inputValue || search);
   const chips: FilterChip[] = [
     ...(locale
@@ -100,64 +120,58 @@ export function BannersContent() {
       toast.apiError(error, "Não foi possível reordenar os banners"),
   });
 
-  const selectClass =
-    "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm";
   const toolbar = (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <AdminSearchInput
-          value={inputValue}
-          onChange={setInputValue}
-          placeholder="Procurar"
-          className="max-w-72 min-w-0 flex-1"
+    <AdminFilterBar
+      summary={
+        <FilterChips
+          chips={chips}
+          onRemove={(key) => {
+            if (key === "locale") setLocale(undefined);
+            if (key === "status") setStatus(undefined);
+            if (key === "search") {
+              setInputValue("");
+              setSearch("");
+            }
+          }}
         />
-        <select
-          aria-label="Idioma"
-          className={selectClass}
-          value={locale ?? ""}
-          disabled={repositionBanner.isPending}
-          onChange={(event) =>
-            setLocale(
-              (event.target.value ||
-                undefined) as GetApiBannersParams["locale"],
-            )
-          }
-        >
-          <option value="">Todos os idiomas</option>
-          <option value="pt">Português</option>
-          <option value="en">Inglês</option>
-          <option value="es">Espanhol</option>
-        </select>
-        <select
-          aria-label="Status"
-          className={selectClass}
-          value={status ?? ""}
-          disabled={repositionBanner.isPending}
-          onChange={(event) =>
-            setStatus(
-              (event.target.value ||
-                undefined) as GetApiBannersParams["status"],
-            )
-          }
-        >
-          <option value="">Todos os status</option>
-          <option value="ACTIVE">Ativo</option>
-          <option value="INACTIVE">Inativo</option>
-          <option value="SCHEDULED">Agendado</option>
-        </select>
-      </div>
-      <FilterChips
-        chips={chips}
-        onRemove={(key) => {
-          if (key === "locale") setLocale(undefined);
-          if (key === "status") setStatus(undefined);
-          if (key === "search") {
-            setInputValue("");
-            setSearch("");
-          }
-        }}
+      }
+    >
+      <AdminFilterSearch
+        value={inputValue}
+        onChange={setInputValue}
+        placeholder="Procurar"
       />
-    </div>
+      <AdminFilterSelect
+        aria-label="Idioma"
+        value={locale ?? ""}
+        disabled={repositionBanner.isPending}
+        onChange={(event) =>
+          setLocale(
+            (event.target.value || undefined) as GetApiBannersParams["locale"],
+          )
+        }
+      >
+        <option value="">Todos os idiomas</option>
+        <option value="pt">Português</option>
+        <option value="en">Inglês</option>
+        <option value="es">Espanhol</option>
+      </AdminFilterSelect>
+      <AdminFilterSelect
+        aria-label="Status"
+        value={status ?? ""}
+        disabled={repositionBanner.isPending}
+        onChange={(event) =>
+          setStatus(
+            (event.target.value || undefined) as GetApiBannersParams["status"],
+          )
+        }
+      >
+        <option value="">Todos os status</option>
+        <option value="ACTIVE">Ativo</option>
+        <option value="INACTIVE">Inativo</option>
+        <option value="SCHEDULED">Agendado</option>
+      </AdminFilterSelect>
+    </AdminFilterBar>
   );
 
   function invalidate() {
@@ -233,67 +247,53 @@ export function BannersContent() {
       ),
     },
     {
-      key: "display_from",
-      header: "Exibição",
+      key: "status",
+      header: "Status",
       render: (banner) => {
-        const dateRange = formatDateRange(
-          banner.display_from,
-          banner.display_until,
-          timeZone,
-        );
         const effectiveStatus = getEffectiveBannerStatus(banner, now);
-        const label =
-          effectiveStatus === "ACTIVE"
-            ? "Visível"
-            : effectiveStatus === "INACTIVE"
-              ? banner.status === "SCHEDULED"
-                ? "Encerrado"
-                : "Inativo"
-              : "Agendado";
+        const scheduledAt = banner.scheduled_at
+          ? new Date(banner.scheduled_at)
+          : null;
+        const invalidSchedule =
+          banner.status === "SCHEDULED" &&
+          (!scheduledAt || Number.isNaN(scheduledAt.getTime()));
+        const tooltip = invalidSchedule
+          ? "Agendamento sem data válida. Defina uma data futura."
+          : effectiveStatus === "SCHEDULED" && banner.scheduled_at
+            ? `Agendado para ${formatAdminInstant(banner.scheduled_at, timeZone)}`
+            : undefined;
+
         return (
-          <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2">
+            {getEffectiveBannerStatus(banner, now) !== "SCHEDULED" && (
+              <AdminStatusToggle
+                active={effectiveStatus === "ACTIVE"}
+                isPending={updateBanner.isPending}
+                onToggle={() => {
+                  const newStatus =
+                    effectiveStatus === "ACTIVE"
+                      ? ("INACTIVE" as const)
+                      : ("ACTIVE" as const);
+                  updateBanner.mutate({
+                    id: banner.id,
+                    body: { status: newStatus },
+                  });
+                }}
+              />
+            )}
             <StatusBadge
               status={effectiveStatus}
-              label={label}
-              tooltip={
-                dateRange === "—"
-                  ? "Agendado sem período definido"
-                  : `${label}: ${dateRange}`
+              label={effectiveStatus === "ACTIVE" ? "Visível" : undefined}
+              tooltip={tooltip}
+              className={
+                invalidSchedule
+                  ? "border-amber-400 bg-amber-100 text-amber-700"
+                  : undefined
               }
             />
-            {dateRange !== "—" && (
-              <p className="max-w-56 text-xs text-muted-foreground">
-                {dateRange}
-              </p>
-            )}
           </div>
         );
       },
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (banner) => (
-        <div className="flex items-center gap-2">
-          {banner.status !== "SCHEDULED" && (
-            <AdminStatusToggle
-              active={banner.status === "ACTIVE"}
-              isPending={updateBanner.isPending}
-              onToggle={() => {
-                const newStatus =
-                  banner.status === "ACTIVE"
-                    ? ("INACTIVE" as const)
-                    : ("ACTIVE" as const);
-                updateBanner.mutate({
-                  id: banner.id,
-                  body: { status: newStatus },
-                });
-              }}
-            />
-          )}
-          <StatusBadge status={banner.status} />
-        </div>
-      ),
     },
     {
       key: "actions",
@@ -311,13 +311,10 @@ export function BannersContent() {
   ];
 
   const createBannerAction = (
-    <Link
-      href="/admin/banners/novo"
-      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
-    >
+    <AdminPrimaryActionLink href="/admin/banners/novo">
       <Plus className="size-4" />
       Novo banner
-    </Link>
+    </AdminPrimaryActionLink>
   );
 
   return (

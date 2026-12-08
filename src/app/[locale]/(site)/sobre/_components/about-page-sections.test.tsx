@@ -48,10 +48,10 @@ vi.mock("../../_components/social-feed", () => ({
   SocialFeed: ({
     section,
   }: {
-    section: { handle: string; posts: unknown[] };
+    section: { handle: string; profileImageUrl?: string; posts: unknown[] };
   }) => (
     <output aria-label="Rede social">
-      {section.handle}:{section.posts.length}
+      {section.handle}:{section.profileImageUrl}:{section.posts.length}
     </output>
   ),
 }));
@@ -90,7 +90,8 @@ describe("AboutPageSections", () => {
         }}
         social={{
           handle: "@stetsom",
-          posts: [{ id: "post", image: "/post.webp" }],
+          profile_image_url: "/profile.webp",
+          posts: [{ id: "post", media_url: "/post.webp", date: "2026-01-01" }],
         }}
         factory={{ buttonLabel: "Trabalhe conosco", buttonHref: "/carreiras" }}
       />,
@@ -102,7 +103,7 @@ describe("AboutPageSections", () => {
     expect(screen.getByLabelText("Linha do tempo")).toHaveTextContent("1977");
     expect(screen.getByLabelText("Bases")).toHaveTextContent("1");
     expect(screen.getByLabelText("Rede social")).toHaveTextContent(
-      "@stetsom:1",
+      "@stetsom:/profile.webp:1",
     );
     expect(screen.getByLabelText("Fábrica")).toHaveTextContent(
       "Trabalhe conosco:/carreiras",

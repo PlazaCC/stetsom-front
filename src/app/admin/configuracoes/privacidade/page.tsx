@@ -3,9 +3,11 @@
 import { useGetApiLegalPages } from "@/api/stetsom";
 import type { I18nString, LegalPage } from "@/api/stetsom/model";
 import {
+  AdminInput as Input,
   AdminLabel,
   AdminSelect,
 } from "@/app/admin/_components/crud/admin-input";
+import { AdminFormField } from "@/app/admin/_components/crud/admin-form-field";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
@@ -14,7 +16,6 @@ import {
   type I18nLocale,
 } from "@/app/admin/_components/crud/i18n-locale-tabs";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -672,10 +673,12 @@ export default function PrivacySettingsPage() {
               }));
             }}
           />
-          <label className="block text-sm">
-            E-mail de contato
+          <AdminFormField
+            label="E-mail de contato"
+            htmlFor="cookie-contact-email"
+          >
             <Input
-              className="mt-1"
+              id="cookie-contact-email"
               type="email"
               placeholder="nome@dominio.com.br"
               value={settings.contact_email}
@@ -683,7 +686,7 @@ export default function PrivacySettingsPage() {
                 setSettings({ ...settings, contact_email: event.target.value })
               }
             />
-          </label>
+          </AdminFormField>
           <p className="text-xs text-muted-foreground">
             Não encontrou uma página?{" "}
             <Link
@@ -791,9 +794,9 @@ export default function PrivacySettingsPage() {
             </summary>
             <div className="mt-3 space-y-3 border-t pt-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="flex items-center gap-2 text-sm">
+                <AdminLabel variant="control" className="cursor-pointer">
                   Idioma da prévia
-                  <select
+                  <AdminSelect
                     value={previewLocale}
                     onChange={(event) =>
                       setPreviewLocale(event.target.value as keyof I18nString)
@@ -803,8 +806,8 @@ export default function PrivacySettingsPage() {
                     <option value="pt">Português</option>
                     <option value="en">English</option>
                     <option value="es">Español</option>
-                  </select>
-                </label>
+                  </AdminSelect>
+                </AdminLabel>
                 <div
                   className="inline-flex rounded-lg border bg-muted p-1"
                   aria-label="Tela da prévia"

@@ -2,6 +2,10 @@
 
 import { useGetApiBannersActive } from "@/api/stetsom";
 import { Button } from "@/components/ui/button";
+import {
+  AdminLabel,
+  AdminSelect,
+} from "@/app/admin/_components/crud/admin-input";
 import { ChevronLeft, ChevronRight, Languages } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -43,13 +47,13 @@ export function AdminHomeBanners() {
             Banners rotativos
           </h2>
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <AdminLabel variant="control" className="cursor-pointer">
           <Languages
             aria-hidden="true"
             className="size-4 text-muted-foreground"
           />
           <span className="sr-only">Idioma dos banners</span>
-          <select
+          <AdminSelect
             aria-label="Idioma dos banners"
             value={locale}
             onChange={(event) => {
@@ -65,8 +69,8 @@ export function AdminHomeBanners() {
                 {option.label}
               </option>
             ))}
-          </select>
-        </label>
+          </AdminSelect>
+        </AdminLabel>
       </div>
 
       <div

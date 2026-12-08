@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { PublicConfigInputSocialLinksItem } from "./publicConfigInputSocialLinksItem";
+import type { PublicSocialFeedInput } from "./publicSocialFeedInput";
 import type { PublicWarrantyFloatConfigInput } from "./publicWarrantyFloatConfigInput";
 
 export interface PublicConfigInput {
@@ -14,7 +15,9 @@ export interface PublicConfigInput {
   company_whatsapp: string;
   company_address: string;
   warranty_float: PublicWarrantyFloatConfigInput;
+  /** Links are returned in display order. */
   social_links?: PublicConfigInputSocialLinksItem[];
+  social_feed: PublicSocialFeedInput;
   /** Light logo URL for dark backgrounds, shared across locales */
   logo_dark?: string;
   /** Dark logo URL for light backgrounds, shared across locales */

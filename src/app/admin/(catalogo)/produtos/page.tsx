@@ -1,7 +1,14 @@
 "use client";
 
+import {
+  AdminFilterBar,
+  AdminFilterSearch,
+  AdminFilterSelect,
+  AdminFilterTrigger,
+} from "@/app/admin/_components/crud/admin-filter-bar";
+import { AdminPrimaryActionLink } from "@/app/admin/_components/crud/admin-primary-action-link";
 import Link from "next/link";
-import { ExternalLink, Filter, PackageOpen, Plus } from "lucide-react";
+import { ExternalLink, PackageOpen, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { AdminActionBar } from "@/app/admin/_components/crud/admin-action-bar";
@@ -14,7 +21,6 @@ import {
   AdminRowAction,
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
-import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
 import { FilterChips } from "@/app/admin/_components/crud/filter-chips";
 import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
 
@@ -25,11 +31,13 @@ import {
 import type { CmsProductRow } from "@/api/stetsom/model";
 
 import { BrFlag, EsFlag, UsFlag } from "@/components/ui/flag-icons";
+import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
 import { cn } from "@/lib/utils";
 
 import {
   getProductFilterChips,
   removeProductFilter,
+  STATUS_LABELS,
   type ProductFilters,
 } from "./product-filters";
 import { ProductFiltersDialog } from "./product-filters-dialog";
@@ -68,6 +76,7 @@ function LocaleFlags({ languages }: { languages: string[] }) {
 }
 
 export default function AdminProdutos() {
+  const timeZone = useAdminTimeZone();
   const [inputValue, setInputValue] = useState("");
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<ProductFilters>({});
@@ -169,7 +178,16 @@ export default function AdminProdutos() {
     {
       key: "status",
       header: "Publicação",
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (row) => (
+        <StatusBadge
+          status={row.status}
+          tooltip={
+            row.status === "SCHEDULED" && row.launch_date
+              ? `Agendado para ${formatAdminInstant(row.launch_date, timeZone)}`
+              : undefined
+          }
+        />
+      ),
     },
     {
       key: "actions",
@@ -195,13 +213,10 @@ export default function AdminProdutos() {
   ];
 
   const createProductAction = (
-    <Link
-      href="/admin/produtos/novo"
-      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
-    >
+    <AdminPrimaryActionLink href="/admin/produtos/novo">
       <Plus className="size-4" />
       Cadastrar produto
-    </Link>
+    </AdminPrimaryActionLink>
   );
   const hasActiveFilters = Boolean(query || activeFilterCount);
 
@@ -254,55 +269,73 @@ export default function AdminProdutos() {
           </AdminActionBar>
         }
         toolbar={
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft(filters);
-                  setFilterOpen(true);
+          <AdminFilterBar
+            summary={
+              <FilterChips
+                chips={chips}
+                onRemove={(key) => {
+                  const chip = chips.find((item) => item.key === key);
+                  if (chip)
+                    applyFilters(removeProductFilter(filters, chip.key));
                 }}
-                aria-haspopup="dialog"
-                aria-expanded={filterOpen}
-                aria-label={
-                  activeFilterCount
-                    ? `Filtros, ${activeFilterCount} ${activeFilterCount === 1 ? "filtro ativo" : "filtros ativos"}`
-                    : undefined
-                }
-                className={cn(
-                  "flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  activeFilterCount > 0 && "border-brand",
-                )}
-              >
-                <Filter className="size-4" aria-hidden />
-                Filtros
-                {activeFilterCount > 0 && (
-                  <span
-                    aria-hidden
-                    className="inline-flex size-5 items-center justify-center rounded-full bg-brand text-xs font-medium text-white"
-                  >
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
-              <AdminSearchInput
-                value={inputValue}
-                onChange={(value) => {
-                  setInputValue(value);
-                  setPage(1);
-                }}
-                placeholder="Procurar"
-                className="max-w-72 min-w-0 flex-1"
               />
-            </div>
-            <FilterChips
-              chips={chips}
-              onRemove={(key) => {
-                const chip = chips.find((item) => item.key === key);
-                if (chip) applyFilters(removeProductFilter(filters, chip.key));
+            }
+          >
+            <AdminFilterTrigger
+              count={activeFilterCount}
+              open={filterOpen}
+              onOpen={() => {
+                setDraft(filters);
+                setFilterOpen(true);
               }}
             />
-          </div>
+            <AdminFilterSearch
+              value={inputValue}
+              onChange={(value) => {
+                setInputValue(value);
+                setPage(1);
+              }}
+              placeholder="Procurar"
+            />
+            <AdminFilterSelect
+              aria-label="Categoria"
+              value={filters.category_id ?? ""}
+              disabled={!categoryQuery.data}
+              onChange={(event) =>
+                applyFilters({
+                  ...filters,
+                  category_id: event.target.value || undefined,
+                  line_id: undefined,
+                })
+              }
+            >
+              <option value="">Todas as categorias</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name.pt}
+                </option>
+              ))}
+            </AdminFilterSelect>
+            <AdminFilterSelect
+              aria-label="Status de publicação"
+              value={filters.status ?? "ALL"}
+              onChange={(event) =>
+                applyFilters({
+                  ...filters,
+                  status:
+                    event.target.value === "ALL"
+                      ? undefined
+                      : (event.target.value as ProductFilters["status"]),
+                })
+              }
+            >
+              {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {value === "ALL" ? "Todos os status" : label}
+                </option>
+              ))}
+            </AdminFilterSelect>
+          </AdminFilterBar>
         }
         pagination={
           cmsProducts.data

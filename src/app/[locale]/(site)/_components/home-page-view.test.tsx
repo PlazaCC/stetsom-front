@@ -39,10 +39,10 @@ vi.mock("./social-feed", () => ({
   SocialFeed: ({
     section,
   }: {
-    section: { handle: string; posts: unknown[] };
+    section: { handle: string; profileImageUrl?: string; posts: unknown[] };
   }) => (
     <output aria-label="Perfil social">
-      {section.handle}:{section.posts.length}
+      {section.handle}:{section.profileImageUrl}:{section.posts.length}
     </output>
   ),
 }));
@@ -76,7 +76,8 @@ describe("HomePageView", () => {
         block("history", { image_url: "/factory.webp" }),
         block("social", {
           handle: "@stetsom",
-          posts: [{ id: "one", image: "/post.webp" }],
+          profile_image_url: "/profile.webp",
+          posts: [{ id: "one", media_url: "/post.webp", date: "2026-01-01" }],
         }),
         block("faq", { section: { title: "Dúvidas", maxItems: 1 } }),
       ],
@@ -143,7 +144,7 @@ describe("HomePageView", () => {
       "/factory.webp",
     );
     expect(screen.getByLabelText("Perfil social")).toHaveTextContent(
-      "@stetsom:1",
+      "@stetsom:/profile.webp:1",
     );
     expect(screen.getByLabelText("FAQ publicado")).toHaveTextContent(
       "Dúvidas:1",

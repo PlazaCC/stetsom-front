@@ -5,7 +5,7 @@ import { YouTubeEmbed } from "@/components/ui/youtube-embed";
 import { getYouTubeEmbedUrl, toSafeLinkUrl } from "@/lib/utils/product";
 import { Box, Code, FileText, ImageIcon, Images, Video } from "lucide-react";
 import type { BlockRegistry } from "./block-manager";
-import { Input } from "@/components/ui/input";
+import { AdminInput as Input, AdminLabel, AdminTextarea } from "./admin-input";
 import {
   Select,
   SelectContent,
@@ -13,7 +13,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AdminTextarea } from "./admin-input";
 import { AdminTextEditor } from "./admin-text-editor";
 import { HtmlBlockPreview } from "./html-block-preview";
 import { ImageGuidance } from "./image-guidance";
@@ -25,8 +24,6 @@ import {
   type LibraryAssetRef,
   type LibraryPickedAsset,
 } from "./library-asset-ref";
-
-const fieldLabel = "mb-1 block text-xs font-medium text-muted-foreground";
 
 function str(data: Record<string, unknown>, key: string): string {
   return typeof data[key] === "string" ? (data[key] as string) : "";
@@ -63,9 +60,7 @@ function HeadingFields({
   return (
     <>
       <div>
-        <label htmlFor={titleId} className={fieldLabel}>
-          Título (opcional)
-        </label>
+        <AdminLabel htmlFor={titleId}>Título (opcional)</AdminLabel>
         <Input
           id={titleId}
           value={str(data, "title")}
@@ -74,9 +69,7 @@ function HeadingFields({
         />
       </div>
       <div>
-        <label htmlFor={descriptionId} className={fieldLabel}>
-          Descrição (opcional)
-        </label>
+        <AdminLabel htmlFor={descriptionId}>Descrição (opcional)</AdminLabel>
         <AdminTextarea
           id={descriptionId}
           rows={2}
@@ -102,9 +95,7 @@ function ImageLinkField({
   const invalid = url.trim() !== "" && !toSafeLinkUrl(url);
   return (
     <div>
-      <label htmlFor={inputId} className={fieldLabel}>
-        Link da imagem (opcional)
-      </label>
+      <AdminLabel htmlFor={inputId}>Link da imagem (opcional)</AdminLabel>
       <Input
         id={inputId}
         inputMode="url"
@@ -155,9 +146,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
       return (
         <div className="space-y-3">
           <div>
-            <label htmlFor={titleId} className={fieldLabel}>
-              Título (opcional)
-            </label>
+            <AdminLabel htmlFor={titleId}>Título (opcional)</AdminLabel>
             <Input
               id={titleId}
               value={str(data, "title")}
@@ -166,7 +155,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
             />
           </div>
           <div>
-            <p className={fieldLabel}>Conteúdo</p>
+            <AdminLabel>Conteúdo</AdminLabel>
             <BlockTextEditor
               initialContent={str(data, "content")}
               label="Conteúdo"
@@ -174,9 +163,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
             />
           </div>
           <div>
-            <label htmlFor={alignId} className={fieldLabel}>
-              Alinhamento
-            </label>
+            <AdminLabel htmlFor={alignId}>Alinhamento</AdminLabel>
             <Select
               value={str(data, "align") || "left"}
               onValueChange={(value) =>
@@ -214,9 +201,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
       return (
         <div className="space-y-3">
           <div>
-            <label htmlFor={layoutId} className={fieldLabel}>
-              Layout
-            </label>
+            <AdminLabel htmlFor={layoutId}>Layout</AdminLabel>
             <Select
               value={str(data, "layout") || "full"}
               onValueChange={(value) =>
@@ -255,9 +240,9 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
             }
           />
           <div>
-            <label htmlFor={altId} className={fieldLabel}>
+            <AdminLabel htmlFor={altId}>
               Texto alternativo (acessibilidade)
-            </label>
+            </AdminLabel>
             <Input
               id={altId}
               value={str(data, "alt")}
@@ -281,9 +266,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
         <div className="space-y-3">
           <HeadingFields data={data} onChange={onChange} />
           <div>
-            <label htmlFor={urlId} className={fieldLabel}>
-              URL do vídeo (YouTube)
-            </label>
+            <AdminLabel htmlFor={urlId}>URL do vídeo (YouTube)</AdminLabel>
             <Input
               id={urlId}
               value={str(data, "url")}
@@ -293,7 +276,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
           </div>
           {getYouTubeEmbedUrl(str(data, "url")) ? (
             <div>
-              <p className={fieldLabel}>Pré-visualização</p>
+              <AdminLabel>Pré-visualização</AdminLabel>
               <YouTubeEmbed url={str(data, "url")} />
             </div>
           ) : null}
@@ -357,9 +340,9 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
             }
           />
           <div>
-            <label htmlFor={backgroundColorId} className={fieldLabel}>
+            <AdminLabel htmlFor={backgroundColorId}>
               Cor de fundo (opcional)
-            </label>
+            </AdminLabel>
             <div className="flex items-center gap-2">
               <input
                 type="color"

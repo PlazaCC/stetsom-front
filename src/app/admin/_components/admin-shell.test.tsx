@@ -93,19 +93,19 @@ describe("AdminShell", () => {
       </AdminShell>,
     );
 
-    expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
+    expect(screen.getByRole("main")).toHaveClass("overflow-clip");
     expect(screen.getByRole("main").parentElement).toHaveClass(
       "min-h-0",
       "min-w-0",
       "flex-1",
       "flex-col",
-      "overflow-hidden",
+      "overflow-clip",
     );
     expect(screen.getByRole("main").parentElement?.parentElement).toHaveClass(
       "h-full",
       "min-h-0",
       "min-w-0",
-      "overflow-hidden",
+      "overflow-clip",
     );
 
     state.pathname = "/admin";
@@ -115,19 +115,19 @@ describe("AdminShell", () => {
       </AdminShell>,
     );
 
-    expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
+    expect(screen.getByRole("main")).toHaveClass("overflow-clip");
     expect(screen.getByRole("main").parentElement).toHaveClass(
       "min-h-0",
       "min-w-0",
       "flex-1",
       "flex-col",
-      "overflow-hidden",
+      "overflow-clip",
     );
     expect(screen.getByRole("main").parentElement?.parentElement).toHaveClass(
       "h-full",
       "min-h-0",
       "min-w-0",
-      "overflow-hidden",
+      "overflow-clip",
     );
   });
 });

@@ -14,7 +14,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
+import { Field, FieldContent } from "@/components/ui/field";
 import {
   Tooltip,
   TooltipContent,
@@ -83,9 +83,7 @@ function EntityCombobox<T extends { id: string; name: string }>({
 }: EntityComboboxProps<T>) {
   return (
     <Field data-editor-field={editorField}>
-      <FieldLabel>
-        {label} {required ? <span className="text-destructive">*</span> : null}
-      </FieldLabel>
+      <AdminLabel required={required}>{label}</AdminLabel>
       <FieldContent>
         <Combobox
           key={resetKey}
@@ -202,7 +200,7 @@ export function GeneralEditor({
           )}
         >
           <Field>
-            <FieldLabel>EAN</FieldLabel>
+            <AdminLabel>EAN</AdminLabel>
             <FieldContent>
               <AdminInput
                 value={state.sku}
@@ -219,7 +217,7 @@ export function GeneralEditor({
           </Field>
 
           <Field>
-            <FieldLabel>Slug (URL)</FieldLabel>
+            <AdminLabel>Slug (URL)</AdminLabel>
             <FieldContent>
               <AdminInput
                 value={state.slug}
@@ -269,7 +267,7 @@ export function GeneralEditor({
           )}
         >
           <Field>
-            <FieldLabel>URL App Store</FieldLabel>
+            <AdminLabel>URL App Store</AdminLabel>
             <FieldContent>
               <AdminInput
                 type="url"
@@ -286,7 +284,7 @@ export function GeneralEditor({
           </Field>
 
           <Field>
-            <FieldLabel>URL Play Store</FieldLabel>
+            <AdminLabel>URL Play Store</AdminLabel>
             <FieldContent>
               <AdminInput
                 type="url"

@@ -71,6 +71,7 @@ describe("SocialFeed", () => {
         rich
         section={{
           handle: "@stetsom",
+          profileImageUrl: "/profile.webp",
           title: "Acompanhe",
           subtitle: "Novidades",
           ctaHref: "/instagram",
@@ -94,34 +95,26 @@ describe("SocialFeed", () => {
     expect(screen.queryByTestId("social-slider")).not.toBeInTheDocument();
   });
 
-  it("renders image and video posts with safe fallbacks and optional captions", () => {
+  it("renders manual image posts, profile details, captions, and calendar dates", () => {
     render(
       <SocialFeed
         section={{
           handle: "@stetsom",
+          profileImageUrl: "/profile.webp",
           title: "Acompanhe",
           ctaHref: "#",
           ctaLabel: "Ver mais",
           posts: [
             {
               id: "image",
-              image: "/fallback.webp",
               media_url: "/post.webp",
               permalink: "https://instagram.test/post",
               caption: "Lançamento",
-              username: "stetsom",
-              timestamp: "2026-01-01T12:00:00.000Z",
-              opacity: 0.5,
+              date: "2026-01-01",
             },
             {
               id: "video",
-              image: "/video-poster.webp",
-              media_type: "VIDEO",
-              media_url: "/clip.mp4",
-            },
-            {
-              id: "fallback",
-              image: "/image-fallback.webp",
+              media_url: "/second.webp",
             },
           ],
         }}
@@ -137,21 +130,17 @@ describe("SocialFeed", () => {
       "src",
       "/post.webp",
     );
-    expect(screen.getByRole("img", { name: "Lançamento" })).toHaveStyle({
-      opacity: "0.5",
-    });
-    expect(screen.getByText("@stetsom", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getAllByText("@stetsom", { selector: "span" })).toHaveLength(
+      2,
+    );
     expect(document.querySelector("time")).toHaveAttribute(
       "dateTime",
-      "2026-01-01T12:00:00.000Z",
+      "2026-01-01",
     );
-    expect(document.querySelector("video")).toHaveAttribute("src", "/clip.mp4");
-    expect(screen.getAllByRole("link").at(-1)).toHaveAttribute("href", "#");
+    expect(document.querySelector("time")).toHaveTextContent(/Jan|jan/i);
     expect(
-      document.querySelector('img[src="/image-fallback.webp"]'),
+      document.querySelector('img[src="/profile.webp"]'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("@stetsom", { selector: "span" }),
-    ).toBeInTheDocument();
+    expect(document.querySelector("video")).not.toBeInTheDocument();
   });
 });

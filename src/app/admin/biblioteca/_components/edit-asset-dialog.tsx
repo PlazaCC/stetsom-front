@@ -11,10 +11,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import {
+  AdminInput as Input,
+  AdminLabel,
+  AdminSelect,
+} from "@/app/admin/_components/crud/admin-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AdminSelect } from "@/app/admin/_components/crud/admin-input";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
@@ -176,7 +179,7 @@ export function EditAssetDialog({
                   <TabsContent value="data" className="flex flex-col gap-4">
                     {isPdfShelf(asset.type) && (
                       <Field>
-                        <FieldLabel htmlFor="asset-type">Categoria</FieldLabel>
+                        <AdminLabel htmlFor="asset-type">Categoria</AdminLabel>
                         <AdminSelect id="asset-type" {...form.register("type")}>
                           {PDF_SHELF_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>
@@ -209,9 +212,9 @@ export function EditAssetDialog({
                     />
 
                     <Field>
-                      <FieldLabel htmlFor="asset-tags">
+                      <AdminLabel htmlFor="asset-tags">
                         Tags (separadas por vírgula)
-                      </FieldLabel>
+                      </AdminLabel>
                       <Input
                         id="asset-tags"
                         placeholder="hero, amplificador, 2024"

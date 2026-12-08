@@ -5,6 +5,7 @@ import { patchApiConfig } from "@/api/stetsom/endpoints/config/config";
 import type { I18nString } from "@/api/stetsom/model";
 import type { WarrantyFloatConfig } from "@/api/stetsom/model/warrantyFloatConfig";
 import { AdminFormSection } from "@/app/admin/_components/crud/admin-form-section";
+import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAdminToast } from "@/hooks/use-admin-toast";
@@ -110,7 +111,7 @@ export function WarrantyFloatPanel({
         description="Configuração global administrada pela Home e aplicada às rotas selecionadas."
       >
         <div className="space-y-4">
-          <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <AdminLabel variant="control" className="cursor-pointer">
             <Checkbox
               checked={config.enabled}
               onCheckedChange={(checked) =>
@@ -118,7 +119,7 @@ export function WarrantyFloatPanel({
               }
             />
             Exibir botão flutuante
-          </label>
+          </AdminLabel>
 
           <div className="grid gap-5 rounded-lg border border-border bg-muted/20 p-4">
             <I18nInput
@@ -164,9 +165,10 @@ export function WarrantyFloatPanel({
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {WARRANTY_FLOAT_ROUTE_OPTIONS.map(({ key, label, description }) => (
-            <label
+            <AdminLabel
               key={String(key)}
-              className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-muted/50"
+              variant="control"
+              className="cursor-pointer gap-3 rounded-md border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-muted/50"
             >
               <Checkbox
                 checked={config.visible_on[key]}
@@ -186,7 +188,7 @@ export function WarrantyFloatPanel({
                   ({description})
                 </span>
               </span>
-            </label>
+            </AdminLabel>
           ))}
         </div>
       </AdminFormSection>

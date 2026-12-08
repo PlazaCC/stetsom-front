@@ -1,6 +1,7 @@
 "use client";
 
 import { Switch } from "@/components/ui/switch";
+import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import {
   DateTimePicker,
   dateTimeToLocalParts,
@@ -112,9 +113,10 @@ export function StepPublish({
           {LINE_OPTIONS.map((opt) => {
             const checked = state.is_discontinued === opt.discontinued;
             return (
-              <label
+              <AdminLabel
                 key={opt.label}
-                className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+                variant="control"
+                className="cursor-pointer"
               >
                 <span
                   className={cn(
@@ -139,7 +141,7 @@ export function StepPublish({
                   }
                 />
                 {opt.label}
-              </label>
+              </AdminLabel>
             );
           })}
         </div>
@@ -150,7 +152,7 @@ export function StepPublish({
         title="Produto de exportação"
         description="Aparece na listagem de produtos de exportação."
       >
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
+        <AdminLabel variant="control" className="cursor-pointer gap-2.5">
           <Switch
             size="sm"
             checked={state.is_export}
@@ -159,7 +161,7 @@ export function StepPublish({
             }
           />
           Disponível para exportação
-        </label>
+        </AdminLabel>
       </PublishSection>
 
       <PublishSection

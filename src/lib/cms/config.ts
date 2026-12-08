@@ -70,7 +70,7 @@ export const config: Record<string, AppRouteStaticData> = {
   "/admin": { label: "Dashboard", icon: Home, section: "admin" },
   "/admin/analytics": {
     label: "Analytics",
-    description: "Interações medidas no site público nos últimos 30 dias.",
+    description: "Interações medidas no site público no período selecionado.",
     icon: BarChart2,
     section: "admin",
   },
@@ -331,6 +331,16 @@ export const config: Record<string, AppRouteStaticData> = {
   },
   "/admin/paginas-legais": {
     label: "Páginas Legais",
+    icon: Scale,
+    section: "admin",
+  },
+  "/admin/paginas-legais/novo": {
+    label: "Cadastrar página legal",
+    icon: Scale,
+    section: "admin",
+  },
+  "/admin/paginas-legais/[id]": {
+    label: "Editar página legal",
     icon: Scale,
     section: "admin",
   },

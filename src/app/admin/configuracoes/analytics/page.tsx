@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { useGetApiAuthMe } from "@/api/stetsom";
+import {
+  AdminInput,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
+import { AdminFormField } from "@/app/admin/_components/crud/admin-form-field";
 
 type Settings = {
   ga4_enabled: boolean;
@@ -123,7 +128,7 @@ export default function AnalyticsIntegrationsPage() {
           >
             <section className="space-y-3 rounded-lg border bg-card p-4">
               <h2 className="font-medium">Google Analytics 4</h2>
-              <label className="flex gap-2 text-sm">
+              <AdminLabel variant="control" className="cursor-pointer">
                 <input
                   type="checkbox"
                   checked={settings.ga4_enabled}
@@ -136,14 +141,20 @@ export default function AnalyticsIntegrationsPage() {
                   }}
                 />
                 Ativar após consentimento do visitante
-              </label>
-              <label className="block text-sm">
-                ID de medição
-                <input
-                  className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+              </AdminLabel>
+              <AdminFormField
+                label="ID de medição"
+                htmlFor="ga4-measurement-id"
+                error={fieldErrors.ga4_measurement_id}
+              >
+                <AdminInput
+                  id="ga4-measurement-id"
                   placeholder="G-XXXXXXXXXX"
                   pattern="G-[A-Za-z0-9]{5,20}"
                   aria-describedby="ga4-id-help"
+                  aria-invalid={
+                    Boolean(fieldErrors.ga4_measurement_id) || undefined
+                  }
                   value={settings.ga4_measurement_id}
                   onChange={(e) => {
                     setChecks(null);
@@ -157,14 +168,6 @@ export default function AnalyticsIntegrationsPage() {
                     });
                   }}
                 />
-                {fieldErrors.ga4_measurement_id && (
-                  <span
-                    className="mt-1 block text-xs text-destructive"
-                    role="alert"
-                  >
-                    {fieldErrors.ga4_measurement_id}
-                  </span>
-                )}
                 <span
                   id="ga4-id-help"
                   className="text-xs text-muted-foreground"
@@ -191,11 +194,11 @@ export default function AnalyticsIntegrationsPage() {
                     Ver documentação
                   </a>
                 </p>
-              </label>
+              </AdminFormField>
             </section>
             <section className="space-y-3 rounded-lg border bg-card p-4">
               <h2 className="font-medium">Plausible</h2>
-              <label className="flex gap-2 text-sm">
+              <AdminLabel variant="control" className="cursor-pointer">
                 <input
                   type="checkbox"
                   checked={settings.plausible_enabled}
@@ -211,13 +214,19 @@ export default function AnalyticsIntegrationsPage() {
                   }}
                 />
                 Ativar após consentimento do visitante
-              </label>
-              <label className="block text-sm">
-                Domínio cadastrado
-                <input
-                  className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+              </AdminLabel>
+              <AdminFormField
+                label="Domínio cadastrado"
+                htmlFor="plausible-domain"
+                error={fieldErrors.plausible_domain}
+              >
+                <AdminInput
+                  id="plausible-domain"
                   placeholder="stetsom.com.br"
                   aria-describedby="plausible-domain-help"
+                  aria-invalid={
+                    Boolean(fieldErrors.plausible_domain) || undefined
+                  }
                   value={settings.plausible_domain}
                   onChange={(e) => {
                     setChecks(null);
@@ -231,14 +240,6 @@ export default function AnalyticsIntegrationsPage() {
                     });
                   }}
                 />
-                {fieldErrors.plausible_domain && (
-                  <span
-                    className="mt-1 block text-xs text-destructive"
-                    role="alert"
-                  >
-                    {fieldErrors.plausible_domain}
-                  </span>
-                )}
                 <span
                   id="plausible-domain-help"
                   className="text-xs text-muted-foreground"
@@ -254,7 +255,7 @@ export default function AnalyticsIntegrationsPage() {
                     Ver documentação
                   </a>
                 </span>
-              </label>
+              </AdminFormField>
             </section>
             <section className="space-y-3 rounded-lg border bg-card p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">

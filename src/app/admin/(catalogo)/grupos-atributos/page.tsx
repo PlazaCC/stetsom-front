@@ -216,18 +216,18 @@ export default function AdminGruposAtributosPage() {
   ];
 
   const createGroupAction = (
-    <button
+    <Button
       type="button"
       onClick={() => {
         formErrors.clear();
         setEditing(undefined);
         setFormOpen(true);
       }}
-      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
+      size="md"
     >
       <Plus className="size-4" />
       Novo grupo
-    </button>
+    </Button>
   );
 
   return (

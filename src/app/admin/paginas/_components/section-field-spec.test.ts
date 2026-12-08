@@ -8,6 +8,28 @@ import {
 } from "./section-field-spec";
 
 describe("CMS page section navigation", () => {
+  it("uses manual social fields on Home and About with the profile image first", () => {
+    for (const pageId of ["home", "about"]) {
+      const social = findSectionDef(pageId, "social");
+      expect(social?.kind).toBe("editable");
+      expect(social?.autoNote).toBeUndefined();
+      expect(social?.fields.map(({ key }) => key)).toEqual([
+        "profile_image_url",
+        "handle",
+        "title",
+        "subtitle",
+        "ctaLabel",
+        "ctaHref",
+        "posts",
+      ]);
+      expect(social?.fields[0]).toMatchObject({
+        kind: "asset",
+        previewClassName: "size-24 rounded-full",
+      });
+      expect(social?.fields.at(-1)?.kind).toBe("social-posts");
+    }
+  });
+
   it("uses public page order and separates sections with multiple editorial views", () => {
     const entries = getSectionNavEntries("about", [
       "social",

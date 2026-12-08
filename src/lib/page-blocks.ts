@@ -33,11 +33,19 @@ export type HomeHistoryBlockData = {
 export type HomeSocialBlockData = {
   hidden?: boolean;
   handle?: string;
+  profile_image_url?: string;
   title?: string;
   subtitle?: string;
   ctaHref?: string;
   ctaLabel?: string;
-  posts?: Array<{ id: string; image: string; likes?: number; href?: string }>;
+  // Develop-stage CMS content only; no migration or legacy scraper compatibility is needed.
+  posts?: Array<{
+    id: string;
+    media_url?: string;
+    permalink?: string;
+    caption?: string;
+    date?: string;
+  }>;
 };
 
 export type FaqBlockData = {
@@ -143,14 +151,7 @@ export type AboutTimelineBlockData = {
   }>;
 };
 
-export type AboutSocialBlockData = HomeSocialBlockData & {
-  permalink?: string;
-  media_type?: string;
-  media_url?: string;
-  caption?: string;
-  username?: string;
-  timestamp?: string;
-};
+export type AboutSocialBlockData = HomeSocialBlockData;
 
 export type AboutFactoryBlockData = {
   hidden?: boolean;

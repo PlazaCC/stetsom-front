@@ -1,8 +1,7 @@
 "use client";
 
 import { BLOCK_BEM_CLASSES } from "@/lib/utils/product";
-import { Input } from "@/components/ui/input";
-import { AdminTextarea } from "./admin-input";
+import { AdminInput as Input, AdminLabel, AdminTextarea } from "./admin-input";
 import { LibraryAssetPicker } from "./library-asset-picker";
 import {
   readLibraryAssetRef,
@@ -10,8 +9,6 @@ import {
   type LibraryAssetRef,
 } from "./library-asset-ref";
 import { useId } from "react";
-
-const fieldLabel = "mb-1 block text-xs font-medium text-muted-foreground";
 
 type StyleData = {
   fullWidth?: boolean;
@@ -73,7 +70,7 @@ export function BlockStyleForm({
 
   return (
     <div className="space-y-3">
-      <label className="flex items-center gap-2 text-sm text-foreground">
+      <AdminLabel variant="control" className="cursor-pointer">
         <input
           type="checkbox"
           checked={style.fullWidth === true}
@@ -81,12 +78,10 @@ export function BlockStyleForm({
           className="size-4 rounded border-border accent-primary"
         />
         Preencher a tela toda
-      </label>
+      </AdminLabel>
 
       <div>
-        <label htmlFor={backgroundColorId} className={fieldLabel}>
-          Cor de fundo
-        </label>
+        <AdminLabel htmlFor={backgroundColorId}>Cor de fundo</AdminLabel>
         <div className="flex items-center gap-2">
           <input
             type="color"
@@ -129,9 +124,7 @@ export function BlockStyleForm({
       </div>
 
       <div>
-        <label htmlFor={customId} className={fieldLabel}>
-          Identificador (opcional)
-        </label>
+        <AdminLabel htmlFor={customId}>Identificador (opcional)</AdminLabel>
         <Input
           id={customId}
           value={str(style.customId)}
@@ -145,9 +138,7 @@ export function BlockStyleForm({
       </div>
 
       <div>
-        <label htmlFor={customCssId} className={fieldLabel}>
-          CSS do bloco
-        </label>
+        <AdminLabel htmlFor={customCssId}>CSS do bloco</AdminLabel>
         {classes.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {classes.map((c) => (

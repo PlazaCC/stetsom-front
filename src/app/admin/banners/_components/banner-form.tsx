@@ -7,7 +7,10 @@ import {
   AdminFormSectionContent,
   AdminFormSectionTitle,
 } from "@/app/admin/_components/crud/admin-form-section";
-import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import {
+  AdminInput as Input,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { AdminProductPicker } from "@/app/admin/_components/crud/admin-product-picker";
 import { AdminReorderField } from "@/app/admin/_components/crud/admin-reorder-field";
@@ -16,7 +19,6 @@ import { AvailableLocalesField } from "@/app/admin/_components/crud/available-lo
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { RichI18nInput } from "@/components/editor/block-text/rich-i18n-input";
 import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
-import { Input } from "@/components/ui/input";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
 import type { LibraryPickedAsset } from "@/app/admin/_components/crud/library-asset-ref";
@@ -53,8 +55,7 @@ export interface BannerFormState {
   label: string;
   href: string;
   link_url: string;
-  display_from: string;
-  display_until: string;
+  scheduled_at: string;
   available_locales: I18nLocale[];
   desktop_image_library_id: string;
   mobile_image_library_id: string;
@@ -68,8 +69,7 @@ export const EMPTY_FORM_STATE: BannerFormState = {
   label: "",
   href: "",
   link_url: "",
-  display_from: "",
-  display_until: "",
+  scheduled_at: "",
   available_locales: ["pt"],
   desktop_image_library_id: "",
   mobile_image_library_id: "",
@@ -101,8 +101,7 @@ export function bannerToFormState(b: Banner): BannerFormState {
     label: b.label ?? "",
     href: b.href ?? "",
     link_url: b.link_url ?? "",
-    display_from: scheduledInstantToFormValue(b.display_from),
-    display_until: scheduledInstantToFormValue(b.display_until),
+    scheduled_at: scheduledInstantToFormValue(b.scheduled_at),
     available_locales: bannerLocales(b.available_locales),
     desktop_image_library_id: b.desktop_image_library_id,
     mobile_image_library_id: b.mobile_image_library_id ?? "",
@@ -167,16 +166,12 @@ function BannerImagePreview({
   );
 }
 
-export function formatDateRange(
-  from?: string,
-  until?: string,
+export function formatScheduledAt(
+  scheduledAt?: string,
   timeZone = "America/Sao_Paulo",
 ): string {
-  if (!from && !until) return "—";
-  const fmt = (s: string) => formatAdminInstant(s, timeZone);
-  if (from && until) return `${fmt(from)} – ${fmt(until)}`;
-  if (from) return `A partir de ${fmt(from)}`;
-  return `Até ${fmt(until!)}`;
+  if (!scheduledAt) return "—";
+  return formatAdminInstant(scheduledAt, timeZone);
 }
 
 interface BannerFormProps {
@@ -442,10 +437,8 @@ export function BannerForm({
                     onValueChange={(value) => {
                       if (value) onDraftChange("status", value as BannerStatus);
                       if (value && value !== "SCHEDULED") {
-                        onDraftChange("display_from", "");
-                        onDraftChange("display_until", "");
-                        onClearError?.("display_from");
-                        onClearError?.("display_until");
+                        onDraftChange("scheduled_at", "");
+                        onClearError?.("scheduled_at");
                       }
                     }}
                   >
@@ -469,40 +462,22 @@ export function BannerForm({
             {draft.status === "SCHEDULED" && (
               <>
                 <AdminFormSectionTitle
-                  title="Período de exibição"
-                  description="Informe pelo menos um limite. O fim é exclusivo e deve ocorrer depois do início."
+                  title="Agendamento"
+                  description="O banner ficará visível a partir desta data e permanecerá no ar até ser desativado."
                   className="border-t"
                 />
                 <AdminFormSectionContent>
-                  <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-                    <div>
-                      <AdminLabel>Início</AdminLabel>
-                      <DateTimePicker
-                        label="Início do período"
-                        value={draft.display_from}
-                        timeZone={timeZone}
-                        clearable
-                        error={errors.display_from}
-                        dataFieldPath="display_from"
-                        onChange={(value) =>
-                          onDraftChange("display_from", value)
-                        }
-                      />
-                    </div>
-                    <div>
-                      <AdminLabel>Fim</AdminLabel>
-                      <DateTimePicker
-                        label="Fim do período"
-                        value={draft.display_until}
-                        timeZone={timeZone}
-                        clearable
-                        error={errors.display_until}
-                        dataFieldPath="display_until"
-                        onChange={(value) =>
-                          onDraftChange("display_until", value)
-                        }
-                      />
-                    </div>
+                  <div className="max-w-xl">
+                    <AdminLabel>Início da exibição *</AdminLabel>
+                    <DateTimePicker
+                      label="Data e hora de início da exibição"
+                      value={draft.scheduled_at}
+                      timeZone={timeZone}
+                      clearable
+                      error={errors.scheduled_at}
+                      dataFieldPath="scheduled_at"
+                      onChange={(value) => onDraftChange("scheduled_at", value)}
+                    />
                   </div>
                 </AdminFormSectionContent>
               </>

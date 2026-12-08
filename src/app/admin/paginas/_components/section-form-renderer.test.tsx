@@ -204,6 +204,13 @@ vi.mock("@/app/admin/_components/crud/library-asset-picker", () => ({
     </div>
   ),
 }));
+vi.mock("./social-posts-field", () => ({
+  SocialPostsField: ({ label, posts }: { label: string; posts: unknown[] }) => (
+    <div>
+      {label}: {posts.length}
+    </div>
+  ),
+}));
 vi.mock("./faq-items-field", () => ({
   FaqItemsField: ({ field }: { field: { label: string } }) => (
     <div>{field.label} editor</div>

@@ -5,6 +5,10 @@ import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {
+  AdminInput,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -65,38 +69,27 @@ export default function AdminLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label
-                htmlFor="email"
-                className="mb-1.5 block text-sm font-medium text-foreground"
-              >
-                E-mail
-              </label>
-              <input
+              <AdminLabel htmlFor="email">E-mail</AdminLabel>
+              <AdminInput
                 id="email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-primary focus:outline-none"
                 placeholder="seu@email.com"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="password"
-                className="mb-1.5 block text-sm font-medium text-foreground"
-              >
-                Senha
-              </label>
+              <AdminLabel htmlFor="password">Senha</AdminLabel>
               <div className="relative">
-                <input
+                <AdminInput
                   id="password"
                   type={showPassword ? "text" : "password"}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-md border border-border bg-card px-3 py-2 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                  className="pr-10"
                   placeholder="••••••••"
                 />
                 <button

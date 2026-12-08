@@ -44,8 +44,14 @@ vi.mock("@/app/admin/_components/crud/admin-page-layout", () => ({
   ),
 }));
 vi.mock("@/app/admin/_components/crud/admin-input", () => ({
-  AdminLabel: ({ children }: React.PropsWithChildren) => (
-    <label>{children}</label>
+  AdminInput: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input {...props} />
+  ),
+  AdminLabel: ({
+    children,
+    ...props
+  }: React.LabelHTMLAttributes<HTMLLabelElement>) => (
+    <label {...props}>{children}</label>
   ),
 }));
 vi.mock("@/app/admin/_components/crud/status-badge", () => ({

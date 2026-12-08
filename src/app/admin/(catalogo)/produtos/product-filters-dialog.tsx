@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import type { Category } from "@/api/stetsom/model";
-import { AdminActionDialog } from "@/app/admin/_components/crud/admin-action-dialog";
+import { AdminFiltersDialog } from "@/app/admin/_components/crud/admin-filters-dialog";
 import {
   AdminLabel,
   AdminSelect,
@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import {
   LOCALE_LABELS,
   SORT_LABELS,
-  STATUS_LABELS,
   type ProductFilters,
 } from "./product-filters";
 
@@ -112,50 +111,17 @@ export function ProductFiltersDialog({
   }
 
   return (
-    <AdminActionDialog
+    <AdminFiltersDialog
       title="Filtrar produtos"
       open={open}
       onOpenChange={onOpenChange}
-      size="lg"
-      cancelAction={{
-        label: "Cancelar",
-        variant: "outline",
-        onClick: () => onOpenChange(false),
-      }}
-      primaryAction={{ label: "Aplicar filtros", onClick: onApply }}
-      footerStart={
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={!hasDraftValues}
-          onClick={() => onDraftChange({})}
-        >
-          Limpar filtros
-        </Button>
-      }
+      onApply={onApply}
+      onClear={() => onDraftChange({})}
+      hasDraft={hasDraftValues}
     >
       <div className="space-y-5">
         <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="mb-2 text-sm font-semibold">Catálogo</legend>
-          <FilterField
-            label="Categoria"
-            value={draft.category_id ?? ""}
-            disabled={taxonomyUnavailable}
-            onChange={(categoryId) =>
-              onDraftChange({
-                ...draft,
-                category_id: categoryId || undefined,
-                line_id: undefined,
-              })
-            }
-          >
-            <option value="">Todas</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name.pt}
-              </option>
-            ))}
-          </FilterField>
           <FilterField
             label="Linha de produto"
             value={selectedLine}
@@ -220,24 +186,6 @@ export function ProductFiltersDialog({
         <fieldset className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
           <legend className="pr-2 text-sm font-semibold">Publicação</legend>
           <FilterField
-            label="Status de publicação"
-            value={draft.status ?? "ALL"}
-            onChange={(status) =>
-              changeField(
-                "status",
-                status === "ALL"
-                  ? undefined
-                  : (status as ProductFilters["status"]),
-              )
-            }
-          >
-            {Object.entries(STATUS_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </FilterField>
-          <FilterField
             label="Idioma"
             value={draft.locale ?? ""}
             onChange={(locale) =>
@@ -282,6 +230,6 @@ export function ProductFiltersDialog({
           ))}
         </FilterField>
       </div>
-    </AdminActionDialog>
+    </AdminFiltersDialog>
   );
 }

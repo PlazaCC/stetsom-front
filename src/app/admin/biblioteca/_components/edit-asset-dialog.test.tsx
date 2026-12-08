@@ -92,6 +92,15 @@ vi.mock("@/components/ui/tabs", () => {
   };
 });
 vi.mock("@/app/admin/_components/crud/admin-input", () => ({
+  AdminInput: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input {...props} />
+  ),
+  AdminLabel: ({
+    children,
+    ...props
+  }: React.LabelHTMLAttributes<HTMLLabelElement>) => (
+    <label {...props}>{children}</label>
+  ),
   AdminSelect: (props: React.SelectHTMLAttributes<HTMLSelectElement>) => (
     <select {...props} />
   ),

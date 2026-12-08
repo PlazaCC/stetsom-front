@@ -43,7 +43,7 @@ export function AdminTagInput({
   return (
     <div
       className={cn(
-        "flex min-h-10 cursor-text flex-wrap gap-1.5 rounded-md border border-border bg-card px-3 py-2 transition-colors focus-within:ring-1 focus-within:ring-primary",
+        "flex min-h-9 cursor-text flex-wrap gap-1.5 rounded-md border border-border bg-card px-3 py-1 transition-colors focus-within:ring-1 focus-within:ring-primary",
         className,
       )}
     >

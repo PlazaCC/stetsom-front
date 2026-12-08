@@ -1,4 +1,5 @@
 import { AdminFieldError } from "./admin-field-error";
+import { AdminLabel } from "./admin-input";
 import { cn } from "@/lib/utils";
 
 interface AdminFormFieldProps {
@@ -24,17 +25,9 @@ export function AdminFormField({
 }: AdminFormFieldProps) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label
-        htmlFor={htmlFor}
-        className="block text-xs font-medium text-muted-foreground"
-      >
-        {label}{" "}
-        {required ? (
-          <span className="text-destructive" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-      </label>
+      <AdminLabel htmlFor={htmlFor} className="mb-0" required={required}>
+        {label}
+      </AdminLabel>
       {children}
       {description && !error ? (
         <p className="text-xs text-muted-foreground">{description}</p>

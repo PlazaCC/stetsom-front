@@ -8,6 +8,7 @@ import {
 } from "@/api/stetsom";
 import type { PostApiPartnerLocationsImportWorkbook200 } from "@/api/stetsom/model/postApiPartnerLocationsImportWorkbook200";
 import { Button } from "@/components/ui/button";
+import { AdminSelect } from "@/app/admin/_components/crud/admin-input";
 import {
   Dialog,
   DialogBody,
@@ -349,7 +350,7 @@ export function ImportPartnersDialog({
                             : "Não suportada"}
                       </span>
                       {sheet.status === "ready" && (
-                        <select
+                        <AdminSelect
                           value={selections[sheet.name] ?? type}
                           disabled={!selections[sheet.name]}
                           onChange={(event) =>
@@ -359,14 +360,14 @@ export function ImportPartnersDialog({
                                 .value as PartnerLocationType,
                             }))
                           }
-                          className="ml-auto h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                          className="ml-auto min-w-36"
                           aria-label={`Tipo da aba ${sheet.name}`}
                         >
                           <option value="SERVICE_CENTER">
                             Assistência técnica
                           </option>
                           <option value="REPRESENTATIVE">Representante</option>
-                        </select>
+                        </AdminSelect>
                       )}
                     </div>
                     {sheet.reason && (

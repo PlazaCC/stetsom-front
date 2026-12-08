@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import type { Category } from "@/api/stetsom";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -44,18 +45,18 @@ export function TemplateCreateAction({
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <Button
         ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-controls={pickerId}
         onClick={() => setOpen((value) => !value)}
         disabled={categories.length === 0}
-        className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80 disabled:opacity-60"
+        size="md"
       >
         <Plus className="size-4" />
         Novo template
-      </button>
+      </Button>
       {open && (
         <div
           id={pickerId}

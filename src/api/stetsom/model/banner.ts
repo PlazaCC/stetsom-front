@@ -21,8 +21,7 @@ export interface Banner {
   link_url?: string;
   status: BannerStatus;
   available_locales: string[];
-  display_from?: string;
-  display_until?: string;
+  scheduled_at?: string;
   /**
    * @minimum -9007199254740991
    * @maximum 9007199254740991

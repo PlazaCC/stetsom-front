@@ -42,7 +42,16 @@
         "url": "https://linkedin.com/company/stetsom",
         "icon": "linkedin"
       }
-    ]
+    ],
+    "social_feed": {
+      "profile_image_url": "",
+      "handle": "@STETSOMBRASIL",
+      "title": "MÍDIAS SOCIAIS",
+      "subtitle": "Participe da comunidade de profissionais do áudio.",
+      "ctaLabel": "Seguir no Instagram",
+      "ctaHref": "https://instagram.com/stetsombrasil",
+      "posts": []
+    }
   },
   "categories": [
     {
@@ -2099,13 +2108,7 @@
         "section_id": "social",
         "type": "GALLERY",
         "order": 3,
-        "data": {
-          "handle": "@STETSOMBRASIL",
-          "ctaHref": "https://instagram.com/stetsombrasil",
-          "title": "MÍDIAS SOCIAIS",
-          "subtitle": "Participe da comunidade de profissionais do áudio.",
-          "ctaLabel": "Seguir no Instagram"
-        },
+        "data": {},
         "available_locales": []
       }
     ],
@@ -2281,13 +2284,7 @@
         "section_id": "social",
         "type": "GALLERY",
         "order": 5,
-        "data": {
-          "handle": "@STETSOMBRASIL",
-          "ctaHref": "https://instagram.com/stetsombrasil",
-          "title": "<p>MÍDIAS SOCIAIS</p>",
-          "subtitle": "<p>Participe da comunidade de profissionais do áudio.</p>",
-          "ctaLabel": "Seguir no Instagram"
-        },
+        "data": {},
         "available_locales": []
       }
     ],
@@ -20271,6 +20268,28 @@
         "icon": "linkedin"
       }
     ],
+    "social_feed": {
+      "profile_image_library_id": "",
+      "profile_image_url": "",
+      "handle": "@STETSOMBRASIL",
+      "title": {
+        "pt": "MÍDIAS SOCIAIS",
+        "en": "SOCIAL MEDIA",
+        "es": "REDES SOCIALES"
+      },
+      "subtitle": {
+        "pt": "Participe da comunidade de profissionais do áudio.",
+        "en": "Join the community of audio professionals.",
+        "es": "Únete a la comunidad de profesionales del audio."
+      },
+      "ctaLabel": {
+        "pt": "Seguir no Instagram",
+        "en": "Follow on Instagram",
+        "es": "Seguir en Instagram"
+      },
+      "ctaHref": "https://instagram.com/stetsombrasil",
+      "posts": []
+    },
     "contact_departments": [],
     "updated_at": "2026-12-04T04:55:54.678Z",
     "updated_by": "6ae0e6bff79cabe74188c0ba"
@@ -20947,13 +20966,7 @@
         "section_id": "social",
         "type": "GALLERY",
         "order": 3,
-        "data": {
-          "handle": "@STETSOMBRASIL",
-          "ctaHref": "https://instagram.com/stetsombrasil",
-          "title": "MÍDIAS SOCIAIS",
-          "subtitle": "Participe da comunidade de profissionais do áudio.",
-          "ctaLabel": "Seguir no Instagram"
-        },
+        "data": {},
         "available_locales": []
       }
     ],
@@ -21155,13 +21168,7 @@
         "section_id": "social",
         "type": "GALLERY",
         "order": 5,
-        "data": {
-          "handle": "@STETSOMBRASIL",
-          "ctaHref": "https://instagram.com/stetsombrasil",
-          "title": "<p>MÍDIAS SOCIAIS</p>",
-          "subtitle": "<p>Participe da comunidade de profissionais do áudio.</p>",
-          "ctaLabel": "Seguir no Instagram"
-        },
+        "data": {},
         "available_locales": []
       }
     ],

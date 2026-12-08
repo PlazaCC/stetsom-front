@@ -1,6 +1,11 @@
 "use client";
 
 import {
+  AdminFilterBar,
+  AdminFilterSearch,
+  AdminFilterSelect,
+} from "@/app/admin/_components/crud/admin-filter-bar";
+import {
   deleteApiPartnerLocationsId,
   getGetApiPartnerLocationsAdminQueryKey,
   useGetApiGeocodeCountries,
@@ -25,7 +30,11 @@ import {
   AdminDataTable,
   type AdminTableColumn,
 } from "@/app/admin/_components/crud/admin-data-table";
-import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import {
+  AdminInput as Input,
+  AdminLabel,
+  AdminSelect,
+} from "@/app/admin/_components/crud/admin-input";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,7 +51,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -54,7 +62,6 @@ import {
   AdminRowAction,
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
-import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
 import {
   LocationMapStatusBadge,
   StatusBadge,
@@ -393,7 +400,7 @@ function PartnerLocationForm({
               error={errors.country_code}
               errorId={errorId("country_code")}
             >
-              <select
+              <AdminSelect
                 id="partner-location-country-code"
                 value={countryCode}
                 {...inputErrorProps("country_code")}
@@ -408,7 +415,7 @@ function PartnerLocationForm({
                     {country.name}
                   </option>
                 ))}
-              </select>
+              </AdminSelect>
             </AdminFormField>
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
@@ -1116,14 +1123,10 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
   ];
 
   const createAction = (
-    <button
-      type="button"
-      onClick={openCreate}
-      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
-    >
+    <Button type="button" onClick={openCreate} size="md">
       <Plus className="size-4" />
       {tab.createLabel}
-    </button>
+    </Button>
   );
 
   const headerActions = (
@@ -1178,23 +1181,22 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
           emptyAction={hasActiveFilters ? undefined : createAction}
           action={headerActions}
           toolbar={
-            <div className="flex flex-wrap items-center gap-3">
-              <AdminSearchInput
+            <AdminFilterBar>
+              <AdminFilterSearch
                 value={query}
                 onChange={(v) => {
                   setQuery(v);
                   setPage(1);
                 }}
                 placeholder="Buscar por nome ou cidade"
-                className="max-w-64"
               />
-              <select
+              <AdminFilterSelect
+                aria-label="Filtrar por UF"
                 value={stateFilter}
                 onChange={(e) => {
                   setStateFilter(e.target.value);
                   setPage(1);
                 }}
-                className="h-9 rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
               >
                 <option value="">Todas as UFs</option>
                 {states.map((uf) => (
@@ -1202,14 +1204,14 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
                     {uf}
                   </option>
                 ))}
-              </select>
-              <select
+              </AdminFilterSelect>
+              <AdminFilterSelect
+                aria-label="Filtrar por presença no mapa"
                 value={mapStatusFilter}
                 onChange={(e) => {
                   setMapStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                className="h-9 rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
               >
                 <option value="">Todos no mapa</option>
                 <option value="CONFIRMED">No mapa</option>
@@ -1217,7 +1219,7 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
                   Aguardando confirmação
                 </option>
                 <option value="MISSING">Sem coordenadas</option>
-              </select>
+              </AdminFilterSelect>
               {selectedIds.length > 0 && !allFilteredSelected && (
                 <button
                   type="button"
@@ -1236,7 +1238,7 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
                   Limpar seleção
                 </button>
               )}
-            </div>
+            </AdminFilterBar>
           }
           pagination={{
             page,

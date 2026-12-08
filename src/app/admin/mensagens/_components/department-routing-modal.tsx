@@ -19,8 +19,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import {
+  AdminInput as Input,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
+import { Field, FieldDescription } from "@/components/ui/field";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -237,9 +240,9 @@ export function DepartmentRoutingModal({
                       }
                     />
                     <Field>
-                      <FieldLabel htmlFor={`email-${row.key}`}>
+                      <AdminLabel htmlFor={`email-${row.key}`}>
                         E-mail de destino
-                      </FieldLabel>
+                      </AdminLabel>
                       <Input
                         id={`email-${row.key}`}
                         name={emailPath}
@@ -259,9 +262,9 @@ export function DepartmentRoutingModal({
                       <AdminFieldError id={emailErrorId} message={emailError} />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor={`slug-${row.key}`}>
+                      <AdminLabel htmlFor={`slug-${row.key}`}>
                         Identificador
-                      </FieldLabel>
+                      </AdminLabel>
                       <Input
                         id={`slug-${row.key}`}
                         name={slugPath}

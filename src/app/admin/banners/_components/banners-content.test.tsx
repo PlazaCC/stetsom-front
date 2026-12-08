@@ -122,8 +122,27 @@ vi.mock("@/app/admin/_components/crud/admin-status-toggle", () => ({
   ),
 }));
 vi.mock("@/app/admin/_components/crud/status-badge", () => ({
-  StatusBadge: ({ status, label }: { status: string; label?: string }) => (
-    <span>{label ?? status}</span>
+  StatusBadge: ({
+    status,
+    label,
+    tooltip,
+    className,
+  }: {
+    status: string;
+    label?: string;
+    tooltip?: string;
+    className?: string;
+  }) => (
+    <span title={tooltip} className={className}>
+      {label ??
+        (status === "SCHEDULED"
+          ? "Agendado"
+          : status === "ACTIVE"
+            ? "Visível"
+            : status === "INACTIVE"
+              ? "Inativo"
+              : status)}
+    </span>
   ),
 }));
 vi.mock("@/app/admin/_components/crud/admin-row-actions", () => ({
@@ -150,8 +169,7 @@ const activeBanner = {
   name: "Campanha",
   status: "ACTIVE",
   available_locales: ["pt-BR", "en"],
-  display_from: undefined,
-  display_until: undefined,
+  scheduled_at: undefined,
   desktop_image_url: "/banner.webp",
   link_url: "/ofertas",
 };
@@ -195,6 +213,53 @@ describe("BannersContent", () => {
     expect(
       screen.getByText("Limpe os filtros para reordenar os banners."),
     ).toBeInTheDocument();
+  });
+
+  it("shows the future start date in the scheduled badge tooltip", () => {
+    mocks.result = {
+      data: {
+        items: [
+          {
+            ...activeBanner,
+            status: "SCHEDULED",
+            scheduled_at: "2027-01-02T15:30:00.000Z",
+          },
+        ] as never[],
+        total: 1,
+      },
+      isLoading: false,
+      isError: false,
+    };
+    render(<BannersContent />);
+
+    const badge = screen
+      .getAllByText("Agendado")
+      .find((element) => element.tagName === "SPAN");
+    expect(badge).toHaveAttribute(
+      "title",
+      expect.stringContaining("Agendado para"),
+    );
+  });
+
+  it("warns in yellow when a scheduled banner has no valid start date", () => {
+    mocks.result = {
+      data: {
+        items: [{ ...activeBanner, status: "SCHEDULED" }] as never[],
+        total: 1,
+      },
+      isLoading: false,
+      isError: false,
+    };
+    render(<BannersContent />);
+
+    const badge = screen
+      .getAllByText("Agendado")
+      .find((element) => element.tagName === "SPAN");
+    expect(badge).toHaveClass("bg-amber-100");
+    expect(badge).toHaveAttribute(
+      "title",
+      expect.stringContaining("sem data válida"),
+    );
   });
 
   it("searches banner names and clears the search from its filter chip", async () => {

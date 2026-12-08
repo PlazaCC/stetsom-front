@@ -81,7 +81,7 @@ function MountedBlockTextEditor({
     <ProseKit editor={editor}>
       <div
         className={cn(
-          "flex flex-col overflow-hidden rounded-md border border-border bg-background",
+          "flex flex-col overflow-clip rounded-md border border-border bg-background",
           className,
         )}
       >

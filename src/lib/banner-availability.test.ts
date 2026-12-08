@@ -4,13 +4,12 @@ import { getEffectiveBannerStatus } from "./banner-availability";
 const now = new Date("2026-12-07T12:00:00.000Z");
 
 describe("getEffectiveBannerStatus", () => {
-  it("keeps ACTIVE banners visible regardless of their configured dates", () => {
+  it("keeps ACTIVE banners visible regardless of a configured schedule", () => {
     expect(
       getEffectiveBannerStatus(
         {
           status: "ACTIVE",
-          display_from: "2027-01-01T00:00:00.000Z",
-          display_until: "2026-01-01T00:00:00.000Z",
+          scheduled_at: "2027-01-01T00:00:00.000Z",
         },
         now,
       ),
@@ -22,8 +21,7 @@ describe("getEffectiveBannerStatus", () => {
       getEffectiveBannerStatus(
         {
           status: "SCHEDULED",
-          display_from: "2026-12-07T12:00:00.001Z",
-          display_until: undefined,
+          scheduled_at: "2026-12-07T12:00:00.001Z",
         },
         now,
       ),
@@ -35,35 +33,17 @@ describe("getEffectiveBannerStatus", () => {
       getEffectiveBannerStatus(
         {
           status: "SCHEDULED",
-          display_from: "2026-12-07T12:00:00.000Z",
-          display_until: "2026-12-07T12:00:00.001Z",
+          scheduled_at: "2026-12-07T12:00:00.000Z",
         },
         now,
       ),
     ).toBe("ACTIVE");
   });
 
-  it("ends visibility at the exclusive end boundary", () => {
-    expect(
-      getEffectiveBannerStatus(
-        {
-          status: "SCHEDULED",
-          display_from: undefined,
-          display_until: "2026-12-07T12:00:00.000Z",
-        },
-        now,
-      ),
-    ).toBe("INACTIVE");
-  });
-
-  it("keeps empty, invalid, and reversed schedules repairable in the CMS", () => {
+  it("keeps empty and invalid schedules repairable in the CMS", () => {
     for (const schedule of [
-      { display_from: undefined, display_until: undefined },
-      { display_from: "invalid", display_until: undefined },
-      {
-        display_from: "2026-12-08T00:00:00.000Z",
-        display_until: "2026-12-07T00:00:00.000Z",
-      },
+      { scheduled_at: undefined },
+      { scheduled_at: "invalid" },
     ]) {
       expect(
         getEffectiveBannerStatus({ status: "SCHEDULED", ...schedule }, now),

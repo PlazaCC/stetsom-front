@@ -38,7 +38,10 @@ function titlePayload(title: I18nString): I18nString | null {
 }
 
 /** Mirrors the API's create/update rules so the editor gets a reason up front. */
-function validateDraft(draft: BannerFormState): string[] {
+function validateDraft(
+  draft: BannerFormState,
+  existingBanner?: Banner | null,
+): string[] {
   const issues: string[] = [];
   if (!draft.name.trim()) issues.push("Informe o nome do banner.");
   if (draft.available_locales.length === 0)
@@ -57,19 +60,19 @@ function validateDraft(draft: BannerFormState): string[] {
     !draft.title.pt.trim()
   )
     issues.push("Preencha o título em português antes dos outros idiomas.");
+  if (draft.status === "SCHEDULED" && !draft.scheduled_at)
+    issues.push("Informe a data e hora futuras para agendar o banner.");
+  const scheduledAt = draft.scheduled_at ? new Date(draft.scheduled_at) : null;
+  const scheduleUnchanged =
+    existingBanner?.status === "SCHEDULED" &&
+    draft.scheduled_at === (existingBanner.scheduled_at ?? "");
   if (
     draft.status === "SCHEDULED" &&
-    !draft.display_from &&
-    !draft.display_until
+    scheduledAt &&
+    (Number.isNaN(scheduledAt.getTime()) ||
+      (!scheduleUnchanged && scheduledAt <= new Date()))
   )
-    issues.push("Informe o início, o fim ou ambos para agendar o banner.");
-  if (
-    draft.status === "SCHEDULED" &&
-    draft.display_from &&
-    draft.display_until &&
-    new Date(draft.display_until) <= new Date(draft.display_from)
-  )
-    issues.push("O fim do período deve ser depois do início.");
+    issues.push("A data e hora de início devem estar no futuro.");
   return issues;
 }
 
@@ -153,13 +156,9 @@ export function BannerFormPage(props: Props) {
       label: draft.label || null,
       status: draft.status,
       available_locales: draft.available_locales.map(toApiLocale),
-      display_from:
+      scheduled_at:
         draft.status === "SCHEDULED"
-          ? scheduledInstant(draft.display_from)
-          : null,
-      display_until:
-        draft.status === "SCHEDULED"
-          ? scheduledInstant(draft.display_until)
+          ? scheduledInstant(draft.scheduled_at)
           : null,
     };
   }
@@ -177,19 +176,15 @@ export function BannerFormPage(props: Props) {
       label: draft.label || null,
       status: draft.status,
       available_locales: draft.available_locales.map(toApiLocale),
-      display_from:
+      scheduled_at:
         draft.status === "SCHEDULED"
-          ? scheduledInstant(draft.display_from)
-          : null,
-      display_until:
-        draft.status === "SCHEDULED"
-          ? scheduledInstant(draft.display_until)
+          ? scheduledInstant(draft.scheduled_at)
           : null,
     };
   }
 
   async function handleSave() {
-    const issues = validateDraft(draft);
+    const issues = validateDraft(draft, initialBanner);
     if (issues.length > 0) {
       toast.error("Revise o banner antes de salvar", issues.join(" "));
       return;

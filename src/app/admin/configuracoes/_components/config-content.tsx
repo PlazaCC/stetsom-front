@@ -13,7 +13,10 @@ import {
   AdminFormSectionContent,
   AdminFormSectionTitle,
 } from "@/app/admin/_components/crud/admin-form-section";
-import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import {
+  AdminInput as Input,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
@@ -25,7 +28,6 @@ import type {
   LibraryPickedAsset,
 } from "@/app/admin/_components/crud/library-asset-ref";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,

@@ -157,15 +157,8 @@ export function BannersSummaryPanel({
                 <BannerStatusBadge
                   status={getEffectiveBannerStatus(banner, now)}
                 />
-                {(banner.display_from || banner.display_until) && (
-                  <span>
-                    {banner.display_from
-                      ? formatDate(banner.display_from, timeZone)
-                      : "Imediato"}
-                    {banner.display_until
-                      ? ` – ${formatDate(banner.display_until, timeZone)}`
-                      : " – sem término"}
-                  </span>
+                {banner.scheduled_at && (
+                  <span>{formatDate(banner.scheduled_at, timeZone)}</span>
                 )}
               </div>
             </div>

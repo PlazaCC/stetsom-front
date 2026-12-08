@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  AdminFilterBar,
+  AdminFilterSearch,
+  AdminFilterSelect,
+} from "@/app/admin/_components/crud/admin-filter-bar";
 import { AdminConfirmDialog } from "@/app/admin/_components/crud/admin-confirm-dialog";
 import {
   AdminDataTable,
@@ -10,7 +15,6 @@ import {
   AdminRowAction,
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
-import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
 import {
   LocalizedNameCell,
   LocaleFlagsCell,
@@ -256,18 +260,18 @@ export default function AdminAtributosPage() {
   ];
 
   const createAttributeAction = (
-    <button
+    <Button
       type="button"
       onClick={() => {
         formErrors.clear();
         setEditing(undefined);
         setFormOpen(true);
       }}
-      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
+      size="md"
     >
       <Plus className="size-4" />
       Novo atributo
-    </button>
+    </Button>
   );
 
   return (
@@ -310,25 +314,23 @@ export default function AdminAtributosPage() {
         emptyAction={query ? undefined : createAttributeAction}
         action={createAttributeAction}
         toolbar={
-          <div className="flex flex-wrap items-center gap-3">
-            <AdminSearchInput
+          <AdminFilterBar>
+            <AdminFilterSearch
               value={query}
               onChange={setQuery}
               placeholder="Buscar atributo"
-              className="w-64 max-w-full"
             />
-            <select
+            <AdminFilterSelect
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
               aria-label="Ordenar atributos"
-              className="h-9 rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </AdminFilterSelect>
             {!isLoading && (
               <span className="text-xs text-muted-foreground">
                 {visibleAttributes.length === attributes.length
@@ -336,7 +338,7 @@ export default function AdminAtributosPage() {
                   : `${visibleAttributes.length} de ${attributes.length} atributos`}
               </span>
             )}
-          </div>
+          </AdminFilterBar>
         }
       />
     </AdminPageLayout>

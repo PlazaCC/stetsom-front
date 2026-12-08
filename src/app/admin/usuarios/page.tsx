@@ -5,7 +5,10 @@ import {
   AdminDataTable,
   type AdminTableColumn,
 } from "@/app/admin/_components/crud/admin-data-table";
-import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import {
+  AdminInput as Input,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,7 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -120,8 +122,9 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-4 py-1">
             <div>
-              <AdminLabel>Nome</AdminLabel>
+              <AdminLabel htmlFor="user-name">Nome</AdminLabel>
               <Input
+                id="user-name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -130,8 +133,9 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
             {!user && (
               <>
                 <div>
-                  <AdminLabel>E-mail</AdminLabel>
+                  <AdminLabel htmlFor="user-email">E-mail</AdminLabel>
                   <Input
+                    id="user-email"
                     type="email"
                     required
                     value={email}
@@ -139,8 +143,9 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
                   />
                 </div>
                 <div>
-                  <AdminLabel>Senha</AdminLabel>
+                  <AdminLabel htmlFor="user-password">Senha</AdminLabel>
                   <Input
+                    id="user-password"
                     type="password"
                     required
                     value={password}
@@ -150,12 +155,12 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
               </>
             )}
             <div>
-              <AdminLabel>Perfil</AdminLabel>
+              <AdminLabel htmlFor="user-role">Perfil</AdminLabel>
               <Select
                 value={role}
                 onValueChange={(value) => value && setRole(value as UserRole)}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="user-role" className="w-full">
                   <SelectValue placeholder="Selecione..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -166,12 +171,12 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
               </Select>
             </div>
             <div>
-              <AdminLabel>Fuso horário</AdminLabel>
+              <AdminLabel htmlFor="user-timezone">Fuso horário</AdminLabel>
               <Select
                 value={timeZone}
                 onValueChange={(value) => value && setTimeZone(value)}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="user-timezone" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -316,14 +321,10 @@ export default function AdminUsuariosPage() {
   ];
 
   const createUserAction = (
-    <button
-      type="button"
-      onClick={openCreate}
-      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
-    >
+    <Button type="button" onClick={openCreate} size="md">
       <Plus className="size-4" />
       Novo usuário
-    </button>
+    </Button>
   );
 
   return (

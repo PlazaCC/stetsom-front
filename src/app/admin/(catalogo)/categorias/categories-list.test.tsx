@@ -125,7 +125,8 @@ vi.mock("@/app/admin/_components/crud/admin-row-actions", () => ({
     <a href={href}>{children}</a>
   ),
 }));
-vi.mock("@/components/ui/button", () => ({
+vi.mock("@/components/ui/button", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/ui/button")>()),
   Button: ({
     children,
     ...props

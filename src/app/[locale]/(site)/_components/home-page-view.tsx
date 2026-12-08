@@ -69,6 +69,7 @@ export function HomePageView({
             rich
             section={{
               handle: socialData.handle,
+              profileImageUrl: socialData.profile_image_url,
               title: socialData.title ?? "",
               subtitle: socialData.subtitle,
               ctaHref: socialData.ctaHref ?? "#",

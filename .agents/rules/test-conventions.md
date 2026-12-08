@@ -5,7 +5,7 @@ applyTo: 'src/**/*.test.{ts,tsx}'
 
 # Test Conventions
 
-- Run focused files with `pnpm test -- <file>`. For this coverage push, aim for 100% meaningful executable-code coverage while preserving the configured 80% gate as the minimum. When the user defers Sonar, use `pnpm test:coverage` after a substantial batch and do not run Sonar until requested.
+- Run focused files with `pnpm test -- <file>` during development. Run `pnpm test:coverage` when the implementation and review fixes are complete. Confirm the 80% line threshold and changed behavior before the final Sonar scan.
 - Assert the fewest observable outcomes that protect editor/user behavior: representative success, validation/error boundaries, localization, accessibility, and required side effects. Avoid a test per line, snapshots, internal assertions, and duplicate layer coverage.
 - Coverage measures executable TypeScript behavior only. Do not count CSS/Tailwind, static markup, literal copy, locale dictionaries, or assets as coverage work; keep Sonar's static analysis separate so real CSS quality issues remain visible. Test i18n control flow (locale selection, fallback, validation, and preserving translations), not every string.
 - Use React Testing Library and `userEvent` for UI behavior. Mock only external boundaries (API hooks, browser APIs, uploads); disable query retries and reset mocks.
@@ -14,7 +14,7 @@ applyTo: 'src/**/*.test.{ts,tsx}'
 - Read the latest Sonar summary and metric snapshot, then use `coverage/lcov.info` (`SF/LF/LH/DA/BRDA`) to rank scanner-in-scope files by uncovered lines and branches. Check `sonar-project.properties`; generated/excluded Orval files cannot raise the Sonar gate.
 - Use `metrics.coverage` as the Sonar gate value; track `line_coverage` and `branch_coverage` as diagnostics. The Vitest 80% line threshold does not guarantee that Sonar's combined coverage gate passes.
 - For unfamiliar or central CMS/site flows, query a recent Graphify graph to trace routes, shared components, and utilities. Combine graph reach with uncovered executable lines/branches and user/business risk; verify candidates against source and API contracts.
-- Build tranches of roughly 5–10 related modules or one complete workflow before one global coverage measurement. Run focused tests while developing; never rerun global coverage after each small edit. When requested, prefer `pnpm test:coverage` over the slower full Sonar scan.
+- Build tranches of roughly 5–10 related modules or one complete workflow before one global coverage measurement. Run focused tests while developing; never rerun global coverage after each small edit. Use `pnpm test:coverage` to measure a completed batch. Reserve the full Sonar scan for the finished implementation.
 - Keep the configured 80% line threshold. Do not lower it or exclude production code; exclude generated Orval files and non-executable assets only. Report Vitest line and Sonar aggregate coverage separately.
 - Full tests, coverage, and Sonar stay local. Do not add them to GitHub Actions or commit hooks; hooks may run only the lightweight `pnpm sonar:check`.
 - For a multi-file coverage push, follow `.agents/skills/coverage-tranche/SKILL.md`.

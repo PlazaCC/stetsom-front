@@ -2,6 +2,8 @@
 
 import {
   getGetApiPagesSlugCmsQueryKey,
+  getGetApiPagesSlugQueryKey,
+  getGetApiConfigQueryKey,
   getApiProducts,
   getApiLibraryId,
   getApiProductsAdminId,
@@ -19,6 +21,7 @@ import {
 } from "@/api/stetsom";
 import { useGetApiFaqs } from "@/api/stetsom/endpoints/faq-public/faq-public";
 import { useGetApiDownloadsCategories } from "@/api/stetsom/endpoints/downloads-public/downloads-public";
+import { patchApiConfig } from "@/api/stetsom/endpoints/config/config";
 import type { PageBlock } from "@/api/stetsom/model";
 import { SetRouteLabel } from "@/app/admin/_components/admin-route-meta";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
@@ -31,6 +34,7 @@ import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { ProductEditorLayout } from "@/app/admin/_components/product-wizard/product-editor-layout";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { clearLocalDraft } from "@/hooks/use-local-draft";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   ExternalLink,
@@ -69,6 +73,9 @@ import {
 
 const BANNERS_TARGET = "__banners__";
 const WARRANTY_FLOAT_TARGET = "__warranty_float__";
+type SocialFeedConfigInput = NonNullable<
+  Parameters<typeof patchApiConfig>[0]["social_feed"]
+>;
 type Device = "mobile" | "desktop";
 
 interface PageEditorContentProps {
@@ -81,6 +88,7 @@ export function PageEditorContent({
   const queryClient = useQueryClient();
   const router = useRouter();
   const toast = useAdminToast();
+  const socialFeedFormErrors = useApiFormErrors();
   const { data: page, isLoading } = useGetApiPagesSlugCms(pageId);
   const { data: publicPage } = useGetApiPagesSlug(
     pageId,
@@ -196,6 +204,13 @@ export function PageEditorContent({
       : undefined;
   const selectedDef = selectedEntry?.def;
   const selectedFields = selectedEntry?.fields ?? [];
+  const isSocialSection = selectedDef?.section_id === "social";
+  const sharedSocialFeed = adminConfig?.social_feed as
+    | Record<string, unknown>
+    | undefined;
+  const selectedSectionData = isSocialSection
+    ? sharedSocialFeed
+    : selectedBlock?.data;
 
   const knownSectionIds = new Set(navEntries.map((e) => e.section_id));
   const navItems: NavItem[] = [
@@ -248,6 +263,7 @@ export function PageEditorContent({
     setSectionDraft(null);
     setShowAddPanel(false);
     setShowSectionErrors(false);
+    socialFeedFormErrors.clear();
     setWarrantyFloatSave(null);
     setWarrantyFloatDirty(false);
     setWarrantyFloatPending(false);
@@ -299,11 +315,38 @@ export function PageEditorContent({
       toast.apiError(error, "Não foi possível salvar a seção"),
   });
 
+  const saveSocialFeedMutation = useMutation({
+    mutationFn: (data: SocialFeedConfigInput) =>
+      patchApiConfig({ social_feed: data }),
+    onSuccess: async (config) => {
+      clearLocalDraft("config:social_feed");
+      socialFeedFormErrors.clear();
+      queryClient.setQueryData(getGetApiConfigQueryKey(), config);
+      setSectionDraft(null);
+      setSectionFormVersion((version) => version + 1);
+      setShowSectionErrors(false);
+      await Promise.all(
+        ["home", "about"].map((slug) =>
+          queryClient.invalidateQueries({
+            queryKey: getGetApiPagesSlugQueryKey(slug),
+          }),
+        ),
+      );
+    },
+    onError: (error) => {
+      socialFeedFormErrors.capture(error);
+      toast.apiError(error, "Não foi possível salvar as mídias sociais");
+    },
+  });
+
   const localDraft = useSectionLocalDraft(
     pageId,
     selectedBlock,
     sectionDraft,
     setSectionDraft,
+    isSocialSection
+      ? { key: "config:social_feed", data: sharedSocialFeed }
+      : undefined,
   );
 
   const draftInvalid =
@@ -321,20 +364,32 @@ export function PageEditorContent({
       );
       return;
     }
-    saveSectionMutation.mutate({
-      blockId: selectedBlock.block_id,
-      data: sectionDraft,
-    });
+    if (isSocialSection) {
+      saveSocialFeedMutation.mutate(
+        sectionDraft as unknown as SocialFeedConfigInput,
+      );
+    } else {
+      saveSectionMutation.mutate({
+        blockId: selectedBlock.block_id,
+        data: sectionDraft,
+      });
+    }
   }
 
-  const effectiveBlocks =
-    selectedBlock && sectionDraft
-      ? blocks.map((b) =>
-          b.block_id === selectedBlock.block_id
-            ? { ...b, data: sectionDraft }
-            : b,
-        )
-      : blocks;
+  const effectiveBlocks = blocks.map((block) => {
+    if (block.section_id === "social") {
+      return {
+        ...block,
+        data:
+          isSocialSection && sectionDraft
+            ? sectionDraft
+            : (sharedSocialFeed ?? {}),
+      };
+    }
+    return selectedBlock?.block_id === block.block_id && sectionDraft
+      ? { ...block, data: sectionDraft }
+      : block;
+  });
 
   const featuredDraft = effectiveBlocks.find(
     (block) => block.section_id === "featured",
@@ -489,7 +544,7 @@ export function PageEditorContent({
 
   return (
     <AdminPageLayout
-      contentClassName="overflow-hidden p-0"
+      contentClassName="overflow-clip p-0"
       footer={
         <EditorFooter
           onBack={() => router.push("/admin/paginas")}
@@ -520,21 +575,29 @@ export function PageEditorContent({
                 ? warrantyFloatPending
                   ? "Salvando..."
                   : "Salvar alterações"
-                : saveSectionMutation.isPending
-                  ? "Salvando..."
-                  : "Salvar alterações"
+                : isSocialSection
+                  ? saveSocialFeedMutation.isPending
+                    ? "Salvando..."
+                    : "Salvar alterações"
+                  : saveSectionMutation.isPending
+                    ? "Salvando..."
+                    : "Salvar alterações"
           }
           isPrimaryLoading={
             selection === WARRANTY_FLOAT_TARGET
               ? warrantyFloatPending
-              : saveSectionMutation.isPending
+              : isSocialSection
+                ? saveSocialFeedMutation.isPending
+                : saveSectionMutation.isPending
           }
           isPrimaryDisabled={
             selection === BANNERS_TARGET
               ? false
               : selection === WARRANTY_FLOAT_TARGET
                 ? !warrantyFloatDirty || warrantyFloatPending
-                : !sectionDraft || draftInvalid
+                : !sectionDraft ||
+                  draftInvalid ||
+                  (isSocialSection && !sharedSocialFeed)
           }
         />
       }
@@ -554,7 +617,7 @@ export function PageEditorContent({
           )
         }
         panel={
-          <div className="flex h-full flex-col overflow-hidden">
+          <div className="flex h-full flex-col overflow-clip">
             <EditorSectionNav
               items={navItems}
               activeId={selection}
@@ -671,9 +734,18 @@ export function PageEditorContent({
                       <SectionFormRenderer
                         key={`${pageId}:${selectedBlock.block_id}:${selection}:${sectionFormVersion}`}
                         fields={selectedFields}
-                        data={sectionDraft ?? selectedBlock?.data ?? {}}
+                        data={sectionDraft ?? selectedSectionData ?? {}}
                         onChange={setSectionDraft}
                         showErrors={showSectionErrors}
+                        serverErrors={
+                          isSocialSection
+                            ? socialFeedFormErrors.errors
+                            : undefined
+                        }
+                        errorPathPrefix={
+                          isSocialSection ? "social_feed" : undefined
+                        }
+                        onClearServerError={socialFeedFormErrors.clear}
                       />
                     </>
                   ) : (

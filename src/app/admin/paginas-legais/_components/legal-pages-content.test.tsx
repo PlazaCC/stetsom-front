@@ -3,10 +3,12 @@ import type { LegalPage } from "@/api/stetsom/model";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { LegalPagesContent } from "./legal-pages-content";
+import { LegalPageEditor } from "./legal-page-editor";
 
 const mocks = vi.hoisted(() => ({
   pages: [] as LegalPage[],
   post: vi.fn(),
+  push: vi.fn(),
   patch: vi.fn(),
   remove: vi.fn(),
   invalidate: vi.fn(),
@@ -14,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   apiError: vi.fn(),
 }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 vi.mock("@/api/stetsom", () => ({
   deleteApiLegalPagesId: mocks.remove,
@@ -30,6 +34,16 @@ vi.mock("@tanstack/react-query", () => ({
     onError?: (error: Error) => unknown;
   }) => ({
     isPending: false,
+    mutateAsync: async (value: never) => {
+      try {
+        const result = await options.mutationFn(value);
+        await options.onSuccess?.(result as never);
+        return result;
+      } catch (error) {
+        options.onError?.(error as Error);
+        throw error;
+      }
+    },
     mutate: async (value: never) => {
       try {
         const result = await options.mutationFn(value);
@@ -149,6 +163,7 @@ beforeEach(() => {
   mocks.pages = [];
   for (const fn of [
     mocks.post,
+    mocks.push,
     mocks.patch,
     mocks.remove,
     mocks.invalidate,
@@ -159,7 +174,27 @@ beforeEach(() => {
     fn.mockReset();
 });
 
-describe("LegalPagesContent", () => {
+describe("Páginas Legais", () => {
+  it("links to the dedicated creation and editing pages", () => {
+    const { rerender } = render(<LegalPagesContent />);
+    expect(
+      screen.getByRole("link", { name: "Nova página legal" }),
+    ).toHaveAttribute("href", "/admin/paginas-legais/novo");
+
+    mocks.pages = [page];
+    rerender(<LegalPagesContent />);
+    expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute(
+      "href",
+      "/admin/paginas-legais/privacy",
+    );
+  });
+
+  it("shows a missing item when opening an unknown edit URL", () => {
+    render(<LegalPageEditor id="missing" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Item do rodapé não encontrado.",
+    );
+  });
   it("creates a page with one complete non-Portuguese locale", async () => {
     mocks.post.mockResolvedValue({
       ...page,
@@ -167,9 +202,7 @@ describe("LegalPagesContent", () => {
       slug: { pt: "politica-de-privacidade" },
       title: { pt: "Política de Privacidade" },
     });
-    render(<LegalPagesContent />);
-    expect(screen.getByText("Nenhum item cadastrado")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+    render(<LegalPageEditor />);
     fireEvent.click(
       screen.getByRole("checkbox", { name: "Disponível em Inglês" }),
     );
@@ -188,7 +221,7 @@ describe("LegalPagesContent", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Conteúdo legal" }), {
       target: { value: "<p>Privacy</p>" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar item" }));
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -204,12 +237,12 @@ describe("LegalPagesContent", () => {
     expect(mocks.success).toHaveBeenCalledWith(
       "Configuração salva com sucesso",
     );
+    expect(mocks.push).toHaveBeenCalledWith("/admin/paginas-legais");
   });
 
   it("creates a page with only Brazilian Portuguese fields", async () => {
     mocks.post.mockResolvedValue(page);
-    render(<LegalPagesContent />);
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+    render(<LegalPageEditor />);
     fireEvent.change(screen.getByRole("textbox", { name: "Texto no rodapé" }), {
       target: { value: "Política PTBR" },
     });
@@ -219,7 +252,7 @@ describe("LegalPagesContent", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Conteúdo legal" }), {
       target: { value: "<p>Teste BR política</p>" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar item" }));
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -245,8 +278,7 @@ describe("LegalPagesContent", () => {
     ];
     mocks.patch.mockResolvedValue(page);
     mocks.remove.mockResolvedValue(undefined);
-    render(<LegalPagesContent />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[0]!);
+    render(<LegalPageEditor id={page.id} />);
     expect(
       screen.queryByRole("button", { name: "Texto no rodapé ES" }),
     ).not.toBeInTheDocument();
@@ -278,14 +310,16 @@ describe("LegalPagesContent", () => {
       ).not.toBeInTheDocument(),
     );
     expect(mocks.patch).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith("privacy", { order: 1 }),
     );
     expect(mocks.patch).toHaveBeenCalledWith("terms", { order: 0 });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[0]!);
-    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ações" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Excluir item" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Sim, excluir" }));
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("privacy"));
     expect(mocks.success).toHaveBeenCalledWith("Item removido");
@@ -295,7 +329,7 @@ describe("LegalPagesContent", () => {
     mocks.pages = [page];
     mocks.patch.mockRejectedValue(new Error("status unavailable"));
     mocks.remove.mockRejectedValue(new Error("delete unavailable"));
-    render(<LegalPagesContent />);
+    const { rerender } = render(<LegalPagesContent />);
 
     fireEvent.click(
       screen.getByRole("switch", { name: "Despublicar Privacidade" }),
@@ -307,8 +341,11 @@ describe("LegalPagesContent", () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    rerender(<LegalPageEditor id={page.id} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ações" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Excluir item" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Sim, excluir" }));
     await waitFor(() =>
       expect(mocks.apiError).toHaveBeenCalledWith(
@@ -325,8 +362,7 @@ describe("LegalPagesContent", () => {
       kind: "LINK",
       url: "https://example.com",
     });
-    render(<LegalPagesContent />);
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+    render(<LegalPageEditor />);
     fireEvent.click(screen.getByRole("checkbox", { name: "Link direto" }));
     fireEvent.click(
       screen.getByRole("checkbox", { name: "Disponível em Inglês" }),
@@ -341,7 +377,7 @@ describe("LegalPagesContent", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "URL do link" }), {
       target: { value: "https://example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar item" }));
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -369,8 +405,7 @@ describe("LegalPagesContent", () => {
       kind: "LINK",
       url: "https://example.com",
     });
-    render(<LegalPagesContent />);
-    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    render(<LegalPageEditor id={incompletePage.id} />);
 
     const directLinkToggle = screen.getByRole("checkbox", {
       name: "Link direto",
@@ -386,7 +421,7 @@ describe("LegalPagesContent", () => {
     );
     fireEvent.click(directLinkToggle);
 
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(
         "privacy",

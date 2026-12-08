@@ -13,7 +13,7 @@ Use this workflow when adding tests to raise coverage or close a local Sonar cov
 3. For unfamiliar or central CMS/site flows, query a recent Graphify graph to trace routes, shared components, and utilities (`query`, `explain`, `path`). Use graph reach to group related behavior, then verify candidates against source and API contracts; stale graph data is optional context.
 4. Build a tranche of roughly 5–10 related modules or one complete CMS workflow before the next global measurement. The objective is 100% meaningful executable-code coverage; the configured 80% gate remains a floor. Prefer pure helpers/state transitions and user-visible React behavior; keep components server-first and mock only external boundaries.
 5. Add representative success, validation/error, localization, accessibility, and side-effect cases that protect behavior. Keep locale selection shared across related fields. Do not chase individual lines, snapshot whole screens, assert internals, or duplicate lower-layer coverage.
-6. Run focused Vitest files while developing. If the user has deferred the slow Sonar scan, do not run it; use `pnpm test:coverage` once after several related batches to refresh LCOV. Otherwise run `pnpm sonar` once for the tranche. Never run both full coverage and Sonar back-to-back without a specific reason.
+6. Run focused Vitest files during each batch. Use `pnpm test:coverage` to refresh LCOV after related batches. Apply the Sonar quality rules as you write tests. Reserve `pnpm sonar` for the complete implementation after coverage passes, as defined in `.agents/rules/sonar-workflow.md`.
 
 ## Cost and Runtime
 

@@ -9,6 +9,7 @@ import type { DepartmentConfigItemInput } from "./departmentConfigItemInput";
 import type { PatchApiConfigBodyLogoDark } from "./patchApiConfigBodyLogoDark";
 import type { PatchApiConfigBodyLogoWhite } from "./patchApiConfigBodyLogoWhite";
 import type { PatchApiConfigBodySocialLinksItem } from "./patchApiConfigBodySocialLinksItem";
+import type { SocialFeedConfigInput } from "./socialFeedConfigInput";
 import type { WarrantyFloatConfigInput } from "./warrantyFloatConfigInput";
 
 export type PatchApiConfigBody = {
@@ -18,7 +19,9 @@ export type PatchApiConfigBody = {
   company_whatsapp?: string;
   company_address?: string;
   warranty_float?: WarrantyFloatConfigInput;
+  /** The array order is preserved and determines the display order. */
   social_links?: PatchApiConfigBodySocialLinksItem[];
+  social_feed?: SocialFeedConfigInput;
   /** Contact form department routing — each entry maps a slug to an internal email */
   contact_departments?: DepartmentConfigItemInput[];
   /** Shared light logo used over dark backgrounds; legacy locale values are stored in the pt/en/es shape */

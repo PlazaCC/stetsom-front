@@ -23,6 +23,12 @@ vi.mock("@/app/admin/_components/crud/library-asset-picker", () => ({
   ),
 }));
 vi.mock("@/app/admin/_components/crud/admin-input", () => ({
+  AdminInput: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input {...props} />
+  ),
+  AdminLabel: (props: React.LabelHTMLAttributes<HTMLLabelElement>) => (
+    <label {...props} />
+  ),
   AdminTextarea: (props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
     <textarea {...props} />
   ),

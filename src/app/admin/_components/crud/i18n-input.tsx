@@ -2,9 +2,12 @@
 
 import type { I18nString } from "@/api/stetsom/model";
 import { useId, useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  AdminInput as Input,
+  AdminLabel,
+  AdminTextarea as Textarea,
+} from "@/app/admin/_components/crud/admin-input";
+import { Field } from "@/components/ui/field";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { AdminFieldError } from "./admin-field-error";
 import {
@@ -95,10 +98,13 @@ export function I18nInput({
       >
         <div className="flex items-end gap-2">
           {label && (
-            <FieldLabel htmlFor={`${inputId}-${active}`} className="mb-0">
+            <AdminLabel
+              htmlFor={`${inputId}-${active}`}
+              className="mb-0"
+              required={required}
+            >
               {label}
-              {required && <span className="text-destructive">*</span>}
-            </FieldLabel>
+            </AdminLabel>
           )}
           <I18nLocaleTabs
             value={current}

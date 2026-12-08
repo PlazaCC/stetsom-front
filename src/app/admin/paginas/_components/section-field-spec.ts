@@ -22,6 +22,7 @@ export type FieldSpec = (
       rich?: "title" | "description";
       inputType?: "text" | "url";
       placeholder?: string;
+      allowRelative?: boolean;
       /** Per-locale check run in the form and before saving. */
       validate?: "video-link";
     }
@@ -29,8 +30,10 @@ export type FieldSpec = (
       kind: "text";
       key: string;
       label: string;
-      inputType?: "text" | "url" | "tel" | "email";
+      inputType?: "text" | "url" | "tel" | "email" | "date";
       placeholder?: string;
+      allowRelative?: boolean;
+      required?: boolean;
     }
   | { kind: "icon"; key: string; label: string }
   | {
@@ -51,6 +54,8 @@ export type FieldSpec = (
       accept?: string;
       /** Instructions shown beside the selected asset and in the upload tab. */
       hint?: string;
+      /** Optional preview sizing or shape for image assets. */
+      previewClassName?: string;
     }
   | {
       kind: "list";
@@ -70,6 +75,7 @@ export type FieldSpec = (
     }
   | { kind: "group"; key: string; label: string; fields: FieldSpec[] }
   | { kind: "featured-tabs"; key: string; label: string }
+  | { kind: "social-posts"; key: string; label: string }
   | {
       kind: "faq-items";
       key: string;
@@ -126,6 +132,14 @@ const VIDEO_ACCEPT = "video/mp4,video/webm";
 
 const socialFields: FieldSpec[] = [
   {
+    kind: "asset",
+    key: "profile_image_url",
+    label: "Foto do perfil",
+    variant: "image",
+    hint: "Imagem quadrada, recomendada em 400 × 400 px. A foto será exibida em formato circular nos cards.",
+    previewClassName: "size-24 rounded-full",
+  },
+  {
     kind: "text",
     key: "handle",
     label: "Perfil (@handle)",
@@ -146,7 +160,9 @@ const socialFields: FieldSpec[] = [
     label: "Link do botão",
     inputType: "url",
     placeholder: "https://instagram.com/...",
+    required: true,
   },
+  { kind: "social-posts", key: "posts", label: "Publicações" },
 ];
 
 // Fixed catalog per page — only known sections (renderable by the public site) are listed.
@@ -195,6 +211,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           label: "Link do botão",
           inputType: "url",
           placeholder: "/sobre",
+          allowRelative: true,
         },
       ],
     },
@@ -226,6 +243,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
               label: "Link do botão",
               inputType: "url",
               placeholder: "/suporte",
+              allowRelative: true,
             },
             {
               kind: "text",
@@ -253,10 +271,10 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       section_id: "social",
       type: "GALLERY",
       label: "Mídias sociais",
+      description:
+        "Conteúdo compartilhado pelas páginas Inicial e Sobre a Stetsom.",
       icon: Share2,
-      kind: "auto",
-      autoNote:
-        "As publicações são puxadas automaticamente do Instagram. Aqui você edita apenas os textos e o link do perfil.",
+      kind: "editable",
       fields: socialFields,
     },
   ],
@@ -514,10 +532,10 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       section_id: "social",
       type: "GALLERY",
       label: "Mídias sociais",
+      description:
+        "Conteúdo compartilhado pelas páginas Inicial e Sobre a Stetsom.",
       icon: Share2,
-      kind: "auto",
-      autoNote:
-        "As publicações são puxadas automaticamente do Instagram. Aqui você edita apenas os textos e o link do perfil.",
+      kind: "editable",
       fields: socialFields,
     },
     {
@@ -634,6 +652,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
               label: "URL personalizada",
               inputType: "url",
               visibleWhen: { key: "action", value: "CUSTOM_URL" },
+              allowRelative: true,
             },
           ],
         },

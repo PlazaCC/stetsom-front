@@ -10,7 +10,8 @@
   position: fixed;
   inset: 0;
   min-height: 0;
-  overflow: hidden;
+  /* Keep programmatic scrolling inside the panels that own it. */
+  overflow: clip;
   font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
   /* Surfaces */

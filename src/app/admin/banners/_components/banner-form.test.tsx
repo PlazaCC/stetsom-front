@@ -40,6 +40,9 @@ vi.mock("@/app/admin/_components/crud/admin-form-section", () => ({
   AdminFormSectionTitle: ({ title }: { title: string }) => <h3>{title}</h3>,
 }));
 vi.mock("@/app/admin/_components/crud/admin-input", () => ({
+  AdminInput: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input {...props} />
+  ),
   AdminLabel: ({ children }: React.PropsWithChildren) => (
     <label>{children}</label>
   ),
@@ -253,36 +256,28 @@ import {
   BannerForm,
   EMPTY_FORM_STATE,
   bannerToFormState,
-  formatDateRange,
+  formatScheduledAt,
 } from "./banner-form";
 import type { Banner } from "@/api/stetsom/model";
 
 describe("BannerForm", () => {
-  it("preserves scheduled instants and formats all date-range combinations", () => {
+  it("preserves scheduled instants and formats the start date", () => {
     const banner = {
       name: "Oferta",
       status: "ACTIVE",
       title: { pt: "Oferta" },
       desktop_image_library_id: "asset",
       available_locales: ["en"],
-      display_from: "2026-01-02T12:00:00.000Z",
-      display_until: null,
+      scheduled_at: "2026-01-02T12:00:00.000Z",
     } as unknown as Banner;
     const draft = bannerToFormState(banner);
     expect(draft.available_locales).toEqual(["en"]);
-    expect(draft.display_from).toBe("2026-01-02T12:00:00.000Z");
-    expect(draft.display_until).toBe("");
-    expect(formatDateRange()).toBe("—");
-    expect(formatDateRange("2026-01-02T00:00:00", undefined)).toMatch(
-      /^A partir de/,
-    );
-    expect(formatDateRange(undefined, "2026-01-02T00:00:00")).toMatch(/^Até/);
+    expect(draft.scheduled_at).toBe("2026-01-02T12:00:00.000Z");
+    expect(formatScheduledAt()).toBe("—");
+    expect(formatScheduledAt("2026-01-02T00:00:00")).not.toBe("—");
     expect(
-      formatDateRange("2026-01-02T00:00:00", "2026-01-03T00:00:00"),
-    ).toContain(" – ");
-    expect(
-      bannerToFormState({ ...banner, display_from: "invalid" } as Banner)
-        .display_from,
+      bannerToFormState({ ...banner, scheduled_at: "invalid" } as Banner)
+        .scheduled_at,
     ).toBe("invalid");
   });
 
@@ -397,7 +392,7 @@ describe("BannerForm", () => {
         currentBannerId="banner-1"
         onReorderChange={onReorder}
         errors={{
-          display_from: "Data inválida",
+          scheduled_at: "Data inválida",
           desktop_image_library_id: "Selecione uma imagem",
         }}
       />,
@@ -460,7 +455,7 @@ describe("BannerForm", () => {
     );
 
     expect(
-      container.querySelector<HTMLInputElement>('input[name="display_from"]'),
+      container.querySelector<HTMLInputElement>('input[name="scheduled_at"]'),
     ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Criar banner" }));
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));

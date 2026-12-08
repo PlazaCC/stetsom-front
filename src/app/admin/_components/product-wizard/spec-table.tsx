@@ -3,8 +3,8 @@
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
 import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { AdminConfirmDialog } from "@/app/admin/_components/crud/admin-confirm-dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { AdminInput as Input } from "@/app/admin/_components/crud/admin-input";
+import { AdminTextarea as Textarea } from "@/app/admin/_components/crud/admin-input";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,

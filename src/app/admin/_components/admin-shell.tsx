@@ -32,14 +32,14 @@ function PanelLayout({ children }: { children: React.ReactNode }) {
         <NavProgressBar />
         <SessionExpiredDialog />
         {showSidebar && <SessionExpiryWarning />}
-        <div className="flex h-full min-h-0 min-w-0 overflow-hidden">
+        <div className="flex h-full min-h-0 min-w-0 overflow-clip">
           {showSidebar && (
             <AdminSidebar open={navOpen} onClose={() => setNavOpen(false)} />
           )}
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip">
             <AdminTopbar onMenuClick={() => setNavOpen(true)} />
 
-            <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-background">
               <AdminShellHeader />
               {children}
             </main>

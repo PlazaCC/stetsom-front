@@ -142,21 +142,10 @@ vi.mock("./banner-form", async () => {
         <input
           aria-label="Início"
           type="datetime-local"
-          value={draft.display_from}
+          value={draft.scheduled_at}
           onChange={(event) =>
             onDraftChange(
-              "display_from",
-              new Date(event.target.value).toISOString() as never,
-            )
-          }
-        />
-        <input
-          aria-label="Fim"
-          type="datetime-local"
-          value={draft.display_until}
-          onChange={(event) =>
-            onDraftChange(
-              "display_until",
+              "scheduled_at",
               new Date(event.target.value).toISOString() as never,
             )
           }
@@ -267,10 +256,7 @@ describe("BannerFormPage", () => {
       target: { value: "SCHEDULED" },
     });
     fireEvent.change(screen.getByLabelText("Início"), {
-      target: { value: "2026-12-01T10:00" },
-    });
-    fireEvent.change(screen.getByLabelText("Fim"), {
-      target: { value: "2026-12-02T10:00" },
+      target: { value: "2026-12-09T10:00" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Salvar banner" }));
 
@@ -283,8 +269,7 @@ describe("BannerFormPage", () => {
           desktop_image_library_id: "asset-desktop",
           title: { pt: "Oferta", en: "Sale" },
           available_locales: ["pt", "en"],
-          display_from: new Date("2026-12-01T10:00").toISOString(),
-          display_until: new Date("2026-12-02T10:00").toISOString(),
+          scheduled_at: new Date("2026-12-09T10:00").toISOString(),
         }),
       ),
     );
@@ -311,8 +296,7 @@ describe("BannerFormPage", () => {
           href: null,
           link_url: null,
           status: "ACTIVE",
-          display_from: null,
-          display_until: null,
+          scheduled_at: null,
         }),
       ),
     );
@@ -409,8 +393,7 @@ describe("BannerFormPage", () => {
           title: null,
           mobile_image_library_id: null,
           available_locales: ["pt", "es"],
-          display_from: null,
-          display_until: null,
+          scheduled_at: null,
         }),
       ),
     );

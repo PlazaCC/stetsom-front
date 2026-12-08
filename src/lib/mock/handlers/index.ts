@@ -11,7 +11,35 @@ type MockHandler = (
 const HANDLERS: Record<string, MockHandler> = {
   products: productsHandler,
   "products--admin": adminProductsHandler,
+  "pages--home": sharedSocialFeedPageHandler,
+  "pages--about": sharedSocialFeedPageHandler,
 };
+
+function sharedSocialFeedPageHandler(
+  data: unknown,
+  _params: URLSearchParams,
+  store: (key: string) => unknown,
+) {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !Array.isArray((data as { blocks?: unknown }).blocks)
+  ) {
+    return data;
+  }
+
+  const feed = (store("config--public") as { social_feed?: unknown } | null)
+    ?.social_feed;
+  const page = data as {
+    blocks: { section_id: string; data: unknown }[];
+  };
+  return {
+    ...page,
+    blocks: page.blocks.map((block) =>
+      block.section_id === "social" ? { ...block, data: feed ?? {} } : block,
+    ),
+  };
+}
 
 function getMockHealthDetails() {
   const checkedAt = new Date().toISOString();

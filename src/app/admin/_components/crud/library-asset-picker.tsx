@@ -32,6 +32,8 @@ interface LibraryAssetPickerProps {
   variant?: "image" | "file";
   /** Fit for the selected image preview. */
   previewFit?: "cover" | "contain";
+  /** Optional size or shape override for the selected image preview. */
+  previewClassName?: string;
   /** Background behind image previews, useful for transparent light logos. */
   previewBackgroundClassName?: string;
   /** Visual fallback shown while no image has been selected. */
@@ -55,6 +57,7 @@ export function LibraryAssetPicker({
   accept = CMS_IMAGE_ACCEPT,
   variant = "image",
   previewFit = "cover",
+  previewClassName,
   previewBackgroundClassName,
   fallbackPreview,
   fallbackDescription = "Ícone padrão exibido no site até uma imagem ser escolhida.",
@@ -92,6 +95,7 @@ export function LibraryAssetPicker({
             <div
               className={cn(
                 "relative size-16 shrink-0 overflow-hidden rounded bg-muted",
+                previewClassName,
                 previewBackgroundClassName,
               )}
             >
@@ -148,6 +152,7 @@ export function LibraryAssetPicker({
             <span
               className={cn(
                 "flex size-16 shrink-0 items-center justify-center rounded bg-muted",
+                previewClassName,
                 previewBackgroundClassName,
               )}
             >

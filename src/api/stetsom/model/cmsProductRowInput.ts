@@ -22,6 +22,8 @@ export interface CmsProductRowInput {
   line?: string;
   languages: string[];
   status: CmsProductRowInputStatus;
+  /** @nullable */
+  launch_date: string | null;
   is_discontinued: boolean;
   is_export: boolean;
   updated_at: string;

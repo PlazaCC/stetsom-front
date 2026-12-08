@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/app/admin/_components/crud/admin-filter-bar";
 import {
   useGetApiAuthMe,
   useGetApiLegalPages,
@@ -16,6 +17,10 @@ import type {
 } from "@/api/stetsom/model";
 import { useQuery } from "@tanstack/react-query";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminLabel,
+  AdminSelect,
+} from "@/app/admin/_components/crud/admin-input";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { useRegisterHeaderToolbar } from "@/app/admin/_components/admin-route-meta";
 import {
@@ -41,6 +46,13 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  getDefaultAnalyticsPeriod,
+  MAX_ANALYTICS_PERIOD_DAYS,
+  resolveAnalyticsDay,
+  shiftAnalyticsDay,
+  toAnalyticsApiPeriod,
+} from "./analytics-period";
 
 type Metric = keyof GetApiAnalyticsSummary200["totals"];
 type Summary = GetApiAnalyticsSummary200;
@@ -173,7 +185,6 @@ const contextMetric: Record<ContentType, Metric> = {
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString("pt-BR", { timeZone: "UTC" });
-const dateValue = (date: Date) => date.toISOString().slice(0, 10);
 const subscribeToAnalyticsFilters = (callback: () => void) => {
   window.addEventListener("popstate", callback);
   window.addEventListener("analytics-filter-change", callback);
@@ -184,33 +195,6 @@ const subscribeToAnalyticsFilters = (callback: () => void) => {
 };
 const getAnalyticsFilterSearch = () => window.location.search;
 const getServerAnalyticsFilterSearch = () => "";
-
-function defaultDates() {
-  const end = new Date();
-  end.setUTCHours(0, 0, 0, 0);
-  end.setUTCDate(end.getUTCDate() - 1);
-  const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - 29);
-  return { from: dateValue(start), to: dateValue(end) };
-}
-
-function reportPeriod(from: string, to: string) {
-  return {
-    from: new Date(`${from}T00:00:00.000Z`).toISOString(),
-    to: new Date(
-      new Date(`${to}T00:00:00.000Z`).getTime() + 86400000,
-    ).toISOString(),
-  };
-}
-
-function validDateParam(value: string | null, fallback: string) {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return fallback;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isNaN(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== value
-    ? fallback
-    : value;
-}
 
 function getTrendCopy(current: number, previous: number, metric: Metric) {
   if (previous === 0) {
@@ -592,15 +576,15 @@ export default function AnalyticsPage() {
   const user = useGetApiAuthMe();
   const canExport =
     user.data?.role === "ADMIN" || user.data?.role === "SUPER_ADMIN";
-  const [initialDates] = useState(defaultDates);
+  const [initialDates] = useState(getDefaultAnalyticsPeriod);
   const search = useSyncExternalStore(
     subscribeToAnalyticsFilters,
     getAnalyticsFilterSearch,
     getServerAnalyticsFilterSearch,
   );
   const filterParams = useMemo(() => new URLSearchParams(search), [search]);
-  const from = validDateParam(filterParams.get("from"), initialDates.from);
-  const to = validDateParam(filterParams.get("to"), initialDates.to);
+  const from = resolveAnalyticsDay(filterParams.get("from"), initialDates.from);
+  const to = resolveAnalyticsDay(filterParams.get("to"), initialDates.to);
   const localeValue = filterParams.get("locale") ?? "";
   const locale = ["pt", "en", "es"].includes(localeValue) ? localeValue : "";
   const contextValue = filterParams.get("context") ?? "overview";
@@ -618,15 +602,8 @@ export default function AnalyticsPage() {
     context === "overview"
       ? ""
       : (filterParams.get("contentName") ?? "").slice(0, 120);
-  const selectedRangeDays =
-    (new Date(`${to}T00:00:00.000Z`).getTime() -
-      new Date(`${from}T00:00:00.000Z`).getTime()) /
-      86400000 +
-    1;
-  const periodIsValid = from <= to && selectedRangeDays <= 400;
-  const earliestAllowedDate = new Date(`${to}T00:00:00.000Z`);
-  earliestAllowedDate.setUTCDate(earliestAllowedDate.getUTCDate() - 399);
-  const minimumFromDate = dateValue(earliestAllowedDate);
+  const minimumFromDate = shiftAnalyticsDay(to, 1 - MAX_ANALYTICS_PERIOD_DAYS);
+  const periodIsValid = minimumFromDate <= from && from <= to;
   const [contentSearch, setContentSearch] = useState("");
   const [contentQuery, setContentQuery] = useState("");
   const [overviewMetric, setOverviewMetric] = useState<Metric>("pageViews");
@@ -746,16 +723,17 @@ export default function AnalyticsPage() {
         }
       : null);
 
+  const reportFilters = {
+    ...toAnalyticsApiPeriod({ from, to }),
+    ...(locale ? { locale } : {}),
+    ...(context !== "overview" ? { contentType: context } : {}),
+    ...(contentId ? { contentId } : {}),
+  };
   const query = useQuery({
-    queryKey: ["analytics-summary", from, to, locale, context, contentId],
+    queryKey: ["analytics-summary", reportFilters],
     enabled: periodIsValid,
     queryFn: async () => {
-      const period = reportPeriod(from, to);
-      const params = new URLSearchParams(period);
-      if (locale) params.set("locale", locale);
-      if (context !== "overview") params.set("contentType", context);
-      if (context !== "overview" && contentId)
-        params.set("contentId", contentId);
+      const params = new URLSearchParams(reportFilters);
       const response = await fetch(`/api/bff/analytics/summary?${params}`);
       if (!response.ok)
         throw new Error("Não foi possível carregar as métricas.");
@@ -769,12 +747,7 @@ export default function AnalyticsPage() {
       const response = await fetch("/api/bff/analytics/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...reportPeriod(from, to),
-          ...(locale ? { locale } : {}),
-          ...(context !== "overview" ? { contentType: context } : {}),
-          ...(context !== "overview" && contentId ? { contentId } : {}),
-        }),
+        body: JSON.stringify(reportFilters),
       });
       const result = (await response.json()) as {
         csv?: string;
@@ -806,7 +779,7 @@ export default function AnalyticsPage() {
 
   const contentFilter =
     context === "overview" ? null : (
-      <label className="grid w-60 min-w-56 gap-1 text-xs">
+      <AdminLabel className="w-60 min-w-56">
         {context === "page"
           ? "Página"
           : context === "product"
@@ -905,11 +878,11 @@ export default function AnalyticsPage() {
             Digite 2 ou mais caracteres para buscar.
           </span>
         )}
-      </label>
+      </AdminLabel>
     );
 
   const filterToolbar = (
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-3 border-t bg-card px-5 py-3 lg:px-6">
+    <AdminFilterBar className="items-start gap-3 border-t bg-card px-5 py-3 lg:px-6">
       <div className="grid min-w-40 gap-1 text-xs">
         <span>Período inicial</span>
         <DatePicker
@@ -930,9 +903,9 @@ export default function AnalyticsPage() {
           onChange={(value) => updateFilters({ to: value })}
         />
       </div>
-      <label className="grid gap-1 text-xs">
+      <AdminLabel>
         Idioma
-        <select
+        <AdminSelect
           aria-label="Idioma"
           value={locale}
           onChange={(event) => updateFilters({ locale: event.target.value })}
@@ -942,11 +915,11 @@ export default function AnalyticsPage() {
           <option value="pt">Português</option>
           <option value="en">English</option>
           <option value="es">Español</option>
-        </select>
-      </label>
-      <label className="grid gap-1 text-xs">
+        </AdminSelect>
+      </AdminLabel>
+      <AdminLabel>
         Ver dados de
-        <select
+        <AdminSelect
           aria-label="Contexto do relatório"
           value={context}
           onChange={(event) => {
@@ -965,8 +938,8 @@ export default function AnalyticsPage() {
               {label}
             </option>
           ))}
-        </select>
-      </label>
+        </AdminSelect>
+      </AdminLabel>
       {contentFilter}
       {canExport && (
         <button
@@ -978,7 +951,7 @@ export default function AnalyticsPage() {
           Exportar CSV
         </button>
       )}
-    </div>
+    </AdminFilterBar>
   );
   useRegisterHeaderToolbar(filterToolbar);
 
@@ -987,15 +960,25 @@ export default function AnalyticsPage() {
   const chartMetrics = context === "overview" ? primaryMetrics : [reportMetric];
   const summary = query.data;
   const trendPoints = summary?.daily ?? [];
+  const collectedSince = summary?.collectedSince;
+  const availableFrom = summary?.availableFrom;
+  let collectionMessage = collectedSince
+    ? `Coleta iniciada em ${formatDate(collectedSince)}`
+    : "A coleta começa após autorização nas preferências de cookies.";
+  if (availableFrom) {
+    const firstAvailableDay = availableFrom.slice(0, 10);
+    const availableDate = formatDate(availableFrom);
+    if (to < firstAvailableDay) {
+      collectionMessage = `Sem dados no período selecionado. Dados disponíveis a partir de ${availableDate}.`;
+    } else if (summary?.truncated) {
+      collectionMessage = `Cobertura parcial do período. Dados disponíveis desde ${availableDate}.`;
+    } else if (firstAvailableDay !== collectedSince?.slice(0, 10)) {
+      collectionMessage += ` · Dados disponíveis desde ${availableDate}`;
+    }
+  }
   const collectionDetails = summary && (
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-      <p>
-        {summary.collectedSince
-          ? `Coleta iniciada em ${formatDate(summary.collectedSince)}`
-          : "A coleta começa após autorização nas preferências de cookies."}
-        {summary.availableFrom &&
-          ` · Dados disponíveis desde ${formatDate(summary.availableFrom)}`}
-      </p>
+      <p>{collectionMessage}</p>
       {summary.updatedAt && (
         <p>
           Atualizado em {new Date(summary.updatedAt).toLocaleString("pt-BR")}
@@ -1046,15 +1029,6 @@ export default function AnalyticsPage() {
         ) : summary ? (
           <>
             {collectionDetails}
-            {summary.truncated && (
-              <p
-                role="status"
-                className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm"
-              >
-                O período começa antes dos dados disponíveis. Os totais
-                consideram apenas os dias já coletados.
-              </p>
-            )}
 
             {context === "overview" ? (
               <section
@@ -1140,9 +1114,9 @@ export default function AnalyticsPage() {
                   </p>
                 </div>
                 {context === "overview" && (
-                  <label className="grid gap-1 text-xs">
+                  <AdminLabel>
                     Métrica do gráfico
-                    <select
+                    <AdminSelect
                       aria-label="Métrica do gráfico"
                       value={overviewMetric}
                       onChange={(event) =>
@@ -1155,8 +1129,8 @@ export default function AnalyticsPage() {
                           {metricLabels[metric]}
                         </option>
                       ))}
-                    </select>
-                  </label>
+                    </AdminSelect>
+                  </AdminLabel>
                 )}
               </div>
               <TrendChart points={trendPoints} metric={reportMetric} />

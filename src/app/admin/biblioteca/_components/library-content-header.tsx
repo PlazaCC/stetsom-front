@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
+import { AdminFilterSearch } from "@/app/admin/_components/crud/admin-filter-bar";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LayoutGrid, Table2, Upload } from "lucide-react";
@@ -36,11 +36,10 @@ export function LibraryContentHeader({
 }: LibraryContentHeaderProps) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-card px-5 py-3">
-      <AdminSearchInput
+      <AdminFilterSearch
         value={query}
         onChange={onQueryChange}
         placeholder={searchPlaceholder}
-        className="w-full max-w-64"
       />
       <span className="text-xs text-muted-foreground">
         {total} {total === 1 ? "arquivo" : "arquivos"}

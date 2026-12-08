@@ -4,6 +4,7 @@ import { patchApiProductsId, useGetApiProductsAdmin } from "@/api/stetsom";
 import type { CmsProductRow } from "@/api/stetsom/model";
 import { AdminPagination } from "./admin-pagination";
 import { AdminSearchInput } from "./admin-search-input";
+import { AdminLabel } from "./admin-input";
 import {
   Dialog,
   DialogBody,
@@ -116,7 +117,10 @@ export function ProductLinkDialog({
               placeholder="Buscar por nome, SKU ou path"
               className="min-w-64 flex-1"
             />
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+            <AdminLabel
+              variant="control"
+              className="cursor-pointer text-muted-foreground"
+            >
               <Switch
                 checked={onlyWithoutLine}
                 onCheckedChange={(checked) => {
@@ -127,7 +131,7 @@ export function ProductLinkDialog({
                 size="sm"
               />
               Somente Produtos sem Linha
-            </label>
+            </AdminLabel>
           </div>
 
           <div className="min-h-0 overflow-auto rounded-lg border border-border">

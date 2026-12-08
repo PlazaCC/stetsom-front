@@ -77,6 +77,9 @@ vi.mock("@/app/admin/_components/crud/admin-form-section", () => ({
   AdminFormSectionTitle: ({ title }: { title: string }) => <h3>{title}</h3>,
 }));
 vi.mock("@/app/admin/_components/crud/admin-input", () => ({
+  AdminInput: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input {...props} />
+  ),
   AdminLabel: (props: React.LabelHTMLAttributes<HTMLLabelElement>) => (
     <label {...props} />
   ),
@@ -239,7 +242,7 @@ describe("ConfigContent", () => {
       target: { value: "https://tiktok.com/@stetsom" },
     });
     await user.click(screen.getByRole("combobox", { name: "Logo de TikTok" }));
-    await user.click(screen.getByRole("option", { name: "TikTok" }));
+    await user.click(await screen.findByRole("option", { name: "TikTok" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Salvar configurações" }),
     );

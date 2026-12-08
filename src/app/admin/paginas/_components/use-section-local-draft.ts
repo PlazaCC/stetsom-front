@@ -29,11 +29,13 @@ export function useSectionLocalDraft(
   block: PageBlock | undefined,
   sectionDraft: SectionData | null,
   setSectionDraft: (data: SectionData) => void,
+  shared?: { key: string; data: SectionData | undefined },
 ) {
-  const key = block ? sectionDraftKey(pageId, block.block_id) : null;
+  const key =
+    shared?.key ?? (block ? sectionDraftKey(pageId, block.block_id) : null);
   const baseline = useMemo(
-    () => draftSignature(block?.data ?? {}),
-    [block?.data],
+    () => draftSignature(shared?.data ?? block?.data ?? {}),
+    [block?.data, shared?.data],
   );
 
   const opening = useOpeningDraft<SectionData>(key);

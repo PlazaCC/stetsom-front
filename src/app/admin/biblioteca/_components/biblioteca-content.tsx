@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFilterBar } from "@/app/admin/_components/crud/admin-filter-bar";
 import {
   deleteApiLibraryId,
   getGetApiLibraryQueryKey,
@@ -223,7 +224,7 @@ export function BibliotecaContent({ activeTab }: BibliotecaContentProps) {
             className="mb-5 rounded-lg border border-border bg-card p-3"
             aria-label="Filtros da biblioteca"
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <AdminFilterBar>
               <div className="flex items-center gap-2 pr-1 text-sm font-medium text-foreground">
                 <Filter className="size-4 text-muted-foreground" />
                 Filtros
@@ -276,7 +277,7 @@ export function BibliotecaContent({ activeTab }: BibliotecaContentProps) {
                   Limpar filtros
                 </Button>
               )}
-            </div>
+            </AdminFilterBar>
             <p className="mt-2 text-xs text-muted-foreground">
               Combine categorias, busca por nome ou tag e status de tags para
               encontrar arquivos rapidamente.

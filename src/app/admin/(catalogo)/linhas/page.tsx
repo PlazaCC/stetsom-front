@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPrimaryActionLink } from "@/app/admin/_components/crud/admin-primary-action-link";
 import Link from "next/link";
 import { Layers, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -10,7 +11,7 @@ import {
   type AdminTableColumn,
 } from "@/app/admin/_components/crud/admin-data-table";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
-import { AdminSearchInput } from "@/app/admin/_components/crud/admin-search-input";
+import { AdminFilterSearch } from "@/app/admin/_components/crud/admin-filter-bar";
 import {
   AdminRowAction,
   AdminRowActions,
@@ -53,13 +54,10 @@ export default function AdminLinhasPage() {
     );
   }, [query.data, search]);
   const action = (
-    <Link
-      href="/admin/linhas/novo"
-      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background hover:opacity-80"
-    >
+    <AdminPrimaryActionLink href="/admin/linhas/novo">
       <Plus className="size-4" />
       Nova linha
-    </Link>
+    </AdminPrimaryActionLink>
   );
   const columns: AdminTableColumn<LineRow>[] = [
     {
@@ -142,11 +140,10 @@ export default function AdminLinhasPage() {
         emptyAction={search ? undefined : action}
         action={action}
         toolbar={
-          <AdminSearchInput
+          <AdminFilterSearch
             value={inputValue}
             onChange={setInputValue}
             placeholder="Buscar linha ou categoria"
-            className="max-w-72"
           />
         }
       />

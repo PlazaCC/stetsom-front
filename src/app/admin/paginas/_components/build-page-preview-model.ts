@@ -36,6 +36,20 @@ function resolveFieldValue(value: unknown, field: FieldSpec): unknown {
         : [];
       return items.map((item) => resolveSectionData(item, field.itemFields));
     }
+    case "social-posts":
+      return Array.isArray(value)
+        ? value.map((item) => {
+            const post = item as Record<string, unknown>;
+            return {
+              ...post,
+              caption: resolveFieldValue(post.caption, {
+                kind: "i18n",
+                key: "caption",
+                label: "Legenda",
+              }),
+            };
+          })
+        : [];
     default:
       return value;
   }

@@ -1,6 +1,6 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   useQuery: vi.fn(),
@@ -151,6 +151,32 @@ describe("Analytics admin page", () => {
     window.history.replaceState({}, "", "/admin/analytics");
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("includes the current UTC day in the default summary", async () => {
+    vi.setSystemTime(new Date("2026-12-08T01:00:00.000Z"));
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => sampleSummary,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderAnalyticsPage();
+
+    expect(
+      screen.getByRole("button", { name: /Data final: 8 de dez/ }),
+    ).toBeInTheDocument();
+    const queryFn = mocks.useQuery.mock.calls.at(-1)?.[0]
+      .queryFn as () => Promise<unknown>;
+    await queryFn();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/bff/analytics/summary?from=2026-11-09T00%3A00%3A00.000Z&to=2026-12-09T00%3A00%3A00.000Z",
+    );
+  });
+
   it("shows aggregated indicators, a bounded trend table, rankings and collection coverage", async () => {
     renderAnalyticsPage();
     expect(
@@ -220,6 +246,38 @@ describe("Analytics admin page", () => {
       props: { className: string };
     };
     expect(toolbar.props.className).toContain("bg-card");
+  });
+
+  it.each([
+    [
+      "2026-12-07",
+      "Sem dados no período selecionado. Dados disponíveis a partir de 08/12/2026.",
+    ],
+    [
+      "2026-12-08",
+      "Cobertura parcial do período. Dados disponíveis desde 08/12/2026.",
+    ],
+  ])("explains coverage inline for a period ending on %s", (to, message) => {
+    mocks.useQuery.mockReturnValue({
+      data: {
+        ...sampleSummary,
+        collectedSince: "2026-12-08T21:00:00.000Z",
+        availableFrom: "2026-12-08T00:00:00.000Z",
+        truncated: true,
+      },
+    });
+    window.history.replaceState(
+      {},
+      "",
+      `/admin/analytics?from=2026-12-01&to=${to}`,
+    );
+
+    renderAnalyticsPage();
+
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/O período começa antes/),
+    ).not.toBeInTheDocument();
   });
 
   it("requests metrics using the selected date range and locale", async () => {
@@ -324,6 +382,11 @@ describe("Analytics admin page", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:analytics");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    window.history.replaceState(
+      {},
+      "",
+      "/admin/analytics?from=2026-11-30&to=2026-11-30&locale=en",
+    );
     renderAnalyticsPage();
     fireEvent.click(screen.getByRole("button", { name: "Exportar CSV" }));
     await waitFor(() =>
@@ -333,7 +396,14 @@ describe("Analytics admin page", () => {
     );
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/bff/analytics/export",
-      expect.objectContaining({ method: "POST" }),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          from: "2026-11-30T00:00:00.000Z",
+          to: "2026-12-01T00:00:00.000Z",
+          locale: "en",
+        }),
+      }),
     );
   });
 

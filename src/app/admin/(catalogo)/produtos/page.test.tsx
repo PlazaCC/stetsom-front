@@ -43,6 +43,7 @@ vi.mock("@/api/stetsom", () => ({
       },
     ],
   }),
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
   useGetApiProductsAdmin: (params: unknown) => {
     mocks.params.push(params);
     return mocks.result;
@@ -98,7 +99,9 @@ vi.mock("@/app/admin/_components/crud/filter-chips", () => ({
   ),
 }));
 vi.mock("@/app/admin/_components/crud/status-badge", () => ({
-  StatusBadge: ({ status }: { status: string }) => <span>{status}</span>,
+  StatusBadge: ({ status, tooltip }: { status: string; tooltip?: string }) => (
+    <span title={tooltip}>{status}</span>
+  ),
 }));
 vi.mock("@/app/admin/_components/crud/admin-row-actions", () => ({
   AdminRowActions: ({ children }: React.PropsWithChildren) => (
@@ -174,6 +177,7 @@ const product = {
   is_discontinued: false,
   is_export: true,
   status: "PUBLISHED",
+  launch_date: null,
 };
 
 describe("AdminProdutos", () => {
@@ -192,7 +196,9 @@ describe("AdminProdutos", () => {
       "href",
       "/admin/produtos/product-1",
     );
-    expect(screen.getByText("Amplificadores")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("article")).getByText("Amplificadores"),
+    ).toBeInTheDocument();
     expect(screen.getByText("X Series")).toBeInTheDocument();
     expect(screen.getByText("Em linha")).toBeInTheDocument();
     expect(screen.getByText("Sim")).toBeInTheDocument();
@@ -208,25 +214,53 @@ describe("AdminProdutos", () => {
     expect(screen.getByTitle("es")).toHaveClass("opacity-25");
   });
 
+  it("shows the scheduled publication date in the user's time zone tooltip", () => {
+    const launchDate = "2027-01-15T15:30:00.000Z";
+    mocks.result = {
+      ...mocks.result,
+      data: {
+        items: [{ ...product, status: "SCHEDULED", launch_date: launchDate }],
+        total: 1,
+      } as never,
+    };
+
+    render(<AdminProdutos />);
+
+    expect(screen.getByText("SCHEDULED")).toHaveAttribute(
+      "title",
+      "Agendado para 15/01/2027, 12:30",
+    );
+  });
+
   it("applies multiple filters together, displays their count and resets pagination", async () => {
     render(<AdminProdutos />);
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
-    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Categoria" }), {
+      target: { value: "category-1" },
+    });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Status de publicação" }),
+      {
+        target: { value: "PUBLISHED" },
+      },
+    );
+    expect(mocks.params.at(-1)).toMatchObject({
+      category_id: "category-1",
+      status: "PUBLISHED",
+      page: 1,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Filtros, 2 filtros ativos" }),
+    );
     const dialog = within(
       screen.getByRole("dialog", { name: "Filtrar produtos" }),
     );
     expect(dialog.queryByLabelText("Procurar")).not.toBeInTheDocument();
-    fireEvent.change(dialog.getByLabelText("Categoria"), {
-      target: { value: "category-1" },
-    });
     expect(
       dialog.queryByRole("option", { name: "Cabos" }),
     ).not.toBeInTheDocument();
     fireEvent.change(dialog.getByLabelText("Linha de produto"), {
       target: { value: "line-1" },
-    });
-    fireEvent.change(dialog.getByLabelText("Status de publicação"), {
-      target: { value: "PUBLISHED" },
     });
     fireEvent.change(dialog.getByLabelText("Situação comercial"), {
       target: { value: "true" },
@@ -240,8 +274,7 @@ describe("AdminProdutos", () => {
     fireEvent.change(dialog.getByLabelText("Ordenar por"), {
       target: { value: "newest" },
     });
-    expect(mocks.params.at(-1)).toMatchObject({ page: 2 });
-    expect(mocks.params.at(-1)).not.toHaveProperty("category_id");
+    expect(mocks.params.at(-1)).toMatchObject({ line_id: undefined });
     fireEvent.click(dialog.getByRole("button", { name: "Aplicar filtros" }));
     await waitFor(() =>
       expect(mocks.params.at(-1)).toMatchObject({
@@ -259,7 +292,7 @@ describe("AdminProdutos", () => {
       name: "Filtros, 6 filtros ativos",
     });
     expect(button).toHaveTextContent("6");
-    expect(button).toHaveClass("border-brand");
+    expect(button).toHaveClass("border-primary");
     fireEvent.click(screen.getByRole("button", { name: "Amplificadores" }));
     expect(mocks.params.at(-1)).toMatchObject({
       category_id: undefined,

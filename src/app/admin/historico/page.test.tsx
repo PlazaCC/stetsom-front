@@ -109,10 +109,10 @@ describe("AdminHistoricoPage", () => {
     render(<AdminHistoricoPage />);
 
     expect(screen.getByText("Nenhuma entrada registrada")).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Filtrar por entidade" }),
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Filtrar por entidade" }),
+      { target: { value: "products" } },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Produtos" }));
 
     expect(mocks.auditCalls.at(-1)?.[0]).toEqual({
       entity: "products",

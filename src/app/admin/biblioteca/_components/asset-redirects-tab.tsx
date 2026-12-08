@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { AdminInput as Input } from "@/app/admin/_components/crud/admin-input";
 import { isReservedRedirectPath } from "@/lib/redirects/path";
 import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";

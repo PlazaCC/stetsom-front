@@ -9,7 +9,7 @@ import {
 import type { CmsProductRow } from "@/api/stetsom/model";
 import { AdminConfirmDialog } from "./admin-confirm-dialog";
 import { AdminDataTable, type AdminTableColumn } from "./admin-data-table";
-import { AdminSearchInput } from "./admin-search-input";
+import { AdminFilterSearch } from "@/app/admin/_components/crud/admin-filter-bar";
 import { AdminRowAction, AdminRowActions } from "./admin-row-actions";
 import { ProductLinkDialog } from "./product-link-dialog";
 import { StatusBadge } from "./status-badge";
@@ -154,11 +154,10 @@ export function RelatedProductsTable({
             : "Os produtos vinculados aparecerão aqui."
         }
         toolbar={
-          <AdminSearchInput
+          <AdminFilterSearch
             value={inputValue}
             onChange={setInputValue}
             placeholder="Buscar produto vinculado"
-            className="w-full max-w-72"
           />
         }
         action={

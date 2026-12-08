@@ -11,6 +11,7 @@ import { useQueries } from "@tanstack/react-query";
 import type { GetApiAnalyticsSummary200 } from "@/api/stetsom/model";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
+import { toAnalyticsApiPeriod } from "./analytics/analytics-period";
 import { AdminHomeBanners } from "./_components/admin-home-banners";
 import { AdminHomeAlerts } from "./_components/admin-home-alerts";
 import { AdminHomeStatCard } from "./_components/admin-home-stat-card";
@@ -30,7 +31,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 const QUICK_ICONS: Record<string, LucideIcon> = {
   package: Package,
@@ -200,16 +201,9 @@ function groupAnalyticsByMonth(
 export default function AdminHome() {
   const dashboard = useGetApiDashboard();
   const [analyticsPeriod] = useState(getLastTwelveMonthsPeriod);
-  const analyticsParams = useMemo(
-    () => ({
-      from: new Date(`${analyticsPeriod.from}T00:00:00.000Z`).toISOString(),
-      to: new Date(
-        new Date(`${analyticsPeriod.to}T00:00:00.000Z`).getTime() + 86_400_000,
-      ).toISOString(),
-    }),
-    [analyticsPeriod],
+  const analytics = useGetApiAnalyticsSummary(
+    toAnalyticsApiPeriod(analyticsPeriod),
   );
-  const analytics = useGetApiAnalyticsSummary(analyticsParams);
   const banners = useGetApiBanners({ limit: 200, status: "SCHEDULED" });
   const scheduledProducts = useGetApiProductsAdmin({
     page: 1,
@@ -265,17 +259,11 @@ export default function AdminHome() {
   };
   const scheduleItems = [
     ...(banners.data?.items ?? []).flatMap((banner) => {
-      const date = banner.display_from;
+      const date = banner.scheduled_at;
       if (
         currentTime === null ||
         !date ||
         new Date(date).getTime() <= currentTime
-      ) {
-        return [];
-      }
-      if (
-        banner.display_until &&
-        new Date(banner.display_until).getTime() < currentTime
       ) {
         return [];
       }
@@ -329,7 +317,7 @@ export default function AdminHome() {
 
         <section
           aria-label="Resumo do CMS"
-          className="grid items-stretch gap-4 lg:grid-cols-[minmax(190px,0.8fr)_minmax(280px,1.5fr)_minmax(190px,0.8fr)]"
+          className="grid items-stretch gap-4 lg:grid-cols-[minmax(190px,0.8fr)_minmax(280px,1.5fr)_minmax(270px,310px)]"
         >
           <AdminHomeStatCard
             title="Produtos"
