@@ -24,4 +24,5 @@ export type PostApiUsersBody = {
    */
   password: string;
   role: UserRoleInput;
+  time_zone?: string;
 };

@@ -8,6 +8,7 @@ import type {
   ProductStatus,
   Template,
 } from "@/api/stetsom/model";
+import { Temporal } from "@js-temporal/polyfill";
 import { decodeHtmlEntities } from "@/lib/utils/plain-text";
 import { reindexByOrder } from "@/lib/utils/reindex";
 import { slugify } from "@/lib/utils/slugify";
@@ -91,6 +92,8 @@ export interface WizardState {
   status: ProductStatus;
   launch_date: string;
   launch_time: string;
+  /** Original UTC instant, retained until the user edits the picker. */
+  launch_instant: string;
 
   images: WizardImage[];
   variations: WizardVariation[];
@@ -122,6 +125,7 @@ export type WizardInfoPatch = Partial<
     | "status"
     | "launch_date"
     | "launch_time"
+    | "launch_instant"
   >
 >;
 
@@ -175,6 +179,7 @@ export function draftOf(state: WizardState): WizardDraft {
     status: state.status,
     launch_date: state.launch_date,
     launch_time: state.launch_time,
+    launch_instant: state.launch_instant,
     images: state.images,
     variations: state.variations,
     blocks: state.blocks,
@@ -359,9 +364,23 @@ function decodeI18n(value: I18nString): I18nString {
 export function initWizardState(
   mode: WizardMode,
   detail?: CmsProductDetailPayload,
+  timeZone = "America/Sao_Paulo",
 ): WizardState {
   const variations = hydrateVariations(detail);
   const p = detail?.product;
+  let launchDate: Temporal.ZonedDateTime | null = null;
+  let launchInstant = "";
+  if (p?.launch_date) {
+    try {
+      launchInstant = Temporal.Instant.from(p.launch_date).toString({
+        smallestUnit: "millisecond",
+      });
+      launchDate =
+        Temporal.Instant.from(launchInstant).toZonedDateTimeISO(timeZone);
+    } catch {
+      launchInstant = "";
+    }
+  }
 
   return {
     mode,
@@ -385,10 +404,13 @@ export function initWizardState(
     is_spotlight: p?.is_spotlight ?? false,
     available_locales: initialLocales(p),
     status: p?.status ?? "DRAFT",
-    launch_date: p?.launch_date?.split("T")[0] ?? "",
-    launch_time: p?.launch_date?.includes("T")
-      ? (p.launch_date.split("T")[1]?.slice(0, 5) ?? "")
+    launch_date: launchDate?.toPlainDate().toString() ?? "",
+    launch_time: launchDate
+      ? String(launchDate.hour).padStart(2, "0") +
+        ":" +
+        String(launchDate.minute).padStart(2, "0")
       : "",
+    launch_instant: launchInstant,
 
     images: hydrateImages(detail),
     variations,
@@ -522,9 +544,28 @@ export function wizardReducer(
 export type PublishIntent = "draft" | "publish";
 
 /** Combine the date and time inputs into an ISO string. Empty date publishes immediately. */
-export function combineLaunchDate(date: string, time: string): string | null {
+export function combineLaunchDate(
+  date: string,
+  time: string,
+  timeZone = "America/Sao_Paulo",
+): string | null {
   if (!date) return null;
-  return new Date(`${date}T${time || "00:00"}:00`).toISOString();
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = (time || "00:00").split(":").map(Number);
+  return Temporal.ZonedDateTime.from(
+    {
+      timeZone,
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second: 0,
+    },
+    { disambiguation: "reject" },
+  )
+    .toInstant()
+    .toString({ smallestUnit: "millisecond" });
 }
 
 /** Status is derived from the save action and the launch date, never selected directly. */
@@ -533,9 +574,7 @@ export function deriveStatus(
   launchISO: string | null,
 ): ProductStatus {
   if (intent === "draft") return "DRAFT";
-  if (launchISO && new Date(launchISO).getTime() > Date.now()) {
-    return "SCHEDULED";
-  }
+  void launchISO;
   return "PUBLISHED";
 }
 
@@ -583,8 +622,12 @@ export function selectProductSlug(
 export function buildPayload(
   state: WizardState,
   status: ProductStatus,
+  timeZone = "America/Sao_Paulo",
 ): PostApiProductsBody {
-  const launchISO = combineLaunchDate(state.launch_date, state.launch_time);
+  const launchISO = state.launch_date
+    ? state.launch_instant ||
+      combineLaunchDate(state.launch_date, state.launch_time, timeZone)
+    : null;
 
   const highlightIds = new Set<string>();
   for (const v of state.variations) {

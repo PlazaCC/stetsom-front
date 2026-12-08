@@ -36,12 +36,28 @@ vi.mock("@/components/ui/product-card", () => ({
     name,
     badge,
     onCompare,
+    analyticsCategoryId,
+    analyticsPosition,
+    analyticsSource,
+    analyticsSearchTerm,
+    analyticsResultCount,
   }: {
     name: string;
     badge?: string;
     onCompare: () => void;
+    analyticsCategoryId?: string;
+    analyticsPosition?: number;
+    analyticsSource?: string;
+    analyticsSearchTerm?: string;
+    analyticsResultCount?: number;
   }) => (
-    <article>
+    <article
+      data-analytics-category={analyticsCategoryId}
+      data-analytics-position={analyticsPosition}
+      data-analytics-source={analyticsSource}
+      data-analytics-search-term={analyticsSearchTerm}
+      data-analytics-result-count={analyticsResultCount}
+    >
       <p>{name}</p>
       {badge && <span>{badge}</span>}
       <button type="button" onClick={onCompare}>
@@ -126,11 +142,35 @@ describe("CatalogProductsList", () => {
         products={[product]}
         currentPage={1}
         totalPages={2}
+        categoryId="category-1"
+        positionOffset={20}
+        searchTerm="amp"
+        resultCount={42}
         onPageChange={onPageChange}
       />,
     );
 
     expect(screen.getByText("discontinued")).toBeInTheDocument();
+    expect(screen.getByText("Amplificador").closest("article")).toHaveAttribute(
+      "data-analytics-category",
+      "category-1",
+    );
+    expect(screen.getByText("Amplificador").closest("article")).toHaveAttribute(
+      "data-analytics-position",
+      "21",
+    );
+    expect(screen.getByText("Amplificador").closest("article")).toHaveAttribute(
+      "data-analytics-source",
+      "catalog",
+    );
+    expect(screen.getByText("Amplificador").closest("article")).toHaveAttribute(
+      "data-analytics-search-term",
+      "amp",
+    );
+    expect(screen.getByText("Amplificador").closest("article")).toHaveAttribute(
+      "data-analytics-result-count",
+      "42",
+    );
     expect(
       screen.getByRole("button", { name: "paginationPrevious" }),
     ).toBeDisabled();
@@ -139,6 +179,7 @@ describe("CatalogProductsList", () => {
       screen.getByRole("button", { name: "Comparar Amplificador" }),
     );
     expect(openCompare).toHaveBeenCalledWith({
+      id: "product-1",
       slug: "amplificador",
       name: "Amplificador",
       category: "Áudio",

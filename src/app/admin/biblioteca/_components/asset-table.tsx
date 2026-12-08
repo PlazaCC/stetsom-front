@@ -12,6 +12,7 @@ import {
   getCurrentVersionUrl,
   isImageAsset,
 } from "./lib";
+import { useAdminTimeZone } from "@/lib/admin-datetime";
 
 interface AssetTableProps {
   assets: LibraryAsset[];
@@ -53,6 +54,7 @@ export function AssetTable({
   onEdit,
   onDelete,
 }: AssetTableProps) {
+  const timeZone = useAdminTimeZone();
   if (assets.length === 0) {
     return (
       <div className="overflow-hidden rounded-card border border-border bg-card shadow-cms-card">
@@ -100,7 +102,7 @@ export function AssetTable({
                 {formatBytes(getCurrentVersionSize(asset))}
               </td>
               <td className="px-4 py-3 text-xs text-muted-foreground">
-                {formatDate(asset.created_at)}
+                {formatDate(asset.created_at, timeZone)}
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-3">

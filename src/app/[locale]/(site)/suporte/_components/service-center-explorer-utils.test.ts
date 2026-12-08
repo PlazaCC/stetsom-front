@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { GeocodeSuggestion } from "@/lib/geocode";
 import {
+  analyticsSearchRegion,
+  countServiceCentersInRegion,
   geocodeErrorFromStatus,
   geoStatusFromErrorCode,
   orderServiceCenters,
@@ -14,6 +17,44 @@ const point = (id: string, lat: number, lng: number) =>
   }) as MappablePartnerLocation;
 
 describe("service center explorer utilities", () => {
+  it("counts service centers by normalized city and keeps region labels coordinate-free", () => {
+    const locations: MappablePartnerLocation[] = [
+      {
+        id: "recife-center",
+        name: "Recife",
+        lat: -8,
+        lng: -34,
+        city: "Recife",
+        state: "PE",
+        country_code: "BR",
+      } as MappablePartnerLocation,
+      {
+        id: "fortaleza-center",
+        name: "Fortaleza",
+        lat: -3,
+        lng: -38,
+        city: "Fortaleza",
+        state: "CE",
+        country_code: "BR",
+      } as MappablePartnerLocation,
+    ];
+    const recife = {
+      city: "RECÍFE",
+      state: "pe",
+      country_code: "BR",
+    } as GeocodeSuggestion;
+
+    expect(countServiceCentersInRegion(locations, recife)).toBe(1);
+    expect(
+      countServiceCentersInRegion(locations, {
+        city: "Manaus",
+        state: "AM",
+        country_code: "BR",
+      } as GeocodeSuggestion),
+    ).toBe(0);
+    expect(analyticsSearchRegion(recife)).toBe("RECÍFE, pe, BR");
+  });
+
   it("maps geolocation and search errors to specific user-facing states", () => {
     expect(geoStatusFromErrorCode(1)).toBe("denied");
     expect(geoStatusFromErrorCode(3)).toBe("timeout");

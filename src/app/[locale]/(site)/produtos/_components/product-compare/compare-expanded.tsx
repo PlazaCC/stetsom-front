@@ -21,7 +21,8 @@ import Image from "next/image";
 import { entriesForAttribute } from "@/lib/specs/matrix";
 import { buildSpecSections, hasGroupedSections } from "@/lib/specs/table";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { recordSiteEvent } from "@/lib/analytics";
 
 /** Fetches full product details for a slug using the public API. */
 function useProductDetail(slug: string | null, locale: LocaleInput) {
@@ -33,6 +34,7 @@ function useProductDetail(slug: string | null, locale: LocaleInput) {
 }
 
 interface CompareProductData {
+  id: string;
   slug: string;
   name: string;
   description?: string | null;
@@ -86,6 +88,7 @@ export function CompareExpanded() {
   const productA: CompareProductData | null =
     slugA && dataA?.product
       ? {
+          id: dataA.product.id,
           slug: slugA,
           name: dataA.product.name,
           description: dataA.product.description,
@@ -98,6 +101,7 @@ export function CompareExpanded() {
   const productB: CompareProductData | null =
     slugB && dataB?.product
       ? {
+          id: dataB.product.id,
           slug: slugB,
           name: dataB.product.name,
           description: dataB.product.description,
@@ -108,6 +112,23 @@ export function CompareExpanded() {
       : null;
 
   const selectedSlugs = slots.filter((s): s is string => Boolean(s));
+  const reportedComparisons = useRef(new Set<string>());
+  const productAId = productA?.id;
+  const productBId = productB?.id;
+
+  useEffect(() => {
+    if (!productAId || !productBId) return;
+    const productSet = [productAId, productBId]
+      .sort((left, right) => left.localeCompare(right, "en"))
+      .join(",");
+    if (reportedComparisons.current.has(productSet)) return;
+    reportedComparisons.current.add(productSet);
+    recordSiteEvent("compare", {
+      context: "compare",
+      productSet,
+      comparisonSize: 2,
+    });
+  }, [productAId, productBId]);
 
   /** Renders a single column: product card, selector, skeleton, or error. */
   const renderColumn = (index: CompareSlotIndex) => {

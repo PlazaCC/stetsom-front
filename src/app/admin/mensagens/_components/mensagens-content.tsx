@@ -23,6 +23,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Building2, Mail, Settings } from "lucide-react";
 import { useState } from "react";
 import { DepartmentRoutingModal } from "./department-routing-modal";
+import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
 
 type Tab = "contatos" | "departamentos";
 
@@ -38,6 +39,7 @@ interface MensagensContentProps {
 }
 
 export function MensagensContent({ activeTab }: MensagensContentProps) {
+  const timeZone = useAdminTimeZone();
   const queryClient = useQueryClient();
   const messagesQuery = useGetApiMessages();
   const configQuery = useGetApiConfig();
@@ -126,7 +128,7 @@ export function MensagensContent({ activeTab }: MensagensContentProps) {
       header: "Data do contato",
       render: (m) => (
         <span className="text-xs text-muted-foreground">
-          {new Date(m.created_at).toLocaleDateString("pt-BR", {
+          {formatAdminInstant(m.created_at, timeZone, {
             day: "2-digit",
             month: "2-digit",
             year: "numeric",
@@ -289,7 +291,7 @@ export function MensagensContent({ activeTab }: MensagensContentProps) {
                 Data do contato
               </p>
               <p className="text-xs text-foreground">
-                {new Date(selected.created_at).toLocaleString("pt-BR")}
+                {formatAdminInstant(selected.created_at, timeZone)}
               </p>
             </div>
 

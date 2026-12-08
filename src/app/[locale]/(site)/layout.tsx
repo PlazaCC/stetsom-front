@@ -12,6 +12,8 @@ import { WarrantyFloat } from "@/components/ui/warranty-float";
 import { toApiLocale } from "@/i18n/locale";
 import { DEFAULT_BRAND_LOGOS } from "@/lib/brand";
 import { getLocale } from "next-intl/server";
+import { CookiePreferences } from "@/components/cookie-preferences";
+import { SiteAnalytics } from "@/components/site-analytics";
 
 export default async function SiteLayout({
   children,
@@ -33,6 +35,8 @@ export default async function SiteLayout({
 
   return (
     <>
+      <CookiePreferences />
+      <SiteAnalytics />
       <Header
         logoDark={logoDark}
         logoWhite={logoWhite}

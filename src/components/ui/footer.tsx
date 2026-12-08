@@ -113,6 +113,7 @@ export default async function Footer({
   }));
   const footerColumns = [
     {
+      id: "company",
       title: t("company"),
       links: [
         { id: "about", label: t("about"), href: { pathname: "/sobre" } },
@@ -130,6 +131,7 @@ export default async function Footer({
       ],
     },
     {
+      id: "products",
       title: t("products"),
       links: [
         {
@@ -141,6 +143,7 @@ export default async function Footer({
       ],
     },
     {
+      id: "support",
       title: t("support"),
       links: [
         { id: "help", label: t("helpCenter"), href: { pathname: "/suporte" } },
@@ -162,6 +165,7 @@ export default async function Footer({
 
   const legalLinks = legalPages.map((page) => ({
     id: page.href ?? page.slug,
+    analyticsId: page.slug,
     label: page.title,
     href:
       page.kind === "LINK"
@@ -171,7 +175,7 @@ export default async function Footer({
   }));
 
   return (
-    <footer className="bg-footer">
+    <footer className="bg-footer" data-analytics-section="footer">
       <div className="mx-auto flex w-full max-w-360 flex-col gap-9 px-5 py-6 lg:px-42.5">
         <div className="flex flex-col gap-9 lg:flex-row lg:flex-wrap lg:justify-between">
           <div className="max-w-63.25">
@@ -187,10 +191,12 @@ export default async function Footer({
 
             {socialLinks.length > 0 && (
               <div className="mt-4 flex items-center gap-3">
-                {socialLinks.map(({ label, href, icon }) => (
+                {socialLinks.map(({ label, href, icon }, index) => (
                   <a
                     key={label}
                     href={href}
+                    data-analytics-id={`footer-social-${label.toLowerCase()}`}
+                    data-analytics-position={index + 1}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
@@ -203,15 +209,17 @@ export default async function Footer({
             )}
           </div>
 
-          {footerColumns.map(({ title, links }) => (
-            <div key={title} className="flex min-w-32 flex-col gap-3">
+          {footerColumns.map(({ id: columnId, title, links }) => (
+            <div key={columnId} className="flex min-w-32 flex-col gap-3">
               <span className="mb-1 font-sans text-base font-medium text-white uppercase">
                 {title}
               </span>
-              {links.map(({ id, label, href }) => (
+              {links.map(({ id, label, href }, index) => (
                 <Link
                   key={id}
                   href={href}
+                  data-analytics-id={`footer-${columnId}-${id}`}
+                  data-analytics-position={index + 1}
                   className="text-base text-text-subtle-dark transition-colors hover:text-white hover:underline"
                 >
                   {label}
@@ -228,28 +236,34 @@ export default async function Footer({
 
           {legalLinks.length > 0 && (
             <div className="flex flex-wrap items-center gap-y-1 text-sm font-medium text-text-subtle-dark">
-              {legalLinks.map(({ id, label, href, external }, index) => (
-                <div key={id} className="flex items-center">
-                  {index > 0 ? <span className="px-2">|</span> : null}
-                  {external ? (
-                    <a
-                      href={href as string}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="transition-colors hover:text-white"
-                    >
-                      {label}
-                    </a>
-                  ) : (
-                    <Link
-                      href={href as never}
-                      className="transition-colors hover:text-white"
-                    >
-                      {label}
-                    </Link>
-                  )}
-                </div>
-              ))}
+              {legalLinks.map(
+                ({ id, analyticsId, label, href, external }, index) => (
+                  <div key={id} className="flex items-center">
+                    {index > 0 ? <span className="px-2">|</span> : null}
+                    {external ? (
+                      <a
+                        href={href as string}
+                        data-analytics-id={`footer-legal-${analyticsId}`}
+                        data-analytics-position={index + 1}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="transition-colors hover:text-white"
+                      >
+                        {label}
+                      </a>
+                    ) : (
+                      <Link
+                        href={href as never}
+                        data-analytics-id={`footer-legal-${analyticsId}`}
+                        data-analytics-position={index + 1}
+                        className="transition-colors hover:text-white"
+                      >
+                        {label}
+                      </Link>
+                    )}
+                  </div>
+                ),
+              )}
             </div>
           )}
         </div>

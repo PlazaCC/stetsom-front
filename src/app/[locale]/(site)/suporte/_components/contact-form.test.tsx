@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
+  recordSiteEvent: vi.fn(),
   result: { ok: true } as Record<string, unknown>,
 }));
 vi.mock("./actions", () => ({ submitContact: mocks.submit }));
+vi.mock("@/lib/analytics", () => ({ recordSiteEvent: mocks.recordSiteEvent }));
 vi.mock("next-intl", () => ({
   useTranslations: () =>
     Object.assign((key: string) => key, {
@@ -35,6 +37,7 @@ const departments = [
 describe("ContactForm", () => {
   beforeEach(() => {
     mocks.submit.mockReset().mockImplementation(async () => mocks.result);
+    mocks.recordSiteEvent.mockReset();
     mocks.result = { ok: true };
   });
 
@@ -74,6 +77,14 @@ describe("ContactForm", () => {
       }),
     );
     expect(await screen.findByText("successTitle")).toBeInTheDocument();
+    expect(mocks.recordSiteEvent.mock.calls).toEqual([
+      ["form_start", { source: "contact" }],
+      ["form_attempt", { department: "suporte", source: "contact" }],
+      ["form_submit", { department: "suporte", source: "contact" }],
+    ]);
+    expect(JSON.stringify(mocks.recordSiteEvent.mock.calls)).not.toMatch(
+      /Ana|ana@example\.com|11999990000|Preciso de ajuda/,
+    );
     fireEvent.click(screen.getByRole("button", { name: "sendAnother" }));
     expect(screen.getByLabelText("nameLabel")).toBeInTheDocument();
   });
@@ -110,6 +121,21 @@ describe("ContactForm", () => {
     );
     expect(await screen.findByText("errors.validation")).toBeInTheDocument();
     expect(screen.getAllByRole("alert")).toHaveLength(3);
+    expect(mocks.recordSiteEvent.mock.calls).toEqual([
+      ["form_start", { source: "contact" }],
+      ["form_attempt", { department: "geral", source: "contact" }],
+      [
+        "form_error",
+        {
+          department: "geral",
+          errorCode: "VALIDATION_ERROR",
+          source: "contact",
+        },
+      ],
+    ]);
+    expect(JSON.stringify(mocks.recordSiteEvent.mock.calls)).not.toMatch(
+      /Bia|bia@example\.com|Olá/,
+    );
     fireEvent.change(screen.getByLabelText("emailLabel"), {
       target: { value: "bia@stetsom.com" },
     });

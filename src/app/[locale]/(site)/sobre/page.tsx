@@ -39,7 +39,11 @@ export default async function SobrePage() {
   const factoryData = getPageBlock<AboutFactoryBlockData>(blocks, "jobs-cta");
 
   return (
-    <div>
+    <div
+      data-analytics-content-id={
+        pageRes.id ? `cms-page:${pageRes.id}` : undefined
+      }
+    >
       {!heroData.hidden && (
         <AboutHeroSection
           locale={locale}

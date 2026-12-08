@@ -9,11 +9,12 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ProductCardItem } from "@/api/stetsom/model";
+import { recordSiteEvent } from "@/lib/analytics";
 
 /** Minimal product shape the compare flow needs to seed a column. */
 export type ComparePreview = Pick<
   ProductCardItem,
-  "slug" | "name" | "category" | "thumbnail_url"
+  "id" | "slug" | "name" | "category" | "thumbnail_url"
 >;
 
 export type CompareMode = "idle" | "comparing";
@@ -73,11 +74,13 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
   );
 
   const openCompare = useCallback((product: ComparePreview) => {
+    recordSiteEvent("compare", { context: "open", productId: product.id });
     setSlots([product.slug, null]);
     setMode("comparing");
   }, []);
 
   const openCompareEmpty = useCallback(() => {
+    recordSiteEvent("compare", { context: "open_empty" });
     setSlots([null, null]);
     setMode("comparing");
   }, []);
@@ -89,6 +92,11 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
 
   const setSlot = useCallback(
     (index: CompareSlotIndex, product: ComparePreview) => {
+      recordSiteEvent("compare", {
+        context: "add",
+        productId: product.id,
+        comparisonSize: index + 1,
+      });
       setSlots((prev) => {
         const next: [string | null, string | null] = [...prev];
         next[index] = product.slug;
@@ -102,6 +110,10 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clearSlot = useCallback((index: CompareSlotIndex) => {
+    recordSiteEvent("compare", {
+      context: "remove",
+      comparisonSize: index + 1,
+    });
     setSlots((prev) => {
       const next: [string | null, string | null] = [...prev];
       next[index] = null;

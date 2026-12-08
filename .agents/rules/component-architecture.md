@@ -17,6 +17,9 @@ applyTo: 'src/**/*.{ts,tsx}'
   use early-return components.
 - Components shared by two Admin features belong in
   `src/app/admin/_components/`, never in a feature's `_components/` folder.
+- Keep one source of truth for repeated UI behavior. Reuse an existing component
+  or extract a shared one when multiple real call sites need it; avoid speculative
+  abstractions that add indirection without reducing duplication.
 
 ## Folder Structure — Three Destinations
 

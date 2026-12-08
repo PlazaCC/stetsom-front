@@ -112,6 +112,7 @@ describe("SupportPageView", () => {
     render(
       <SupportPageView
         editable
+        analyticsContentId="cms-page:support-123"
         data={{
           ...baseData,
           blocks: [
@@ -141,6 +142,9 @@ describe("SupportPageView", () => {
       />,
     );
 
+    expect(
+      document.querySelector("[data-analytics-content-id]"),
+    ).toHaveAttribute("data-analytics-content-id", "cms-page:support-123");
     expect(screen.getByLabelText("Hero de suporte")).toHaveTextContent(
       "/support.webp:Conte com a gente",
     );

@@ -1,6 +1,7 @@
 import type { LibraryAsset } from "@/api/stetsom/model";
 import { LibraryAssetType } from "@/api/stetsom/model";
 import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
+import { formatAdminInstant } from "@/lib/admin-datetime";
 import {
   BadgeCheck,
   Box,
@@ -311,9 +312,11 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
-export function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("pt-BR");
+export function formatDate(
+  iso: string,
+  timeZone = "America/Sao_Paulo",
+): string {
+  return formatAdminInstant(iso, timeZone, { dateStyle: "short" });
 }
 
 export function assetAltText(asset: LibraryAsset): string {

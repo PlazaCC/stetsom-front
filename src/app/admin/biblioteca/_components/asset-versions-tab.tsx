@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { Trash2, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { formatBytes, formatDate } from "./lib";
+import { useAdminTimeZone } from "@/lib/admin-datetime";
 
 const IMAGE_ASSET_TYPES = new Set<LibraryAssetType>([
   LibraryAssetType.IMAGE,
@@ -56,6 +57,7 @@ interface AssetVersionsTabProps {
  * it gets superseded.
  */
 export function AssetVersionsTab({ asset, onUploaded }: AssetVersionsTabProps) {
+  const timeZone = useAdminTimeZone();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -120,7 +122,7 @@ export function AssetVersionsTab({ asset, onUploaded }: AssetVersionsTabProps) {
                 )}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {formatDate(version.created_at)} ·{" "}
+                {formatDate(version.created_at, timeZone)} ·{" "}
                 {formatBytes(version.size_bytes)}
                 {version.width && version.height
                   ? ` · ${version.width}×${version.height}`

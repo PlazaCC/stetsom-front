@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
   useGetApiAudit: (...args: unknown[]) => {
     mocks.auditCalls.push(args);
     return mocks.auditResult;

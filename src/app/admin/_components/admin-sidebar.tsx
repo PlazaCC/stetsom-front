@@ -1,75 +1,17 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useGetApiAuthMe } from "@/api/stetsom";
 import { useRouter } from "next/navigation";
-import {
-  Archive,
-  BarChart2,
-  Building2,
-  ChevronDown,
-  Clock,
-  ExternalLink,
-  FileText,
-  Home,
-  Image,
-  LayoutGrid,
-  LayoutTemplate,
-  Layers,
-  ListChecks,
-  LogOut,
-  Mail,
-  Package,
-  Settings,
-  Tags,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { BarChart2, ChevronDown, ExternalLink, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-
-interface NavLeaf {
-  href: string;
-  label: string;
-  icon?: LucideIcon;
-  exact?: boolean;
-}
-
-interface NavNode extends NavLeaf {
-  children?: NavLeaf[];
-}
-
-const MAIN_NAV: NavNode[] = [
-  { href: "/admin", label: "Home", icon: Home, exact: true },
-  {
-    href: "/admin/produtos",
-    label: "Catálogo",
-    icon: LayoutGrid,
-    children: [
-      { href: "/admin/produtos", label: "Produtos", icon: Package },
-      { href: "/admin/categorias", label: "Categorias", icon: Tags },
-      { href: "/admin/linhas", label: "Linhas", icon: Layers },
-      { href: "/admin/templates", label: "Templates", icon: LayoutTemplate },
-      { href: "/admin/atributos", label: "Atributos", icon: ListChecks },
-      {
-        href: "/admin/grupos-atributos",
-        label: "Grupos de atributos",
-        icon: Layers,
-      },
-    ],
-  },
-  { href: "/admin/paginas", label: "Páginas", icon: FileText },
-  { href: "/admin/biblioteca", label: "Biblioteca", icon: Archive },
-  { href: "/admin/banners", label: "Banners", icon: Image },
-  { href: "/admin/parceiros", label: "Parceiros", icon: Building2 },
-];
-
-const BOTTOM_NAV: NavNode[] = [
-  { href: "/admin/usuarios", label: "Usuários", icon: Users },
-  { href: "/admin/historico", label: "Histórico", icon: Clock },
-  { href: "/admin/mensagens", label: "Central de contato", icon: Mail },
-  { href: "/admin/configuracoes", label: "Opções", icon: Settings },
-];
+import {
+  getAuthorizedNavigation,
+  type NavLeaf,
+  type NavNode,
+} from "./admin-navigation";
 
 function isItemActive(pathname: string, href: string, exact?: boolean) {
   return exact ? pathname === href : pathname.startsWith(href);
@@ -180,6 +122,8 @@ export function AdminSidebar({
   onClose?: () => void;
 }) {
   const router = useRouter();
+  const currentUser = useGetApiAuthMe();
+  const navigation = getAuthorizedNavigation(currentUser.data?.role);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -219,11 +163,11 @@ export function AdminSidebar({
           <p className="mb-2 px-2 text-xs font-medium text-foreground/50">
             Funções
           </p>
-          <NavItems items={MAIN_NAV} onClose={onClose} />
+          <NavItems items={navigation.main} onClose={onClose} />
         </nav>
 
         <div className="border-t border-border px-2 py-2">
-          <NavItems items={BOTTOM_NAV} onClose={onClose} />
+          <NavItems items={navigation.bottom} onClose={onClose} />
           <Link
             href="/"
             target="_blank"

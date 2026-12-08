@@ -19,6 +19,7 @@ import {
   patchApiBannersId,
   patchApiBannersIdPosition,
   useGetApiBanners,
+  useGetApiAuthMe,
 } from "@/api/stetsom";
 import type { PatchApiBannersIdBodyStatus } from "@/api/stetsom/model";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -32,12 +33,15 @@ import {
   type FilterChip,
 } from "@/app/admin/_components/crud/filter-chips";
 import { formatDateRange } from "./banner-form";
+import { getEffectiveBannerStatus } from "@/lib/banner-availability";
 
 const EMPTY_BANNERS: Banner[] = [];
 
 export function BannersContent() {
   const queryClient = useQueryClient();
   const toast = useAdminToast();
+  const profile = useGetApiAuthMe();
+  const timeZone = profile.data?.time_zone ?? "America/Sao_Paulo";
   const [inputValue, setInputValue] = useState("");
   const [search, setSearch] = useState("");
   const [locale, setLocale] = useState<GetApiBannersParams["locale"]>();
@@ -54,6 +58,7 @@ export function BannersContent() {
     q: search || undefined,
   });
   const banners = data?.items ?? EMPTY_BANNERS;
+  const now = new Date();
   const hasFilters = Boolean(locale || status || inputValue || search);
   const chips: FilterChip[] = [
     ...(locale
@@ -231,24 +236,37 @@ export function BannersContent() {
       key: "display_from",
       header: "Exibição",
       render: (banner) => {
-        if (banner.status === "ACTIVE")
-          return <StatusBadge status="ACTIVE" label="Visível" />;
-        if (banner.status === "INACTIVE")
-          return <StatusBadge status="INACTIVE" label="Inativo" />;
         const dateRange = formatDateRange(
           banner.display_from,
           banner.display_until,
+          timeZone,
         );
+        const effectiveStatus = getEffectiveBannerStatus(banner, now);
+        const label =
+          effectiveStatus === "ACTIVE"
+            ? "Visível"
+            : effectiveStatus === "INACTIVE"
+              ? banner.status === "SCHEDULED"
+                ? "Encerrado"
+                : "Inativo"
+              : "Agendado";
         return (
-          <StatusBadge
-            status="SCHEDULED"
-            label={dateRange === "—" ? "Agendado" : dateRange}
-            tooltip={
-              dateRange === "—"
-                ? "Agendado sem período definido"
-                : "Período agendado"
-            }
-          />
+          <div className="min-w-0 space-y-1">
+            <StatusBadge
+              status={effectiveStatus}
+              label={label}
+              tooltip={
+                dateRange === "—"
+                  ? "Agendado sem período definido"
+                  : `${label}: ${dateRange}`
+              }
+            />
+            {dateRange !== "—" && (
+              <p className="max-w-56 text-xs text-muted-foreground">
+                {dateRange}
+              </p>
+            )}
+          </div>
         );
       },
     },

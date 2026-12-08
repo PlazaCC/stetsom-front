@@ -186,6 +186,7 @@ export function Header({
   return (
     <>
       <motion.header
+        data-analytics-section="header"
         className="fixed top-0 z-50 w-full"
         animate={{
           backgroundColor: isWhite
@@ -220,6 +221,8 @@ export function Header({
           <div className="flex items-center gap-20">
             <Link
               href={{ pathname: "/" }}
+              data-analytics-id="header-logo"
+              data-analytics-position="1"
               className="absolute left-1/2 shrink-0 -translate-x-1/2 xl:static xl:translate-x-0"
             >
               <Logo
@@ -231,8 +234,14 @@ export function Header({
             </Link>
 
             <nav className="hidden items-center gap-10 xl:flex">
-              {NAV_LINKS.map(({ href, labelKey }) => (
-                <DesktopNavLink key={labelKey} href={href} isWhite={isWhite}>
+              {NAV_LINKS.map(({ href, labelKey }, index) => (
+                <DesktopNavLink
+                  key={labelKey}
+                  href={href}
+                  isWhite={isWhite}
+                  analyticsId={`header-${labelKey}`}
+                  position={index + 2}
+                >
                   {t(labelKey)}
                 </DesktopNavLink>
               ))}
@@ -310,11 +319,13 @@ export function Header({
                   <div className="my-3 border-t border-border" />
 
                   {/* Nav links */}
-                  {NAV_LINKS.map(({ href, labelKey }) => (
+                  {NAV_LINKS.map(({ href, labelKey }, index) => (
                     <MobileNavLink
                       key={labelKey}
                       href={href}
                       onClick={closePanels}
+                      analyticsId={`header-${labelKey}`}
+                      position={index + 2}
                     >
                       {t(labelKey)}
                     </MobileNavLink>
@@ -333,6 +344,8 @@ export function Header({
                     {whatsappNumber && (
                       <a
                         href={`https://wa.me/${whatsappNumber}`}
+                        data-analytics-id="header-whatsapp-mobile"
+                        data-analytics-position="5"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex h-8 shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-4 text-white transition-colors hover:bg-brand/90"
@@ -375,10 +388,14 @@ function DesktopNavLink({
   href,
   children,
   isWhite,
+  analyticsId,
+  position,
 }: {
   href: HeaderHref;
   children: string;
   isWhite: boolean;
+  analyticsId: string;
+  position: number;
 }) {
   const pathname = usePathname();
   const active =
@@ -389,6 +406,8 @@ function DesktopNavLink({
   return (
     <Link
       href={href}
+      data-analytics-id={analyticsId}
+      data-analytics-position={position}
       className={cn(
         "border-b-2 font-sans text-lg transition-colors",
         isWhite
@@ -411,10 +430,14 @@ function MobileNavLink({
   href,
   children,
   onClick,
+  analyticsId,
+  position,
 }: {
   href: HeaderHref;
   children: string;
   onClick: () => void;
+  analyticsId: string;
+  position: number;
 }) {
   const pathname = usePathname();
   const active =
@@ -426,6 +449,8 @@ function MobileNavLink({
     <Link
       href={href}
       onClick={onClick}
+      data-analytics-id={analyticsId}
+      data-analytics-position={position}
       className={cn(
         "block py-3 font-sans-condensed text-lg capitalize transition-colors",
         active

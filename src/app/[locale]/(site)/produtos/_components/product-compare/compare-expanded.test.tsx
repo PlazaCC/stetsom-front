@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   close: vi.fn(),
   setSlot: vi.fn(),
   clearSlot: vi.fn(),
+  recordSiteEvent: vi.fn(),
   results: {} as Record<string, { data?: unknown; isError?: boolean }>,
 }));
 
@@ -28,6 +29,9 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@/api/stetsom/endpoints/products-public/products-public", () => ({
   getApiProductsSlug: vi.fn(),
+}));
+vi.mock("@/lib/analytics", () => ({
+  recordSiteEvent: mocks.recordSiteEvent,
 }));
 vi.mock("./compare-provider", () => ({
   useCompareContext: () => ({
@@ -61,7 +65,7 @@ vi.mock("./compare-column-selector", () => ({
     categoryName: string | null;
     awaitingCategory: boolean;
     excludeSlugs: string[];
-    onSelect: (product: { slug: string }) => void;
+    onSelect: (product: { id: string; slug: string }) => void;
   }) => (
     <section>
       <p data-awaiting-category={awaitingCategory}>
@@ -69,7 +73,7 @@ vi.mock("./compare-column-selector", () => ({
           (awaitingCategory ? "Carregando categoria" : "Todas as categorias")}
       </p>
       <p>Ignorar {excludeSlugs.join(",")}</p>
-      <button onClick={() => onSelect({ slug: "beta" })}>
+      <button onClick={() => onSelect({ id: "beta-id", slug: "beta" })}>
         Selecionar produto beta
       </button>
     </section>
@@ -119,6 +123,7 @@ const product = (
 ) => ({
   category,
   product: {
+    id: name,
     name,
     description: "Detalhes",
     images: [
@@ -172,6 +177,7 @@ describe("CompareExpanded", () => {
     mocks.slots = ["alpha", null];
     for (const fn of [mocks.close, mocks.setSlot, mocks.clearSlot])
       fn.mockReset();
+    mocks.recordSiteEvent.mockReset();
     mocks.results = { alpha: { data: product("Amplificador") } };
   });
 
@@ -198,9 +204,28 @@ describe("CompareExpanded", () => {
     fireEvent.click(
       screen.getAllByRole("button", { name: "Selecionar produto beta" })[0]!,
     );
-    expect(mocks.setSlot).toHaveBeenCalledWith(1, { slug: "beta" });
+    expect(mocks.setSlot).toHaveBeenCalledWith(1, {
+      id: "beta-id",
+      slug: "beta",
+    });
     fireEvent.click(screen.getByRole("button", { name: "Close comparison" }));
     expect(mocks.close).toHaveBeenCalled();
+  });
+
+  it("records a stable product set after both product records load", () => {
+    mocks.slots = ["alpha", "beta"];
+    mocks.results = {
+      alpha: { data: product("z-last") },
+      beta: { data: product("a-first") },
+    };
+
+    render(<CompareExpanded />);
+
+    expect(mocks.recordSiteEvent).toHaveBeenCalledWith("compare", {
+      context: "compare",
+      productSet: "a-first,z-last",
+      comparisonSize: 2,
+    });
   });
 
   it("shows skeleton and error replacement states for unloaded selected slots", () => {

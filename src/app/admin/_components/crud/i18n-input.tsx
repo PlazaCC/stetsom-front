@@ -25,7 +25,7 @@ interface I18nInputProps {
   /** Locale that satisfies native required validation; `any` is validated as a group. */
   requiredLocale?: Locale | "any";
   multiline?: boolean;
-  placeholder?: string;
+  placeholder?: string | Partial<Record<Locale, string>>;
   /** Native input type for single-line fields (e.g. `url`). */
   type?: "text" | "url";
   /** Locales whose value failed validation — flags the tab and the input. */
@@ -116,6 +116,10 @@ export function I18nInput({
           (loc) => {
             const fieldValue =
               (loc.id === "pt" ? current.pt : current[loc.id]) ?? "";
+            const localePlaceholder =
+              typeof placeholder === "string"
+                ? placeholder
+                : placeholder?.[loc.id];
             const isInvalid = Boolean(invalid?.[loc.id] || errors?.[loc.id]);
             return (
               <TabsContent key={loc.id} value={loc.id} keepMounted={false}>
@@ -133,7 +137,7 @@ export function I18nInput({
                         : undefined
                     }
                     name={fieldPath ? `${fieldPath}.${loc.id}` : undefined}
-                    placeholder={placeholder}
+                    placeholder={localePlaceholder}
                     value={fieldValue}
                     onChange={(e) => {
                       onClearError?.(loc.id);
@@ -154,7 +158,7 @@ export function I18nInput({
                         : undefined
                     }
                     name={fieldPath ? `${fieldPath}.${loc.id}` : undefined}
-                    placeholder={placeholder}
+                    placeholder={localePlaceholder}
                     value={fieldValue}
                     onChange={(e) => {
                       onClearError?.(loc.id);

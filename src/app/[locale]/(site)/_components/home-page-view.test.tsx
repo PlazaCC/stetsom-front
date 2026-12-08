@@ -124,8 +124,17 @@ describe("HomePageView", () => {
       ] as NoveltyCategory[],
     };
 
-    render(<HomePageView data={data} editable />);
+    render(
+      <HomePageView
+        data={data}
+        analyticsContentId="cms-page:home-123"
+        editable
+      />,
+    );
 
+    expect(
+      document.querySelector("[data-analytics-content-id]"),
+    ).toHaveAttribute("data-analytics-content-id", "cms-page:home-123");
     expect(screen.getByLabelText("Banners carregados")).toHaveTextContent("1");
     expect(screen.getByLabelText("Categorias em destaque")).toHaveTextContent(
       "1",

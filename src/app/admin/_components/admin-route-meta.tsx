@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -29,7 +30,33 @@ interface RouteMetaValue {
   setLabel: (href: string, label: string | undefined) => void;
   stepTabs: HeaderStepTabs | null;
   setStepTabs: (value: HeaderStepTabs | null) => void;
+  toolbarStore: HeaderToolbarStore;
 }
+
+interface HeaderToolbarStore {
+  getSnapshot: () => ReactNode | null;
+  subscribe: (listener: () => void) => () => void;
+  set: (value: ReactNode | null) => void;
+}
+
+function createHeaderToolbarStore(): HeaderToolbarStore {
+  let current: ReactNode | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => current,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set: (value) => {
+      if (Object.is(current, value)) return;
+      current = value;
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+
+const EMPTY_TOOLBAR_STORE = createHeaderToolbarStore();
 
 const RouteMetaContext = createContext<RouteMetaValue | null>(null);
 
@@ -41,7 +68,9 @@ const RouteMetaContext = createContext<RouteMetaValue | null>(null);
 export function AdminRouteMetaProvider({ children }: { children: ReactNode }) {
   const [labels, setLabels] = useState<RouteLabels>({});
   const [stepTabs, setStepTabs] = useState<HeaderStepTabs | null>(null);
+  const [toolbarStore] = useState(createHeaderToolbarStore);
 
+  // Stable identity prevents route label registration effects from looping.
   const setLabel = useCallback((href: string, label: string | undefined) => {
     setLabels((prev) => {
       if (label === undefined) {
@@ -57,7 +86,7 @@ export function AdminRouteMetaProvider({ children }: { children: ReactNode }) {
 
   return (
     <RouteMetaContext.Provider
-      value={{ labels, setLabel, stepTabs, setStepTabs }}
+      value={{ labels, setLabel, stepTabs, setStepTabs, toolbarStore }}
     >
       {children}
     </RouteMetaContext.Provider>
@@ -70,6 +99,27 @@ export function useRouteLabels(): RouteLabels {
 
 export function useHeaderStepTabs(): HeaderStepTabs | null {
   return useContext(RouteMetaContext)?.stepTabs ?? null;
+}
+
+export function useHeaderToolbar(): ReactNode | null {
+  const store =
+    useContext(RouteMetaContext)?.toolbarStore ?? EMPTY_TOOLBAR_STORE;
+  return useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getSnapshot,
+  );
+}
+
+/** Register route-owned controls inside the shared CMS header. */
+export function useRegisterHeaderToolbar(value: ReactNode | null) {
+  const store = useContext(RouteMetaContext)?.toolbarStore;
+
+  useEffect(() => {
+    store?.set(value);
+  }, [store, value]);
+
+  useEffect(() => () => store?.set(null), [store]);
 }
 
 /**

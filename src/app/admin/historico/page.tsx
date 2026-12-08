@@ -13,6 +13,7 @@ import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
 import { useGetApiAudit } from "@/api/stetsom";
 import type { AuditEntry } from "@/api/stetsom/model";
 import { cn } from "@/lib/utils";
+import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
 import { Filter, History } from "lucide-react";
 import { useState } from "react";
 
@@ -37,60 +38,63 @@ const ENTITY_OPTIONS = Object.keys(ENTITY_LABELS);
 
 const PAGE_SIZE = 20;
 
-const columns: AdminTableColumn<AuditEntry>[] = [
-  {
-    key: "user_name",
-    header: "Usuário",
-    render: (e) => (
-      <div className="flex items-center gap-2.5">
-        <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold text-foreground">
-          {e.user_avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={e.user_avatar}
-              alt={e.user_name}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            e.user_name.charAt(0).toUpperCase()
-          )}
+function makeColumns(timeZone: string): AdminTableColumn<AuditEntry>[] {
+  return [
+    {
+      key: "user_name",
+      header: "Usuário",
+      render: (e) => (
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold text-foreground">
+            {e.user_avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={e.user_avatar}
+                alt={e.user_name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              e.user_name.charAt(0).toUpperCase()
+            )}
+          </div>
+          <span className="text-sm font-medium text-foreground">
+            {e.user_name}
+          </span>
         </div>
-        <span className="text-sm font-medium text-foreground">
-          {e.user_name}
+      ),
+    },
+    {
+      key: "action",
+      header: "Ação",
+      render: (e) => <StatusBadge status={e.action} />,
+    },
+    {
+      key: "action_sentence",
+      header: "Detalhe",
+      render: (e) => (
+        <span className="text-sm text-foreground">{e.action_sentence}</span>
+      ),
+    },
+    {
+      key: "created_at",
+      header: "Data",
+      render: (e) => (
+        <span className="text-xs text-muted-foreground">
+          {formatAdminInstant(e.created_at, timeZone, {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
         </span>
-      </div>
-    ),
-  },
-  {
-    key: "action",
-    header: "Ação",
-    render: (e) => <StatusBadge status={e.action} />,
-  },
-  {
-    key: "action_sentence",
-    header: "Detalhe",
-    render: (e) => (
-      <span className="text-sm text-foreground">{e.action_sentence}</span>
-    ),
-  },
-  {
-    key: "created_at",
-    header: "Data",
-    render: (e) => (
-      <span className="text-xs text-muted-foreground">
-        {new Date(e.created_at).toLocaleString("pt-BR", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })}
-      </span>
-    ),
-  },
-];
+      ),
+    },
+  ];
+}
 
 export default function AdminHistoricoPage() {
+  const timeZone = useAdminTimeZone();
   const [entity, setEntity] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -109,7 +113,7 @@ export default function AdminHistoricoPage() {
   return (
     <AdminPageLayout>
       <AdminDataTable
-        columns={columns}
+        columns={makeColumns(timeZone)}
         data={entries}
         isLoading={audit.isLoading}
         keyExtractor={(e) => e.id}

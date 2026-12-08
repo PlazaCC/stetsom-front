@@ -4,6 +4,7 @@ import { RichText } from "@/components/editor/block-text/rich-text";
 
 import type { HeroBannerSlide } from "@/api/stetsom/model";
 import { Link } from "@/i18n/navigation";
+import { recordSiteEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { AudioLines } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -26,8 +27,27 @@ export default function HeroCarousel({ slides }: Readonly<HeroCarouselProps>) {
   const t = useTranslations("HeroCarousel");
   const shouldLoop = slides.length > 1;
   const paginationRef = useRef<HTMLDivElement | null>(null);
+  const reportedImpressions = useRef(new Set<string>());
   const interval = 5000;
   const modules = [Autoplay, Pagination, A11y];
+  const trackImpression = (index: number) => {
+    const slide = slides[index];
+    if (!slide || reportedImpressions.current.has(slide.id)) return;
+    reportedImpressions.current.add(slide.id);
+    recordSiteEvent("content_impression", {
+      elementId: slide.id,
+      section: "hero-banner",
+      position: index + 1,
+    });
+  };
+  const trackClick = (slide: HeroBannerSlide, index: number) => {
+    recordSiteEvent("content_click", {
+      elementId: slide.id,
+      section: "hero-banner",
+      position: index + 1,
+      destination: slide.product_slug ? "product" : "external",
+    });
+  };
 
   if (slides.length === 0) {
     return (
@@ -65,6 +85,7 @@ export default function HeroCarousel({ slides }: Readonly<HeroCarouselProps>) {
         className="h-full w-full"
         modules={modules}
         onSwiper={(swiper) => {
+          trackImpression(swiper.realIndex);
           if (!paginationRef.current) return;
 
           swiper.params.pagination = {
@@ -78,6 +99,7 @@ export default function HeroCarousel({ slides }: Readonly<HeroCarouselProps>) {
           swiper.pagination.render();
           swiper.pagination.update();
         }}
+        onSlideChange={(swiper) => trackImpression(swiper.realIndex)}
         autoplay={
           shouldLoop
             ? {
@@ -144,6 +166,7 @@ export default function HeroCarousel({ slides }: Readonly<HeroCarouselProps>) {
                   }}
                   className="relative block h-full w-full"
                   aria-label={t("openBanner", { index: index + 1 })}
+                  onClick={() => trackClick(slide, index)}
                 >
                   {bannerContent}
                 </Link>
@@ -152,6 +175,7 @@ export default function HeroCarousel({ slides }: Readonly<HeroCarouselProps>) {
                   href={slide.link_url}
                   className="relative block h-full w-full"
                   aria-label={t("openBanner", { index: index + 1 })}
+                  onClick={() => trackClick(slide, index)}
                 >
                   {bannerContent}
                 </a>

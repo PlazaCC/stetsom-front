@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AdminConfirmDialog } from "./crud/admin-confirm-dialog";
+import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
 
 /** How long before the session ends the editor is warned. */
 const WARN_BEFORE_MS = 10 * 60 * 1000;
@@ -48,6 +49,7 @@ async function fetchSessionEnd(): Promise<number | null> {
  * a sign-in made elsewhere clears the warning.
  */
 export function SessionExpiryWarning() {
+  const timeZone = useAdminTimeZone();
   const [endsAt, setEndsAt] = useState<number | null>(null);
   // The session end the warning was raised for, and the one it was put
   // aside for. A new sign-in brings a new end, which starts over.
@@ -96,7 +98,7 @@ export function SessionExpiryWarning() {
   const endTime =
     endsAt === null
       ? ""
-      : new Date(endsAt).toLocaleTimeString("pt-BR", {
+      : formatAdminInstant(new Date(endsAt), timeZone, {
           hour: "2-digit",
           minute: "2-digit",
         });

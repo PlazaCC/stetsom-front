@@ -302,6 +302,7 @@
       "currentLocation": "Mi ubicación actual",
       "emptyStateHint": "Ingrese su ubicación o navegue el mapa para encontrar centros de servicio técnico",
       "showAll": "Mostrar todos",
+      "directions": "Cómo llegar",
       "emptyNetworkTitle": "Atención donde la necesite",
       "emptyNetworkDescription": "Póngase en contacto con nuestro equipo para recibir orientación sobre asistencia técnica.",
       "locationTimeout": "La búsqueda de tu ubicación tardó demasiado. Inténtalo de nuevo.",

@@ -1,6 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import type { Banner } from "@/api/stetsom/model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
+}));
+
 import { BannersSummaryPanel } from "./banners-summary-panel";
 
 const banner = (overrides: Partial<Banner> = {}) =>

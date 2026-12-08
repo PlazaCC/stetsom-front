@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   apiError: vi.fn(),
 }));
 vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
   deleteApiLibraryIdVersionsVersionId: mocks.remove,
 }));
 vi.mock("@/hooks/use-upload", () => ({

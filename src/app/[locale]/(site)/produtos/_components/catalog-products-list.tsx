@@ -12,6 +12,10 @@ interface CatalogProductsListProps {
   products: ProductCatalogResponse["items"];
   currentPage: number;
   totalPages: number;
+  categoryId?: string;
+  positionOffset?: number;
+  searchTerm?: string;
+  resultCount?: number;
   onPageChange: (page: number) => void;
   isCatalogEmpty?: boolean;
   isLoading?: boolean;
@@ -22,6 +26,10 @@ export function CatalogProductsList({
   products,
   currentPage,
   totalPages,
+  categoryId,
+  positionOffset = 0,
+  searchTerm,
+  resultCount,
   onPageChange,
   isCatalogEmpty = false,
   isLoading = false,
@@ -70,9 +78,15 @@ export function CatalogProductsList({
                   </div>
                 </div>
               ))
-            : products.map((product) => (
+            : products.map((product, index) => (
                 <ProductCard
                   key={product.id}
+                  analyticsProductId={product.id}
+                  analyticsCategoryId={categoryId}
+                  analyticsPosition={positionOffset + index + 1}
+                  analyticsSource="catalog"
+                  analyticsSearchTerm={searchTerm}
+                  analyticsResultCount={resultCount}
                   name={product.name}
                   category={product.category}
                   variants={product.variants}
@@ -88,6 +102,7 @@ export function CatalogProductsList({
                   variantDirection="column"
                   onCompare={() =>
                     openCompare({
+                      id: product.id,
                       slug: product.slug,
                       name: product.name,
                       category: product.category,

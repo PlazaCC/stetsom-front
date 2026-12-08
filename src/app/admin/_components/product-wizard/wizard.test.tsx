@@ -12,6 +12,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
+}));
 vi.mock("./build-preview-model", () => ({ buildPreviewModel: () => ({}) }));
 vi.mock("./use-wizard-mutations", () => ({
   useWizardMutations: () => ({

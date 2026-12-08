@@ -3,9 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GetApiPartnerLocations200Item } from "@/api/stetsom/model";
 import { OrvalApiError } from "@/api/stetsom/orval-client";
 
-const { geocodeSearch } = vi.hoisted(() => ({ geocodeSearch: vi.fn() }));
+const { geocodeSearch, recordSiteEvent } = vi.hoisted(() => ({
+  geocodeSearch: vi.fn(),
+  recordSiteEvent: vi.fn(),
+}));
 
 vi.mock("@/api/stetsom", () => ({ getApiGeocodeSearch: geocodeSearch }));
+vi.mock("@/lib/analytics", () => ({ recordSiteEvent }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => "en",
@@ -106,6 +110,56 @@ describe("ServiceCentersExplorer", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("offers and measures direct contact and directions for a selected center", () => {
+    render(
+      <ServiceCentersExplorer
+        serviceCenters={[location({ phone: "+55 (11) 3333-4444" })]}
+      />,
+    );
+
+    const callLink = screen.getByRole("link", { name: /\+55 \(11\)/ });
+    expect(callLink).toHaveAttribute("href", "tel:+551133334444");
+    callLink.addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+    });
+    fireEvent.click(callLink);
+
+    const directionsLink = screen.getByRole("link", { name: "directions" });
+    expect(directionsLink).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/dir/?api=1&destination=-8.05,-34.9",
+    );
+    directionsLink.addEventListener(
+      "click",
+      (event) => event.preventDefault(),
+      {
+        once: true,
+      },
+    );
+    fireEvent.click(directionsLink);
+
+    expect(recordSiteEvent).toHaveBeenCalledWith(
+      "service_center_select",
+      expect.objectContaining({ unitId: "center-1", source: "list" }),
+    );
+    expect(recordSiteEvent).toHaveBeenCalledWith(
+      "content_click",
+      expect.objectContaining({
+        section: "service-center",
+        destination: "phone",
+        unitId: "center-1",
+      }),
+    );
+    expect(recordSiteEvent).toHaveBeenCalledWith(
+      "content_click",
+      expect.objectContaining({
+        section: "service-center",
+        destination: "directions",
+        unitId: "center-1",
+      }),
+    );
+  });
+
   it("reports overlong searches and clears the query without losing the network", () => {
     render(<ServiceCentersExplorer serviceCenters={[location()]} />);
     const input = screen.getByRole("textbox");
@@ -122,6 +176,7 @@ describe("ServiceCentersExplorer", () => {
   });
 
   it("debounces geocoding and applies a selected suggestion to the map", async () => {
+    recordSiteEvent.mockClear();
     vi.useFakeTimers();
     geocodeSearch.mockResolvedValue({
       results: [
@@ -150,9 +205,65 @@ describe("ServiceCentersExplorer", () => {
     fireEvent.click(screen.getByRole("option"));
 
     expect(screen.getByRole("textbox")).toHaveValue("Recife, PE");
+    expect(recordSiteEvent).toHaveBeenCalledWith(
+      "map_search",
+      expect.objectContaining({
+        region: "Recife, PE, BR",
+        resultCount: 1,
+        outcome: "results_found",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "map select" }));
+    expect(recordSiteEvent).toHaveBeenCalledWith(
+      "service_center_select",
+      expect.objectContaining({
+        region: "Recife, PE, BR",
+        unitRegion: "Recife, PE, BR",
+      }),
+    );
     expect(geocodeSearch).toHaveBeenCalledWith(
       { q: "Re" },
       expect.any(AbortSignal),
+    );
+  });
+
+  it("records city searches that have no matching service centers", async () => {
+    recordSiteEvent.mockClear();
+    vi.useFakeTimers();
+    geocodeSearch.mockResolvedValue({
+      results: [
+        {
+          id: "manaus",
+          displayName: "Manaus, AM",
+          city: "Manaus",
+          state: "AM",
+          country_code: "BR",
+          lat: -3.1,
+          lng: -60,
+          kind: "CITY",
+          match_precision: "EXACT",
+        },
+      ],
+    });
+    render(<ServiceCentersExplorer serviceCenters={[location()]} />);
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Manaus" },
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    fireEvent.click(screen.getByRole("option"));
+
+    expect(recordSiteEvent).toHaveBeenCalledWith(
+      "map_search",
+      expect.objectContaining({
+        region: "Manaus, AM, BR",
+        resultCount: 0,
+        outcome: "no_results",
+      }),
     );
   });
 

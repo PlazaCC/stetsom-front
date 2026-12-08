@@ -110,11 +110,7 @@ function ConfigForm({
         className="space-y-5"
       >
         {activeTab === "identidade-visual" && (
-          <AdminFormSection
-            title="Identidade Visual"
-            description="Logos usadas no cabeçalho e rodapé em todos os idiomas."
-            raw
-          >
+          <AdminFormSection title="Logos do site" raw>
             <AdminFormSectionContent>
               <AdminFormSectionTitle
                 title="Logo clara para fundos escuros"
@@ -178,11 +174,7 @@ function ConfigForm({
         )}
 
         {activeTab === "empresa" && (
-          <AdminFormSection
-            title="Informações da Empresa"
-            description="Dados de contato e identificação exibidos no site."
-            raw
-          >
+          <AdminFormSection title="Contato e endereço" raw>
             <AdminFormSectionContent>
               <div>
                 <AdminLabel htmlFor="company-name">Nome da empresa</AdminLabel>
@@ -249,11 +241,7 @@ function ConfigForm({
         )}
 
         {activeTab === "redes-sociais" && (
-          <AdminFormSection
-            title="Redes Sociais"
-            description="URLs completas dos perfis oficiais."
-            raw
-          >
+          <AdminFormSection title="Perfis oficiais" raw>
             <AdminFormSectionContent>
               <div>
                 <AdminLabel htmlFor="social-instagram">Instagram</AdminLabel>

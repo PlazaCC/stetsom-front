@@ -1,5 +1,5 @@
-import { LegalPagesContent } from "../_components/legal-pages-content";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <LegalPagesContent />;
+  redirect("/admin/paginas-legais");
 }

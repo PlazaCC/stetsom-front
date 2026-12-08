@@ -1,11 +1,46 @@
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   result: { isLoading: false, isError: false, data: undefined as unknown },
+  analytics: { isLoading: false, isError: false, data: undefined as unknown },
+  banners: { isLoading: false, isError: false, data: undefined as unknown },
+  scheduledBanners: {
+    isLoading: false,
+    isError: false,
+    data: undefined as unknown,
+  },
 }));
-vi.mock("@/api/stetsom", () => ({ useGetApiDashboard: () => mocks.result }));
+vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({
+    data: { role: "SUPER_ADMIN", time_zone: "America/Sao_Paulo" },
+  }),
+  useGetApiDashboard: () => mocks.result,
+  useGetApiAnalyticsSummary: () => mocks.analytics,
+  useGetApiBannersActive: () => mocks.banners,
+  useGetApiBanners: () => mocks.scheduledBanners,
+  useGetApiProductsAdmin: () => ({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+  }),
+  useGetApiConfig: () => ({
+    data: { company_name: "Stetsom", company_email: "contato@stetsom.com.br" },
+    isLoading: false,
+    isError: false,
+  }),
+  useGetApiCategoriesAdmin: () => ({
+    data: [{ id: "category-1" }],
+    isLoading: false,
+    isError: false,
+  }),
+  getGetApiProductsAdminIdQueryOptions: (id: string) => ({
+    queryKey: ["scheduled-product", id],
+    queryFn: async () => ({ product: { launch_date: null } }),
+  }),
+}));
 vi.mock("next/link", () => ({
   default: ({
     href,
@@ -27,14 +62,10 @@ const data = {
   title: "Painel",
   subtitle: "Visão geral",
   metrics: [
-    {
-      id: "products",
-      label: "Produtos",
-      value: 12,
-      sub: "Ativos",
-      thumbnail_url: "/metric.webp",
-    },
-    { id: "users", label: "Usuários", value: 3 },
+    { id: "active_products", label: "Ativos", value: 12 },
+    { id: "discontinued_products", label: "Descontinuados", value: 2 },
+    { id: "unread_messages", label: "Mensagens não lidas", value: 3 },
+    { id: "read_messages", label: "Mensagens lidas", value: 6 },
   ],
   recentActivities: [
     {
@@ -103,45 +134,132 @@ const data = {
     },
     { id: "other", href: "/admin/outro", label: "Outra ação", icon: "unknown" },
   ],
-  scheduleItems: [
-    {
-      id: "schedule-1",
-      date: "2026-12-10T12:00:00.000Z",
-      label: "Publicar campanha",
-    },
-  ],
 };
 
 describe("AdminHome", () => {
+  function renderAdminHome() {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
+    return render(
+      <QueryClientProvider client={client}>
+        <AdminHome />
+      </QueryClientProvider>,
+    );
+  }
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-03T12:00:00.000Z"));
     mocks.result = { isLoading: false, isError: false, data };
+    mocks.analytics = {
+      isLoading: false,
+      isError: false,
+      data: {
+        totals: { pageViews: 20, productViews: 8 },
+        daily: [
+          {
+            date: "2026-12-01",
+            pageViews: 20,
+            productViews: 8,
+            materialDownloads: 0,
+            searches: 0,
+            searchesWithoutResults: 0,
+            serviceSearches: 0,
+            serviceSearchesWithoutResults: 0,
+            formSubmissions: 0,
+          },
+        ],
+      },
+    };
+    mocks.banners = {
+      isLoading: false,
+      isError: false,
+      data: { items: [], total: 0 },
+    };
+    mocks.scheduledBanners = {
+      isLoading: false,
+      isError: false,
+      data: {
+        items: [
+          {
+            id: "banner-scheduled",
+            name: "Campanha de dezembro",
+            status: "SCHEDULED",
+            display_from: "2026-12-04T12:00:00.000Z",
+          },
+        ],
+        total: 1,
+      },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ status: "ok", attentionCount: 0 }), {
+            status: 200,
+          }),
+      ),
+    );
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it("shows loading and error feedback", () => {
     mocks.result = { isLoading: true, isError: false, data: undefined };
-    const { rerender } = render(<AdminHome />);
-    expect(screen.getByText("Carregando dashboard...")).toBeInTheDocument();
+    const { rerender } = renderAdminHome();
+    expect(screen.getByText("Carregando painel…")).toBeInTheDocument();
     mocks.result = { isLoading: false, isError: true, data: undefined };
-    rerender(<AdminHome />);
+    rerender(
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            defaultOptions: { queries: { retry: false, gcTime: 0 } },
+          })
+        }
+      >
+        <AdminHome />
+      </QueryClientProvider>,
+    );
     expect(
-      screen.getByText("Não foi possível carregar o dashboard."),
+      screen.getByText("Não foi possível carregar o painel."),
     ).toBeInTheDocument();
   });
 
-  it("renders metrics, relative activities, quick actions and publication schedule", () => {
-    render(<AdminHome />);
+  it("renders the CMS summary, analytics, history and quick actions", () => {
+    renderAdminHome();
     expect(screen.getByRole("heading", { name: "Painel" })).toBeInTheDocument();
-    expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("Produtos")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Produtos" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ativos")).toBeInTheDocument();
+    expect(screen.getByText("Descontinuados")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Banners rotativos" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "E-mails" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Desempenho do site" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Histórico" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("20")).toBeInTheDocument();
     expect(screen.getByText("há 20s")).toBeInTheDocument();
     expect(screen.getByText("há 10min")).toBeInTheDocument();
     expect(screen.getByText("há 4h")).toBeInTheDocument();
     expect(screen.getByText("há 2d")).toBeInTheDocument();
-    expect(screen.getByText(/20 de nov/)).toBeInTheDocument();
-    expect(screen.getAllByText("agora")).toHaveLength(2);
+    expect(
+      screen.getByRole("heading", { name: "Programação" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Banner: Campanha de dezembro"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("agora")).toHaveLength(1);
     expect(
       screen.getByRole("link", { name: "Abrir biblioteca" }),
     ).toHaveAttribute("href", "/admin/biblioteca");
@@ -150,25 +268,59 @@ describe("AdminHome", () => {
       "/admin/outro",
     );
     expect(
-      screen.getByRole("link", { name: /Ver todas as atividades/ }),
-    ).toHaveAttribute("href", "/admin/historico");
-    expect(screen.getByText("Publicar campanha")).toBeInTheDocument();
+      screen
+        .getAllByRole("link")
+        .some((link) => link.getAttribute("href") === "/admin/historico"),
+    ).toBe(true);
+    const aside = screen.getByRole("complementary");
+    const scheduleHeading = screen.getByRole("heading", {
+      name: "Programação",
+    });
+    expect(aside).toContainElement(scheduleHeading);
+    expect(aside).toContainElement(
+      screen.getByRole("heading", { name: "Ações rápidas" }),
+    );
+    expect(aside).not.toContainElement(
+      screen.getByRole("heading", { name: "Histórico" }),
+    );
   });
 
-  it("renders empty activity guidance and omits empty schedule sections", () => {
-    mocks.result.data = { ...data, recentActivities: [], scheduleItems: [] };
-    render(<AdminHome />);
+  it("renders empty activity and schedule guidance", () => {
+    mocks.result.data = {
+      ...data,
+      recentActivities: [],
+    };
+    mocks.scheduledBanners = {
+      isLoading: false,
+      isError: false,
+      data: { items: [], total: 0 },
+    };
+    renderAdminHome();
     expect(
-      screen.getByText("Nenhuma atividade registrada."),
+      screen.getByText("As ações feitas no CMS aparecerão aqui."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("As ações dos usuários no CMS aparecerão aqui."),
+      screen
+        .getAllByRole("link")
+        .some((link) => link.getAttribute("href") === "/admin/historico"),
+    ).toBe(false);
+    expect(screen.getByText("Nenhum item programado.")).toBeInTheDocument();
+  });
+
+  it("keeps analytics failures inside the analytics section", () => {
+    mocks.analytics = { isLoading: false, isError: true, data: undefined };
+
+    renderAdminHome();
+
+    const analyticsSection = screen
+      .getByRole("heading", { name: "Desempenho do site" })
+      .closest("section");
+    expect(analyticsSection).not.toBeNull();
+    expect(
+      screen.getByText("Métricas temporariamente indisponíveis."),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Programação" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: /Ver todas as atividades/ }),
-    ).not.toBeInTheDocument();
+    expect(analyticsSection).toHaveTextContent(
+      "Métricas temporariamente indisponíveis.",
+    );
   });
 });

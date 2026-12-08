@@ -1,4 +1,4 @@
-import type { LatLng } from "@/lib/geocode";
+import type { GeocodeSuggestion, LatLng } from "@/lib/geocode";
 import type { MappablePartnerLocation } from "./service-center-map-data";
 
 export type GeoStatus =
@@ -14,6 +14,39 @@ export type SearchError =
   | "locationSearchInvalid"
   | "locationSearchLimited"
   | "locationSearchUnavailable";
+
+function normalizeRegionPart(value: string | null | undefined) {
+  return value
+    ?.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
+}
+
+export function analyticsSearchRegion(region: GeocodeSuggestion) {
+  return [region.city, region.state, region.country_code]
+    .filter((value): value is string => Boolean(value))
+    .join(", ")
+    .slice(0, 100);
+}
+
+/** Counts service centers in the selected administrative region, never by coordinates. */
+export function countServiceCentersInRegion(
+  locations: MappablePartnerLocation[],
+  region: GeocodeSuggestion,
+) {
+  const city = normalizeRegionPart(region.city);
+  const state = normalizeRegionPart(region.state);
+  const country = normalizeRegionPart(region.country_code);
+  if (!city && !state && !country) return 0;
+
+  return locations.filter(
+    (location) =>
+      (!city || normalizeRegionPart(location.city) === city) &&
+      (!state || normalizeRegionPart(location.state) === state) &&
+      (!country || normalizeRegionPart(location.country_code) === country),
+  ).length;
+}
 
 export function geoStatusFromErrorCode(code: number): GeoStatus {
   if (code === 1) return "denied";

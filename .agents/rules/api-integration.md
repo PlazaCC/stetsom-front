@@ -32,6 +32,14 @@ Two Orval targets generate from the same spec. Both are auto-generated.
 - `admin_token` is HttpOnly — never readable from JS; BFF handles forwarding
 - Logout: `DELETE /api/auth/logout` (stateless; JWT expiry is the security boundary)
 
+## Dates and Time Zones
+
+- API values that represent an instant use ISO 8601 strings in UTC. Persist these as instants; do not replace them with numeric epochs in API contracts.
+- Date-only values use `YYYY-MM-DD` and have no time zone. Keep UTC day boundaries for analytics filters whose API contract defines UTC days.
+- CMS scheduling accepts local date and time in the authenticated user's `time_zone` IANA identifier, converts it to a UTC instant, and sends that ISO value through the generated client.
+- Use the shared date/time picker and `Temporal.ZonedDateTime` for local-to-UTC conversion. Never parse a date-only or local date/time string with `new Date(...)`.
+- Treat missing or invalid user time zones as `America/Sao_Paulo` in display code. A time-zone preference changes display and future input interpretation; it does not rewrite saved instants.
+
 **Auth is enforced upstream, not by listing domains here.** The BFF (`/api/bff/[...path]`) is a transparent proxy — it does not validate the JWT itself. It forwards the `admin_token` cookie as a Bearer header and relies on stetsom-api to return 401 for protected routes. Anonymous requests simply arrive without a token.
 
 To check whether a specific endpoint requires auth:

@@ -141,18 +141,24 @@ vi.mock("./banner-form", async () => {
         </select>
         <input
           aria-label="Início"
-          type="date"
+          type="datetime-local"
           value={draft.display_from}
           onChange={(event) =>
-            onDraftChange("display_from", event.target.value as never)
+            onDraftChange(
+              "display_from",
+              new Date(event.target.value).toISOString() as never,
+            )
           }
         />
         <input
           aria-label="Fim"
-          type="date"
+          type="datetime-local"
           value={draft.display_until}
           onChange={(event) =>
-            onDraftChange("display_until", event.target.value as never)
+            onDraftChange(
+              "display_until",
+              new Date(event.target.value).toISOString() as never,
+            )
           }
         />
         <button onClick={onSave}>Salvar banner</button>
@@ -261,10 +267,10 @@ describe("BannerFormPage", () => {
       target: { value: "SCHEDULED" },
     });
     fireEvent.change(screen.getByLabelText("Início"), {
-      target: { value: "2026-12-01" },
+      target: { value: "2026-12-01T10:00" },
     });
     fireEvent.change(screen.getByLabelText("Fim"), {
-      target: { value: "2026-12-02" },
+      target: { value: "2026-12-02T10:00" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Salvar banner" }));
 
@@ -277,8 +283,8 @@ describe("BannerFormPage", () => {
           desktop_image_library_id: "asset-desktop",
           title: { pt: "Oferta", en: "Sale" },
           available_locales: ["pt", "en"],
-          display_from: new Date("2026-12-01T00:00:00").toISOString(),
-          display_until: new Date("2026-12-02T23:59:59.999").toISOString(),
+          display_from: new Date("2026-12-01T10:00").toISOString(),
+          display_until: new Date("2026-12-02T10:00").toISOString(),
         }),
       ),
     );

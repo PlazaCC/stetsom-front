@@ -7,13 +7,21 @@ import {
 import { OrvalApiError } from "@/api/stetsom/orval-client";
 import { PublicEmptyState } from "@/components/ui/public-empty-state";
 import { cn } from "@/lib/utils";
+import { recordSiteEvent } from "@/lib/analytics";
 import {
   type GeocodeSuggestion,
   type LatLng,
   toValidLatLng,
 } from "@/lib/geocode";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { LocateFixed, MapPin, Search, X } from "lucide-react";
+import {
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Phone,
+  Search,
+  X,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
@@ -30,6 +38,8 @@ import type { MappablePartnerLocation } from "./service-center-map-data";
 import {
   geocodeErrorFromStatus,
   geoStatusFromErrorCode,
+  analyticsSearchRegion,
+  countServiceCentersInRegion,
   orderServiceCenters,
   type GeoStatus,
   type SearchError,
@@ -85,6 +95,7 @@ export function ServiceCentersExplorer({
   const abortControllerRef = useRef<AbortController | null>(null);
   const locationRequest = useRef<symbol | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const locatorOpened = useRef(false);
 
   function cancelSearch() {
     clearTimeout(debounceTimer.current);
@@ -113,6 +124,12 @@ export function ServiceCentersExplorer({
     });
     setQuery(t("currentLocation"));
     setGeoStatus("idle");
+    recordSiteEvent("map_search", {
+      context: "device_location",
+      searchMethod: "device_location",
+      outcome: "location_used",
+      source: "device_location",
+    });
   };
   const handleGeoError = (err: GeolocationPositionError) => {
     setGeoStatus(geoStatusFromErrorCode(err.code));
@@ -175,6 +192,15 @@ export function ServiceCentersExplorer({
       if (controller.signal.aborted) return;
       setSuggestions(results);
       setSuggestionsOpen(true);
+      if (results.length === 0) {
+        recordSiteEvent("map_search", {
+          context: "search",
+          searchMethod: "place_suggestion",
+          resultCount: 0,
+          outcome: "no_results",
+          source: "place_suggestion",
+        });
+      }
     } catch (error) {
       if (controller.signal.aborted) return;
       const status = error instanceof OrvalApiError ? error.status : 0;
@@ -207,6 +233,15 @@ export function ServiceCentersExplorer({
   };
 
   const selectSuggestion = (suggestion: GeocodeSuggestion) => {
+    const resultCount = countServiceCentersInRegion(mappable, suggestion);
+    recordSiteEvent("map_search", {
+      region: analyticsSearchRegion(suggestion),
+      context: "search",
+      searchMethod: "place_suggestion",
+      resultCount,
+      outcome: resultCount > 0 ? "results_found" : "no_results",
+      source: "place_suggestion",
+    });
     locationRequest.current = null;
     setGeoStatus("idle");
     setQuery(suggestion.displayName);
@@ -252,6 +287,49 @@ export function ServiceCentersExplorer({
     () => getMappableLocations(serviceCenters),
     [serviceCenters],
   );
+
+  useEffect(() => {
+    if (locatorOpened.current) return;
+    locatorOpened.current = true;
+    recordSiteEvent("map_search", {
+      context: "open",
+      resultCount: mappable.length,
+      outcome: mappable.length > 0 ? "available" : "no_results",
+      source: "locator",
+    });
+  }, [mappable.length]);
+
+  const trackServiceCenterSelection = (id: string, source: "list" | "map") => {
+    const location = mappable.find((item) => item.id === id);
+    if (!location) return;
+    const unitRegion = [location.city, location.state, location.country_code]
+      .filter(Boolean)
+      .join(", ")
+      .slice(0, 100);
+    recordSiteEvent("service_center_select", {
+      ...(selectedLocation
+        ? { region: analyticsSearchRegion(selectedLocation) }
+        : {}),
+      unitId: location.id,
+      unitRegion,
+      source,
+    });
+  };
+
+  const trackServiceCenterAction = (
+    location: MappablePartnerLocation,
+    destination: "phone" | "directions",
+  ) => {
+    setSelectedId(location.id);
+    trackServiceCenterSelection(location.id, "list");
+    recordSiteEvent("content_click", {
+      section: "service-center",
+      elementId: `service-center-${destination}`,
+      destination,
+      source: "service-center-list",
+      unitId: location.id,
+    });
+  };
 
   const visibleFiltered: MappablePartnerLocation[] = useMemo(
     () =>
@@ -423,37 +501,59 @@ export function ServiceCentersExplorer({
                     className="absolute top-0 left-0 w-full pb-2"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedId(posto.id);
-                      }}
+                    <div
                       className={cn(
-                        "flex w-full flex-col gap-0.5 border bg-white px-4 py-3 text-left transition-colors",
+                        "border bg-white transition-colors",
                         selectedId === posto.id
                           ? "border-brand"
                           : "border-border hover:border-brand/50",
                       )}
                     >
-                      <p className="font-sans text-sm font-semibold text-brand-dark">
-                        {posto.name}
-                      </p>
-                      <p className="font-sans text-xs text-text-subtle">
-                        {posto.address}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-3">
-                        {posto.phone && (
-                          <p className="font-sans text-xs text-brand">
-                            {posto.phone}
-                          </p>
-                        )}
-                        {posto.phone2 && (
-                          <p className="font-sans text-xs text-text-subtle">
-                            {posto.phone2}
-                          </p>
-                        )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(posto.id);
+                          trackServiceCenterSelection(posto.id, "list");
+                        }}
+                        className="flex w-full flex-col gap-0.5 px-4 pt-3 pb-2 text-left"
+                      >
+                        <span className="font-sans text-sm font-semibold text-brand-dark">
+                          {posto.name}
+                        </span>
+                        <span className="font-sans text-xs text-text-subtle">
+                          {posto.address}
+                        </span>
+                      </button>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-3">
+                        {[posto.phone, posto.phone2]
+                          .filter((phone): phone is string => Boolean(phone))
+                          .map((phone) => (
+                            <a
+                              key={phone}
+                              href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+                              onClick={() =>
+                                trackServiceCenterAction(posto, "phone")
+                              }
+                              className="inline-flex items-center gap-1 font-sans text-xs text-brand underline-offset-2 hover:underline"
+                            >
+                              <Phone aria-hidden="true" className="size-3" />
+                              {phone}
+                            </a>
+                          ))}
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${posto.lat},${posto.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() =>
+                            trackServiceCenterAction(posto, "directions")
+                          }
+                          className="inline-flex items-center gap-1 font-sans text-xs text-brand underline-offset-2 hover:underline"
+                        >
+                          <Navigation aria-hidden="true" className="size-3" />
+                          {t("directions")}
+                        </a>
                       </div>
-                    </button>
+                    </div>
                   </div>
                 );
               })}
@@ -481,6 +581,7 @@ export function ServiceCentersExplorer({
           selectedId={selectedId}
           onSelectLocation={(id) => {
             setSelectedId(id);
+            trackServiceCenterSelection(id, "map");
           }}
           onSearchLocationChange={handleSearchLocationChange}
           fitAllTrigger={fitAllCount}

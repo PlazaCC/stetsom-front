@@ -12,6 +12,7 @@ export interface AdminUserInput {
   name: string;
   email: string;
   role: UserRoleInput;
+  time_zone: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;

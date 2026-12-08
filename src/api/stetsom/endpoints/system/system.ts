@@ -18,9 +18,315 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthResponse } from "../../model";
+import type {
+  ApiErrorPayload,
+  GetHealthDetails200,
+  GetHealthDetailsParams,
+  GetHealthSummary200,
+  HealthResponse,
+} from "../../model";
 
 import { orvalClient } from "../../orval-client";
+
+/**
+ * @summary Check internal CMS dependencies and configuration
+ */
+export const getHealthDetails = (
+  params?: GetHealthDetailsParams,
+  signal?: AbortSignal,
+) => {
+  return orvalClient<GetHealthDetails200>({
+    url: `/health/details`,
+    method: "GET",
+    params,
+    signal,
+  });
+};
+
+export const getGetHealthDetailsQueryKey = (
+  params?: GetHealthDetailsParams,
+) => {
+  return [`/health/details`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetHealthDetailsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHealthDetails>>,
+  TError = ApiErrorPayload,
+>(
+  params?: GetHealthDetailsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthDetails>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetHealthDetailsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getHealthDetails>>
+  > = ({ signal }) => getHealthDetails(params, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHealthDetails>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetHealthDetailsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHealthDetails>>
+>;
+export type GetHealthDetailsQueryError = ApiErrorPayload;
+
+export function useGetHealthDetails<
+  TData = Awaited<ReturnType<typeof getHealthDetails>>,
+  TError = ApiErrorPayload,
+>(
+  params: undefined | GetHealthDetailsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthDetails>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealthDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getHealthDetails>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetHealthDetails<
+  TData = Awaited<ReturnType<typeof getHealthDetails>>,
+  TError = ApiErrorPayload,
+>(
+  params?: GetHealthDetailsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthDetails>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealthDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getHealthDetails>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetHealthDetails<
+  TData = Awaited<ReturnType<typeof getHealthDetails>>,
+  TError = ApiErrorPayload,
+>(
+  params?: GetHealthDetailsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthDetails>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Check internal CMS dependencies and configuration
+ */
+
+export function useGetHealthDetails<
+  TData = Awaited<ReturnType<typeof getHealthDetails>>,
+  TError = ApiErrorPayload,
+>(
+  params?: GetHealthDetailsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthDetails>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetHealthDetailsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get a high-level CMS health summary
+ */
+export const getHealthSummary = (signal?: AbortSignal) => {
+  return orvalClient<GetHealthSummary200>({
+    url: `/health/summary`,
+    method: "GET",
+    signal,
+  });
+};
+
+export const getGetHealthSummaryQueryKey = () => {
+  return [`/health/summary`] as const;
+};
+
+export const getGetHealthSummaryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHealthSummary>>,
+  TError = ApiErrorPayload,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getHealthSummary>>, TError, TData>
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetHealthSummaryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getHealthSummary>>
+  > = ({ signal }) => getHealthSummary(signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHealthSummary>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetHealthSummaryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHealthSummary>>
+>;
+export type GetHealthSummaryQueryError = ApiErrorPayload;
+
+export function useGetHealthSummary<
+  TData = Awaited<ReturnType<typeof getHealthSummary>>,
+  TError = ApiErrorPayload,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthSummary>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealthSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getHealthSummary>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetHealthSummary<
+  TData = Awaited<ReturnType<typeof getHealthSummary>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthSummary>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealthSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getHealthSummary>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetHealthSummary<
+  TData = Awaited<ReturnType<typeof getHealthSummary>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthSummary>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get a high-level CMS health summary
+ */
+
+export function useGetHealthSummary<
+  TData = Awaited<ReturnType<typeof getHealthSummary>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHealthSummary>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetHealthSummaryQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Check API liveness

@@ -3,6 +3,11 @@ import type { LibraryAsset } from "@/api/stetsom/model";
 import { LibraryAssetType } from "@/api/stetsom/model";
 import { FileText } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
+}));
+
 import { AssetTable } from "./asset-table";
 
 const asset = (overrides: Partial<LibraryAsset> = {}): LibraryAsset => ({

@@ -1,266 +1,682 @@
 "use client";
 
-import { useGetApiDashboard } from "@/api/stetsom";
-import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
-import { cn } from "@/lib/utils";
 import {
+  useGetApiAnalyticsSummary,
+  useGetApiBanners,
+  useGetApiDashboard,
+  getGetApiProductsAdminIdQueryOptions,
+  useGetApiProductsAdmin,
+} from "@/api/stetsom";
+import { useQueries } from "@tanstack/react-query";
+import type { GetApiAnalyticsSummary200 } from "@/api/stetsom/model";
+import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
+import { AdminHomeBanners } from "./_components/admin-home-banners";
+import { AdminHomeAlerts } from "./_components/admin-home-alerts";
+import { AdminHomeStatCard } from "./_components/admin-home-stat-card";
+import {
+  Activity,
   ArrowRight,
-  History,
-  Image,
+  type LucideIcon,
+  Download,
+  LogIn,
+  LogOut,
   Mail,
   Package,
+  Pencil,
   Plus,
+  Trash2,
   Upload,
-  type LucideIcon,
+  Image as ImageIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 
 const QUICK_ICONS: Record<string, LucideIcon> = {
   package: Package,
-  image: Image,
+  image: ImageIcon,
   upload: Upload,
   mail: Mail,
 };
 
-const ACTION_BORDER: Record<string, string> = {
-  CREATE: "border-l-green-500",
-  UPDATE: "border-l-blue-500",
-  DELETE: "border-l-muted-foreground/30",
-  PUBLISH: "border-l-emerald-500",
-  LOGIN: "border-l-amber-500",
-  LOGOUT: "border-l-muted-foreground/20",
-};
+const ACTIVITY_STYLE: Record<string, { icon: LucideIcon; className: string }> =
+  {
+    CREATE: {
+      icon: Plus,
+      className:
+        "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+    },
+    UPDATE: {
+      icon: Pencil,
+      className:
+        "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
+    },
+    DELETE: {
+      icon: Trash2,
+      className:
+        "bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
+    },
+    PUBLISH: {
+      icon: Upload,
+      className:
+        "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+    },
+    LOGIN: {
+      icon: LogIn,
+      className:
+        "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+    },
+    LOGOUT: { icon: LogOut, className: "bg-muted text-muted-foreground" },
+    DOWNLOAD: {
+      icon: Download,
+      className:
+        "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
+    },
+    EXPORT: {
+      icon: Download,
+      className:
+        "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
+    },
+  };
 
 type DashboardActivity = {
   id: string;
   title: string;
-  description: string;
   timestamp: string;
   user_name: string;
   action: string;
 };
 
-function AuditActivityCard({ entry }: { entry: DashboardActivity }) {
-  const borderColor = entry.action
-    ? (ACTION_BORDER[entry.action] ?? "border-l-muted-foreground/20")
-    : "border-l-muted-foreground/20";
+function ActivityItem({
+  entry,
+  timeZone,
+}: {
+  entry: DashboardActivity;
+  timeZone: string;
+}) {
+  const visual = ACTIVITY_STYLE[entry.action] ?? {
+    icon: Activity,
+    className: "bg-muted text-muted-foreground",
+  };
+  const ActivityIcon = visual.icon;
+  const actionText = entry.title
+    ? `${entry.title.charAt(0).toLocaleLowerCase("pt-BR")}${entry.title.slice(1)}`
+    : "realizou uma ação";
 
   return (
-    <div
-      className={cn(
-        "-mx-3 flex items-start gap-3 rounded-r-md border-l-2 px-3 py-2 pl-3 transition-colors hover:bg-muted/50",
-        borderColor,
-      )}
-    >
-      <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold text-foreground">
-        {(entry.user_name ?? "?").charAt(0).toUpperCase()}
-      </div>
+    <li className="flex items-start gap-3 py-3 first:pt-2">
+      <span
+        className={`flex size-9 shrink-0 items-center justify-center rounded-full ${visual.className}`}
+      >
+        <ActivityIcon aria-hidden="true" className="size-4" />
+      </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {entry.user_name ?? "Desconhecido"}
-          </span>
-          {entry.action && <StatusBadge status={entry.action} />}
-        </div>
-        <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
-          {entry.title}
+        <p className="line-clamp-2 text-sm leading-5 text-foreground">
+          <span className="font-semibold">{entry.user_name || "Usuário"}</span>{" "}
+          <span className="text-muted-foreground">{actionText}</span>
         </p>
-        <p className="mt-1 text-xs text-muted-foreground/60">
-          {timeAgo(entry.timestamp)}
+        <p className="mt-1 text-xs text-muted-foreground">
+          {timeAgo(entry.timestamp, timeZone)}
         </p>
       </div>
-    </div>
+    </li>
   );
 }
 
-function timeAgo(iso: string): string {
-  const now = Date.now();
-  const then = new Date(iso).getTime();
-  const diffMs = now - then;
+function timeAgo(iso: string, timeZone: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
   if (diffMs < 0) return "agora";
-  const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 10) return "agora";
-  if (diffSec < 60) return `há ${diffSec}s`;
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `há ${diffMin}min`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `há ${diffHr}h`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 7) return `há ${diffDay}d`;
-  return new Date(iso).toLocaleDateString("pt-BR", {
-    day: "2-digit",
+  const seconds = Math.floor(diffMs / 1000);
+  if (seconds < 10) return "agora";
+  if (seconds < 60) return `há ${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `há ${minutes}min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `há ${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `há ${days}d`;
+  return formatAdminInstant(iso, timeZone, { day: "2-digit", month: "short" });
+}
+
+function getLastTwelveMonthsPeriod() {
+  const now = new Date();
+  const firstMonth = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1),
+  );
+  return {
+    from: firstMonth.toISOString().slice(0, 10),
+    to: now.toISOString().slice(0, 10),
+  };
+}
+
+function monthKey(date: Date) {
+  return date.toISOString().slice(0, 7);
+}
+
+function formatMonth(key: string, includeYear = false) {
+  const date = new Date(`${key}-01T00:00:00.000Z`);
+  return new Intl.DateTimeFormat("pt-BR", {
     month: "short",
-  });
+    ...(includeYear ? { year: "numeric" as const } : {}),
+    timeZone: "UTC",
+  })
+    .format(date)
+    .replace(".", "");
+}
+
+type MonthlyAnalytics = {
+  key: string;
+  pageViews: number;
+  productViews: number;
+};
+
+function groupAnalyticsByMonth(
+  daily: GetApiAnalyticsSummary200["daily"],
+  from: string,
+  to: string,
+): MonthlyAnalytics[] {
+  const start = new Date(`${from.slice(0, 7)}-01T00:00:00.000Z`);
+  const end = new Date(`${to.slice(0, 7)}-01T00:00:00.000Z`);
+  const months: MonthlyAnalytics[] = [];
+  for (
+    const date = start;
+    date <= end;
+    date.setUTCMonth(date.getUTCMonth() + 1)
+  ) {
+    months.push({ key: monthKey(date), pageViews: 0, productViews: 0 });
+  }
+  const monthIndex = new Map(months.map((month, index) => [month.key, index]));
+
+  for (const day of daily) {
+    const index = monthIndex.get(day.date.slice(0, 7));
+    if (index === undefined) continue;
+    months[index].pageViews += day.pageViews;
+    months[index].productViews += day.productViews;
+  }
+
+  return months;
 }
 
 export default function AdminHome() {
   const dashboard = useGetApiDashboard();
+  const [analyticsPeriod] = useState(getLastTwelveMonthsPeriod);
+  const analyticsParams = useMemo(
+    () => ({
+      from: new Date(`${analyticsPeriod.from}T00:00:00.000Z`).toISOString(),
+      to: new Date(
+        new Date(`${analyticsPeriod.to}T00:00:00.000Z`).getTime() + 86_400_000,
+      ).toISOString(),
+    }),
+    [analyticsPeriod],
+  );
+  const analytics = useGetApiAnalyticsSummary(analyticsParams);
+  const banners = useGetApiBanners({ limit: 200, status: "SCHEDULED" });
+  const scheduledProducts = useGetApiProductsAdmin({
+    page: 1,
+    pageSize: 8,
+    status: "SCHEDULED",
+    sort: "newest",
+  });
+  const productDetails = useQueries({
+    queries: (scheduledProducts.data?.items ?? []).map(({ id }) =>
+      getGetApiProductsAdminIdQueryOptions(id),
+    ),
+  });
+  const timeZone = useAdminTimeZone();
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
+
+  useEffect(() => {
+    const updateTime = () => setCurrentTime(Date.now());
+    updateTime();
+    const interval = window.setInterval(updateTime, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   if (dashboard.isLoading) {
     return (
-      <div className="px-4 py-4 text-muted-foreground lg:px-11.75 lg:py-7.25">
-        Carregando dashboard...
-      </div>
+      <AdminPageLayout>
+        <p role="status" className="text-muted-foreground">
+          Carregando painel…
+        </p>
+      </AdminPageLayout>
     );
   }
 
   if (dashboard.isError || !dashboard.data) {
     return (
-      <div className="px-4 py-4 text-destructive lg:px-11.75 lg:py-7.25">
-        Não foi possível carregar o dashboard.
-      </div>
+      <AdminPageLayout>
+        <p role="alert" className="text-destructive">
+          Não foi possível carregar o painel.
+        </p>
+      </AdminPageLayout>
     );
   }
 
-  const { metrics, scheduleItems, quickActions, recentActivities } =
-    dashboard.data;
+  const { metrics, quickActions, recentActivities } = dashboard.data;
+  const getMetric = (id: string) =>
+    Number(
+      metrics.find((metric) => metric.id === id)?.value ?? 0,
+    ).toLocaleString("pt-BR");
+  const emailCount = (id: string) => {
+    const count = Number(
+      metrics.find((metric) => metric.id === id)?.value ?? 0,
+    );
+    return count > 99 ? "99+" : count.toLocaleString("pt-BR");
+  };
+  const scheduleItems = [
+    ...(banners.data?.items ?? []).flatMap((banner) => {
+      const date = banner.display_from;
+      if (
+        currentTime === null ||
+        !date ||
+        new Date(date).getTime() <= currentTime
+      ) {
+        return [];
+      }
+      if (
+        banner.display_until &&
+        new Date(banner.display_until).getTime() < currentTime
+      ) {
+        return [];
+      }
+      return [
+        {
+          id: banner.id,
+          label: `Banner: ${banner.name}`,
+          date,
+          type: "banner" as const,
+        },
+      ];
+    }),
+    ...productDetails.flatMap(({ data }) => {
+      const product = data?.product;
+      const date = product?.launch_date;
+      if (
+        currentTime === null ||
+        !product ||
+        !date ||
+        new Date(date).getTime() <= currentTime
+      ) {
+        return [];
+      }
+      return [
+        {
+          id: product.id,
+          label: `Lançamento do produto ${product.name.pt}`,
+          date,
+          type: "product" as const,
+        },
+      ];
+    }),
+  ]
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+    .slice(0, 4);
 
   return (
-    <div className="space-y-6 px-4 py-4 lg:px-11.75 lg:py-7.25">
-      <header>
-        <h1 className="text-4xl font-bold text-foreground">
-          {dashboard.data.title}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {dashboard.data.subtitle}
-        </p>
-      </header>
+    <AdminPageLayout>
+      <div className="mx-auto w-full max-w-[1440px] space-y-4">
+        <header className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">
+              {dashboard.data.title}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {dashboard.data.subtitle}
+            </p>
+          </div>
+          <AdminHomeAlerts />
+        </header>
 
-      {/* Metrics */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-        {metrics.map((metric) => (
-          <article
-            key={metric.id}
-            className="flex items-start gap-4 rounded-[16px] border border-border bg-card p-5 transition-shadow hover:shadow-cms-card"
-          >
-            {metric.thumbnail_url && (
-              <div className="size-12 shrink-0 overflow-hidden rounded-md bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={metric.thumbnail_url}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            )}
-            <div className="min-w-0">
-              <p className="text-xs tracking-wide text-muted-foreground uppercase">
-                {metric.label}
-              </p>
-              <p className="mt-1 text-3xl font-bold text-foreground">
-                {metric.value}
-              </p>
-              {metric.sub && (
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {metric.sub}
-                </p>
-              )}
-            </div>
-          </article>
-        ))}
-      </section>
+        <section
+          aria-label="Resumo do CMS"
+          className="grid items-stretch gap-4 lg:grid-cols-[minmax(190px,0.8fr)_minmax(280px,1.5fr)_minmax(190px,0.8fr)]"
+        >
+          <AdminHomeStatCard
+            title="Produtos"
+            href="/admin/produtos"
+            actionLabel="Ver todos"
+            stats={[
+              { label: "Ativos", value: getMetric("active_products") },
+              {
+                label: "Descontinuados",
+                value: getMetric("discontinued_products"),
+              },
+            ]}
+          />
+          <AdminHomeBanners />
+          <AdminHomeStatCard
+            title="E-mails"
+            href="/admin/mensagens"
+            actionLabel="Ver todos"
+            stats={[
+              { label: "Pendentes", value: emailCount("unread_messages") },
+              { label: "Lidos", value: emailCount("read_messages") },
+            ]}
+          />
+        </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
-          {/* Recent activities */}
-          <section className="rounded-[16px] border border-border bg-card p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-foreground">
-                Atividades recentes
-              </h2>
-              <span className="text-xs text-muted-foreground/60">
-                Últimas {recentActivities.length} atividades
-              </span>
-            </div>
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(270px,310px)]">
+          <main className="min-w-0 space-y-4">
+            <AnalyticsOverview analytics={analytics} period={analyticsPeriod} />
 
-            {recentActivities.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
-                <History className="size-8 text-muted-foreground/30" />
-                <p>Nenhuma atividade registrada.</p>
-                <p className="text-xs text-muted-foreground/60">
-                  As ações dos usuários no CMS aparecerão aqui.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-1">
-                {recentActivities.map((entry) => (
-                  <AuditActivityCard key={entry.id} entry={entry} />
-                ))}
-              </div>
-            )}
-
-            {recentActivities.length > 0 && (
-              <Link
-                href="/admin/historico"
-                className="mt-4 flex items-center justify-center gap-1.5 rounded-md border border-border py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                Ver todas as atividades
-                <ArrowRight className="size-4" />
-              </Link>
-            )}
-          </section>
-        </div>
-
-        <div className="space-y-6">
-          {/* Quick actions */}
-          <section className="rounded-[16px] border border-border bg-card p-5">
-            <h2 className="mb-3 text-lg font-bold text-foreground">
-              Ações rápidas
-            </h2>
-            <div className="space-y-1.5">
-              {quickActions.map((action) => {
-                const Icon = QUICK_ICONS[action.icon] ?? Plus;
-                return (
+            <section
+              aria-labelledby="admin-home-history-heading"
+              className="rounded-xl border border-border bg-card p-4 sm:p-5"
+            >
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h2
+                  id="admin-home-history-heading"
+                  className="text-lg font-semibold"
+                >
+                  Histórico
+                </h2>
+                {recentActivities.length > 0 && (
                   <Link
-                    key={action.id}
-                    href={action.href}
-                    className="flex items-center gap-2.5 rounded-md border border-border px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                    href="/admin/historico"
+                    className="inline-flex min-h-8 shrink-0 items-center gap-1 text-sm font-medium text-cms-primary hover:underline"
                   >
-                    <Icon className="size-4 shrink-0 text-muted-foreground" />
-                    {action.label}
+                    Ver tudo{" "}
+                    <ArrowRight aria-hidden="true" className="size-4" />
                   </Link>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Schedule */}
-          {scheduleItems.length > 0 && (
-            <section className="rounded-[16px] border border-border bg-card p-5">
-              <h2 className="mb-3 text-lg font-bold text-foreground">
-                Programação
-              </h2>
-              <ul className="space-y-3">
-                {scheduleItems.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-start gap-3 rounded-md border border-border p-3"
-                  >
-                    <div className="flex size-8 shrink-0 flex-col items-center justify-center rounded-md bg-muted text-center">
-                      <span className="text-xs leading-none font-semibold text-foreground">
-                        {formatDate(item.date).split(" ")[0]}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDate(item.date).split(" ")[1]}
-                      </span>
-                    </div>
-                    <p className="text-xs leading-snug text-foreground">
-                      {item.label}
-                    </p>
-                  </li>
-                ))}
-              </ul>
+                )}
+              </div>
+              {recentActivities.length === 0 ? (
+                <p className="py-4 text-sm text-muted-foreground">
+                  As ações feitas no CMS aparecerão aqui.
+                </p>
+              ) : (
+                <ul className="divide-y divide-border/70">
+                  {recentActivities.slice(0, 5).map((entry) => (
+                    <ActivityItem
+                      key={entry.id}
+                      entry={entry}
+                      timeZone={timeZone}
+                    />
+                  ))}
+                </ul>
+              )}
             </section>
-          )}
+          </main>
+
+          <aside className="min-w-0 space-y-4">
+            <section
+              aria-labelledby="admin-home-quick-actions-heading"
+              className="rounded-xl border border-border bg-card p-4 sm:p-5"
+            >
+              <h2
+                id="admin-home-quick-actions-heading"
+                className="mb-3 text-lg font-semibold"
+              >
+                Ações rápidas
+              </h2>
+              <div className="grid gap-2">
+                {quickActions.map((action) => {
+                  const Icon = QUICK_ICONS[action.icon] ?? Plus;
+                  return (
+                    <Link
+                      key={action.id}
+                      href={action.href}
+                      className="flex min-h-11 items-center gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <Icon className="size-4 shrink-0 text-muted-foreground" />
+                      {action.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section
+              aria-labelledby="admin-home-schedule-heading"
+              className="rounded-xl border border-border bg-card p-4"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2
+                  id="admin-home-schedule-heading"
+                  className="text-base font-semibold"
+                >
+                  Programação
+                </h2>
+                {scheduleItems.length > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    {scheduleItems.length} próximos
+                  </span>
+                )}
+              </div>
+              {currentTime === null ||
+              banners.isLoading ||
+              scheduledProducts.isLoading ||
+              productDetails.some((query) => query.isLoading) ? (
+                <p role="status" className="py-3 text-sm text-muted-foreground">
+                  Carregando programação…
+                </p>
+              ) : banners.isError || scheduledProducts.isError ? (
+                <p className="py-3 text-sm text-muted-foreground">
+                  Não foi possível carregar a programação.
+                </p>
+              ) : scheduleItems.length === 0 ? (
+                <p className="py-3 text-sm text-muted-foreground">
+                  Nenhum item programado.
+                </p>
+              ) : (
+                <ul className="max-h-[320px] divide-y divide-border overflow-y-auto pr-1">
+                  {scheduleItems.map((item) => (
+                    <li
+                      key={`${item.type}-${item.id}`}
+                      className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-2 py-2 first:pt-1 last:pb-0"
+                    >
+                      <div className="text-center leading-tight">
+                        <p className="text-xs font-medium text-cms-primary uppercase">
+                          {formatAdminInstant(item.date, timeZone, {
+                            month: "short",
+                          }).replace(".", "")}
+                        </p>
+                        <p className="text-xl font-bold tabular-nums">
+                          {formatAdminInstant(item.date, timeZone, {
+                            day: "2-digit",
+                          })}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold">
+                          {item.label}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {formatAdminInstant(item.date, timeZone, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}{" "}
+                          ·{" "}
+                          {item.type === "banner"
+                            ? "Banner programado"
+                            : "Lançamento de produto"}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </aside>
         </div>
       </div>
-    </div>
+    </AdminPageLayout>
   );
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "short",
-  });
+function AnalyticsOverview({
+  analytics,
+  period,
+}: {
+  analytics: {
+    data?: GetApiAnalyticsSummary200;
+    isLoading: boolean;
+    isError: boolean;
+  };
+  period: { from: string; to: string };
+}) {
+  const daily = analytics.data?.daily ?? [];
+  const months = groupAnalyticsByMonth(daily, period.from, period.to);
+  const maxViews = Math.max(
+    1,
+    ...months.flatMap((month) => [month.pageViews, month.productViews]),
+  );
+  const formatDate = (value: string) =>
+    new Intl.DateTimeFormat("pt-BR", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+      .format(new Date(`${value}T12:00:00.000Z`))
+      .replace(".", "");
+  const periodLabel = `${formatDate(period.from)} – ${formatDate(period.to)}`;
+  const latestMonthKey = months.at(-1)?.key;
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Desempenho do site</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Visualização dos últimos 12 meses · {periodLabel}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+            aria-label="Legenda do gráfico"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-sm bg-cms-primary"
+                aria-hidden="true"
+              />
+              Acessos
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-sm bg-cms-primary/30"
+                aria-hidden="true"
+              />
+              Produtos vistos
+            </span>
+          </div>
+          <Link
+            href="/admin/analytics"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 text-sm font-medium text-cms-primary hover:underline"
+          >
+            <span className="hidden sm:inline">Abrir Analytics</span>
+            <span className="sm:hidden">Ver tudo</span>
+            <ArrowRight className="size-4" />
+          </Link>
+        </div>
+      </div>
+
+      {analytics.isError ? (
+        <p className="mt-6 text-sm text-muted-foreground">
+          Métricas temporariamente indisponíveis.
+        </p>
+      ) : analytics.isLoading ? (
+        <p role="status" className="mt-6 text-sm text-muted-foreground">
+          Carregando métricas…
+        </p>
+      ) : (
+        <>
+          <div
+            className="mt-5 grid h-36 items-end gap-1 border-b border-border px-1 sm:h-40 sm:gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))`,
+            }}
+            role="img"
+            aria-label={`Gráfico mensal dos últimos 12 meses. ${months
+              .map(
+                (month) =>
+                  `${formatMonth(month.key, true)}: ${month.pageViews.toLocaleString("pt-BR")} acessos e ${month.productViews.toLocaleString("pt-BR")} produtos vistos`,
+              )
+              .join(". ")}`}
+          >
+            {months.map((month) => {
+              const isLatest = month.key === latestMonthKey;
+              return (
+                <div
+                  key={month.key}
+                  className="group relative flex h-full min-w-0 items-end justify-center gap-0.5 px-px sm:gap-1 sm:px-0.5"
+                >
+                  <div
+                    className="relative flex h-full min-w-0 flex-1 items-end justify-center"
+                    title={`${formatMonth(month.key, true)} · ${month.pageViews.toLocaleString("pt-BR")} acessos`}
+                  >
+                    {isLatest && (
+                      <span
+                        className="absolute left-1/2 z-10 w-max -translate-x-1/2 rounded bg-foreground px-1 py-0.5 text-[9px] font-medium text-background sm:text-[10px]"
+                        style={{
+                          bottom: `calc(${Math.max(2, (month.pageViews / maxViews) * 100)}% + 4px)`,
+                        }}
+                      >
+                        {month.pageViews.toLocaleString("pt-BR")}
+                      </span>
+                    )}
+                    <span
+                      className={`block min-h-1 w-full rounded-t-sm ${isLatest ? "bg-cms-primary" : "bg-cms-primary/70"}`}
+                      style={{
+                        height: `${Math.max(2, (month.pageViews / maxViews) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <div
+                    className="relative flex h-full min-w-0 flex-1 items-end justify-center"
+                    title={`${formatMonth(month.key, true)} · ${month.productViews.toLocaleString("pt-BR")} produtos vistos`}
+                  >
+                    {isLatest && (
+                      <span
+                        className="absolute left-1/2 z-10 w-max -translate-x-1/2 rounded bg-muted-foreground px-1 py-0.5 text-[9px] font-medium text-background sm:text-[10px]"
+                        style={{
+                          bottom: `calc(${Math.max(2, (month.productViews / maxViews) * 100)}% + 4px)`,
+                        }}
+                      >
+                        {month.productViews.toLocaleString("pt-BR")}
+                      </span>
+                    )}
+                    <span
+                      className="block min-h-1 w-full rounded-t-sm bg-cms-primary/30"
+                      style={{
+                        height: `${Math.max(2, (month.productViews / maxViews) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <div
+                    role="tooltip"
+                    className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 rounded-md border border-border bg-popover px-2.5 py-1.5 text-[11px] whitespace-nowrap text-popover-foreground shadow-md group-hover:block"
+                  >
+                    <span className="font-medium capitalize">
+                      {formatMonth(month.key, true)}
+                    </span>
+                    <br />
+                    Acessos: {month.pageViews.toLocaleString("pt-BR")}
+                    <br />
+                    Produtos vistos:{" "}
+                    {month.productViews.toLocaleString("pt-BR")}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div
+            className="mt-1 grid gap-1 text-center text-[10px] text-muted-foreground capitalize"
+            style={{
+              gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))`,
+            }}
+            aria-hidden="true"
+          >
+            {months.map((month) => (
+              <span key={month.key} className="truncate">
+                {formatMonth(month.key)}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
 }

@@ -12,12 +12,18 @@ import { CompareProvider, useCompareContext } from "./compare-provider";
 function Consumer() {
   const compare = useCompareContext();
   const product = {
+    id: "product-speaker",
     slug: "speaker",
     name: "Speaker",
     category: "Audio",
     thumbnail_url: null,
   };
-  const otherProduct = { ...product, slug: "subwoofer", name: "Subwoofer" };
+  const otherProduct = {
+    ...product,
+    id: "product-subwoofer",
+    slug: "subwoofer",
+    name: "Subwoofer",
+  };
   return (
     <section>
       <output>{`${compare.mode}:${compare.slots.join(",")}:${compare.sidebarOpen}`}</output>

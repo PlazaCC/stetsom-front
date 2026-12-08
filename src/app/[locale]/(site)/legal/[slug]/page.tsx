@@ -64,7 +64,10 @@ export default async function LegalPage({ params }: LegalPageProps) {
   }
 
   return (
-    <main className="mt-header bg-white py-12 lg:py-20">
+    <main
+      className="mt-header bg-white py-12 lg:py-20"
+      data-analytics-content-id={`legal-page:${page.id}`}
+    >
       <Container>
         <h1 className="font-sans-condensed text-4xl leading-none font-black text-brand-dark uppercase lg:text-display-sm">
           {page.title}

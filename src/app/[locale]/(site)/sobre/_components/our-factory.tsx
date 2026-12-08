@@ -51,6 +51,8 @@ export function OurFactory({ jobsCta }: OurFactoryProps) {
                 <CTAButton
                   href={jobsCta.buttonHref ?? "#"}
                   label={jobsCta.buttonText ?? ""}
+                  analyticsId="factory-careers"
+                  analyticsSection="factory"
                   variant="brand"
                   size="md"
                   external

@@ -188,6 +188,9 @@ export async function renderCatalogPage({
         categories={categories}
         catalog={EMPTY_CATALOG}
         lineCards={await lineCardsFor(categories, category)}
+        analyticsContentId={
+          selectedCategory?.id ? `category:${selectedCategory.id}` : undefined
+        }
       />
     );
   }
@@ -218,6 +221,13 @@ export async function renderCatalogPage({
       categories={categories}
       catalog={catalog}
       lineCards={null}
+      analyticsContentId={
+        selectedLine?.line_id
+          ? `line:${selectedLine.line_id}`
+          : selectedCategory?.id
+            ? `category:${selectedCategory.id}`
+            : "catalog:all"
+      }
     />
   );
 }

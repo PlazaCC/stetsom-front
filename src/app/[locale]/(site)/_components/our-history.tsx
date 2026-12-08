@@ -41,6 +41,8 @@ export function OurHistory({ section }: Readonly<OurHistoryProps>) {
           <CTAButton
             href={section.ctaHref}
             label={section.ctaLabel}
+            analyticsId="history-cta"
+            analyticsSection="history"
             variant="brand"
             size="sm"
             className="mt-4"
@@ -72,6 +74,8 @@ export function OurHistory({ section }: Readonly<OurHistoryProps>) {
               <CTAButton
                 href={section.ctaHref}
                 label={section.ctaLabel}
+                analyticsId="history-cta"
+                analyticsSection="history"
                 variant="brand"
                 size="sm"
                 className="mt-5"

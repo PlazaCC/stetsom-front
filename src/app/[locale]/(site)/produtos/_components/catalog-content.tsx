@@ -6,8 +6,9 @@ import type {
 } from "@/api/stetsom/model";
 import { Container } from "@/components/ui/container";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
+import { recordSiteEvent } from "@/lib/analytics";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CatalogHero } from "./catalog-hero";
 import {
   CatalogLinesGrid,
@@ -37,6 +38,7 @@ function toCategoryOptions(
 interface CatalogContentProps {
   categories: PublicCategory[];
   catalog: ProductCatalogResponse;
+  analyticsContentId?: string;
   /**
    * Line cards for the intermediate category step (a category chosen, no line
    * selected). When present the page renders the category's lines as cards
@@ -50,6 +52,7 @@ interface CatalogContentProps {
 function CatalogContentInner({
   categories,
   catalog,
+  analyticsContentId,
   lineCards = null,
 }: CatalogContentProps) {
   const t = useTranslations("Catalog");
@@ -128,6 +131,26 @@ function CatalogContentInner({
 
   const { sidebarOpen, setSidebarOpen, openCompareEmpty } = useCompareContext();
   const productCards = catalog?.items ?? [];
+  const lastEmptyCombination = useRef<string | null>(null);
+  const measuredSearch = useRef<string | null>(null);
+
+  useEffect(() => {
+    const normalizedSearch = search.trim();
+    if (!normalizedSearch) {
+      measuredSearch.current = null;
+      return;
+    }
+    if (
+      measuredSearch.current === normalizedSearch ||
+      !Number.isFinite(catalog.total)
+    )
+      return;
+    const timer = setTimeout(() => {
+      measuredSearch.current = normalizedSearch;
+      recordSiteEvent("search", { resultCount: catalog.total });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [catalog.total, search]);
   const hasSearch = Boolean(search.trim());
   const activeFilterCount = [
     activeCategory !== "todos",
@@ -152,6 +175,54 @@ function CatalogContentInner({
     !showDiscontinued &&
     !showExport;
 
+  const activeCategoryRecord = categories.find(
+    (category) => category.slug === activeCategory,
+  );
+  const activeLineRecord = activeCategoryRecord?.lines.find(
+    (line) => line.slug === activeLine,
+  );
+
+  useEffect(() => {
+    if (catalog.total > 0 || (!search.trim() && activeFilterCount === 0)) {
+      lastEmptyCombination.current = null;
+      return;
+    }
+    if (isLineCardsView) return;
+
+    const combination = JSON.stringify([
+      activeCategory,
+      activeLine,
+      search.trim(),
+      sort,
+      showDiscontinued,
+      showExport,
+    ]);
+    if (lastEmptyCombination.current === combination) return;
+    lastEmptyCombination.current = combination;
+
+    recordSiteEvent("catalog_filter", {
+      filter: "results",
+      filterAction: "apply",
+      context: "catalog",
+      resultCount: 0,
+      outcome: "no_results",
+      ...(activeCategoryRecord ? { categoryId: activeCategoryRecord.id } : {}),
+      ...(activeLineRecord ? { lineId: activeLineRecord.line_id } : {}),
+    });
+  }, [
+    activeCategory,
+    activeCategoryRecord,
+    activeFilterCount,
+    activeLine,
+    activeLineRecord,
+    catalog.total,
+    isLineCardsView,
+    search,
+    showDiscontinued,
+    showExport,
+    sort,
+  ]);
+
   const changeSidebarOpen = (open: boolean) => {
     setSidebarOpen(open);
     if (!open) {
@@ -164,7 +235,11 @@ function CatalogContentInner({
   };
 
   return (
-    <div>
+    <div
+      data-analytics-content-id={analyticsContentId}
+      data-analytics-category-id={activeCategoryRecord?.id}
+      data-analytics-line-id={activeLineRecord?.line_id}
+    >
       <CatalogHero
         totalProducts={catalog.total}
         totalLines={isLineCardsView ? lineCards?.lines.length : undefined}
@@ -246,6 +321,12 @@ function CatalogContentInner({
                 <CatalogProductsList
                   products={productCards}
                   currentPage={page}
+                  categoryId={activeCategoryRecord?.id}
+                  positionOffset={
+                    (page - 1) * (catalog?.pageSize ?? productCards.length)
+                  }
+                  searchTerm={search.trim() || undefined}
+                  resultCount={catalog?.total ?? 0}
                   totalPages={catalog?.totalPages ?? 0}
                   onPageChange={setPage}
                   isCatalogEmpty={isCatalogEmpty}

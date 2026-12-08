@@ -74,6 +74,7 @@ export default async function Home() {
 
   return (
     <HomePageView
+      analyticsContentId={pageRes.id ? `cms-page:${pageRes.id}` : undefined}
       data={{
         blocks: pageRes.blocks ?? [],
         banners: bannersRes.items,

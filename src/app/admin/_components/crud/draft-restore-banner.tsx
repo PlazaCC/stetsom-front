@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { History } from "lucide-react";
+import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
 
 interface DraftRestoreBannerProps {
   /** ISO time of the draft's last autosave. */
@@ -14,18 +15,6 @@ interface DraftRestoreBannerProps {
   className?: string;
 }
 
-function formatSavedAt(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? "antes"
-    : date.toLocaleString("pt-BR", {
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-}
-
 /** Offers back the unsaved edits an editor left in an earlier session. */
 export function DraftRestoreBanner({
   savedAt,
@@ -34,6 +23,13 @@ export function DraftRestoreBanner({
   onDiscard,
   className,
 }: DraftRestoreBannerProps) {
+  const timeZone = useAdminTimeZone();
+  const savedAtLabel = formatAdminInstant(savedAt, timeZone, {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   return (
     <div
       role="status"
@@ -44,7 +40,8 @@ export function DraftRestoreBanner({
     >
       <History className="size-4 shrink-0" />
       <p className="min-w-0 flex-1">
-        Há alterações não salvas de {formatSavedAt(savedAt)}.
+        Há alterações não salvas de{" "}
+        {savedAtLabel === "—" ? "antes" : savedAtLabel}.
         {changedSince &&
           " Este conteúdo foi salvo de novo depois disso: restaurar substitui a versão atual."}
       </p>

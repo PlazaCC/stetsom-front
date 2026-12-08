@@ -36,6 +36,8 @@ export function FaqSection({ items, section }: Readonly<FaqSectionProps>) {
               <CTAButton
                 href={section.ctaHref ?? "#"}
                 label={section.ctaLabel}
+                analyticsId="faq-contact"
+                analyticsSection="faq"
                 variant="brand-dark"
                 size="sm"
                 className="mt-5"

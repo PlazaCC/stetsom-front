@@ -34,7 +34,7 @@ export function AdminSelect({
   ...props
 }: AdminSelectProps) {
   return (
-    <select className={cn(inputBase, className)} {...props}>
+    <select className={cn(inputBase, "h-9 py-0", className)} {...props}>
       {children}
     </select>
   );

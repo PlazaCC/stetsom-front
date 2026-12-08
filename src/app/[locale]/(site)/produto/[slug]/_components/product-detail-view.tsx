@@ -22,12 +22,14 @@ import {
 } from "@/components/ui/product-card";
 import { buildSpecSections } from "@/lib/specs/table";
 import { cn } from "@/lib/utils";
+import { recordSiteEvent } from "@/lib/analytics";
+import { getAnalyticsDestination } from "@/lib/analytics-dom";
 import { decodeHtmlEntities } from "@/lib/utils/plain-text";
 import { Link } from "@/i18n/navigation";
 import { ChevronDown, GitCompareArrows, Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BlockRenderer } from "./block-renderer";
 import { ProductLightbox } from "./product-lightbox";
 import { SpecsTable } from "./specs-table";
@@ -36,6 +38,7 @@ import { StickySectionNav } from "./sticky-section-nav";
 /** Locale-resolved, public-shaped product payload consumed by the detail view. */
 export interface ProductDetailViewData {
   product: {
+    id?: string;
     slug: string;
     name: string;
     is_discontinued?: boolean;
@@ -52,6 +55,54 @@ export interface ProductDetailViewData {
   /** Product's line within the category, resolved server-side for the breadcrumb. */
   line?: { name: string; slug: string; href?: string } | null;
   relatedProducts: ProductCardItem[];
+}
+
+function TrackedProductBlock({
+  block,
+  productId,
+  enabled,
+  children,
+}: {
+  block: ProductBlock;
+  productId: string;
+  enabled: boolean;
+  children: React.ReactNode;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const reported = useRef(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!enabled || !root || typeof IntersectionObserver === "undefined")
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (reported.current || !entries.some((entry) => entry.isIntersecting))
+          return;
+        reported.current = true;
+        observer.disconnect();
+        const sectionByType: Record<ProductBlock["type"], string> = {
+          IMAGE: "image",
+          VIDEO: "video",
+          HTML: "embedded_content",
+          MODEL3D: "model_3d",
+          TEXT: "text",
+          GALLERY: "gallery",
+        };
+        recordSiteEvent("product_section", {
+          productId,
+          blockId: block.block_id,
+          section: sectionByType[block.type],
+          position: block.order + 1,
+          source: "product_block",
+        });
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [block, enabled, productId]);
+
+  return <div ref={rootRef}>{children}</div>;
 }
 
 interface ProductDetailViewProps {
@@ -186,6 +237,14 @@ export function ProductDetailView({
 }: ProductDetailViewProps) {
   const t = useTranslations("ProductDetail");
   const { product, category, relatedProducts, line = null } = data;
+  useEffect(() => {
+    if (!previewMode && !editable) {
+      recordSiteEvent("product_view", {
+        productId: product.id ?? product.slug,
+        categoryId: category.slug,
+      });
+    }
+  }, [category.slug, editable, previewMode, product.id, product.slug]);
 
   /** Stamp a `data-editor-target` only in editor mode; inert otherwise. */
   const ed = (target: string) =>
@@ -307,7 +366,12 @@ export function ProductDetailView({
 
   return (
     <>
-      <section className="bg-card py-6 lg:py-24">
+      <section
+        className="bg-card py-6 lg:py-24"
+        data-analytics-content-id={
+          product.id ? `product:${product.id}` : undefined
+        }
+      >
         <Container>
           {!previewMode && <Breadcrumb items={breadcrumbItems} />}
 
@@ -368,7 +432,16 @@ export function ProductDetailView({
                       key={`${image}-${index}`}
                       type="button"
                       aria-pressed={index === safeIndex}
-                      onClick={() => setActiveIndex(index)}
+                      onClick={() => {
+                        setActiveIndex(index);
+                        if (!previewMode && !editable) {
+                          recordSiteEvent("product_section", {
+                            productId: product.id ?? product.slug,
+                            section: "gallery",
+                            position: index + 1,
+                          });
+                        }
+                      }}
                       className={cn(
                         "relative h-19 w-19 shrink-0 overflow-hidden rounded bg-card",
                         index === safeIndex
@@ -459,6 +532,18 @@ export function ProductDetailView({
                   <a
                     href={manualFile.file_url}
                     target="_blank"
+                    onClick={() =>
+                      recordSiteEvent("material_download", {
+                        materialId: manualFile.file_id,
+                        materialType: "manual",
+                        ...(manualFile.locale
+                          ? { materialLocale: manualFile.locale }
+                          : {}),
+                        productId: product.id ?? product.slug,
+                        section: "product-files",
+                        source: "product-detail",
+                      })
+                    }
                     {...ed("files:MANUAL")}
                     className="inline-flex h-10 items-center rounded-sm bg-brand px-5 font-sans text-button-md font-bold tracking-[0.8px] text-white uppercase transition-colors hover:bg-brand/90"
                   >
@@ -469,6 +554,18 @@ export function ProductDetailView({
                   <a
                     href={imagePackFile.file_url}
                     download
+                    onClick={() =>
+                      recordSiteEvent("material_download", {
+                        materialId: imagePackFile.file_id,
+                        materialType: "image_pack",
+                        ...(imagePackFile.locale
+                          ? { materialLocale: imagePackFile.locale }
+                          : {}),
+                        productId: product.id ?? product.slug,
+                        section: "product-files",
+                        source: "product-detail",
+                      })
+                    }
                     {...ed("files:IMAGE_PACK")}
                     className="inline-flex h-10 items-center rounded-sm border border-border bg-card px-5 font-sans text-button-md font-semibold tracking-[0.8px] text-brand-dark uppercase transition-colors hover:bg-muted"
                   >
@@ -501,6 +598,18 @@ export function ProductDetailView({
                               href={certificate.file_url ?? undefined}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={() =>
+                                recordSiteEvent("material_download", {
+                                  materialId: certificate.file_id,
+                                  materialType: "certificate",
+                                  ...(certificate.locale
+                                    ? { materialLocale: certificate.locale }
+                                    : {}),
+                                  productId: product.id ?? product.slug,
+                                  section: "product-files",
+                                  source: "product-detail",
+                                })
+                              }
                               aria-label={
                                 certificate.filename ?? certificate.file_id
                               }
@@ -542,6 +651,18 @@ export function ProductDetailView({
                               href={appStoreUrl}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={() =>
+                                recordSiteEvent("content_click", {
+                                  elementId: "product-app-ios",
+                                  section: "product",
+                                  source: "product-detail",
+                                  destination: getAnalyticsDestination(
+                                    appStoreUrl,
+                                    window.location.origin,
+                                  ),
+                                  productId: product.id ?? product.slug,
+                                })
+                              }
                             >
                               {t("downloadIos")}
                             </a>
@@ -557,6 +678,18 @@ export function ProductDetailView({
                               href={playStoreUrl}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={() =>
+                                recordSiteEvent("content_click", {
+                                  elementId: "product-app-android",
+                                  section: "product",
+                                  source: "product-detail",
+                                  destination: getAnalyticsDestination(
+                                    playStoreUrl,
+                                    window.location.origin,
+                                  ),
+                                  productId: product.id ?? product.slug,
+                                })
+                              }
                             >
                               {t("downloadAndroid")}
                             </a>
@@ -574,17 +707,33 @@ export function ProductDetailView({
         </Container>
       </section>
 
-      <StickySectionNav previewMode={previewMode} />
+      <StickySectionNav
+        previewMode={previewMode}
+        onSectionView={(section) => {
+          if (!previewMode && !editable) {
+            recordSiteEvent("product_section", {
+              productId: product.id ?? product.slug,
+              section,
+            });
+          }
+        }}
+      />
 
       {blocks.length > 0 &&
         blocks.map((block) => (
-          <BlockRenderer
+          <TrackedProductBlock
             key={block.block_id}
             block={block}
-            productName={product.name}
-            fallbackImage={thumbnailUrl ?? ""}
-            editable={editable}
-          />
+            productId={product.id ?? product.slug}
+            enabled={!previewMode && !editable}
+          >
+            <BlockRenderer
+              block={block}
+              productName={product.name}
+              fallbackImage={thumbnailUrl ?? ""}
+              editable={editable}
+            />
+          </TrackedProductBlock>
         ))}
 
       <section
@@ -627,6 +776,12 @@ export function ProductDetailView({
                     }),
                 query: { first_comparation_product_slug: product.slug },
               }}
+              onClick={() =>
+                recordSiteEvent("compare", {
+                  context: "open",
+                  productId: product.id ?? product.slug,
+                })
+              }
             >
               <Button variant="brand-outline" size="md">
                 <GitCompareArrows size={18} />
@@ -636,9 +791,12 @@ export function ProductDetailView({
           </div>
           {relatedProducts && relatedProducts.length > 0 ? (
             <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 lg:gap-5">
-              {relatedProducts.slice(0, 6).map((p) => (
+              {relatedProducts.slice(0, 6).map((p, index) => (
                 <ProductCard
                   key={p.id}
+                  analyticsProductId={p.id}
+                  analyticsPosition={index + 1}
+                  analyticsSource="related_products"
                   name={p.name}
                   category={p.category}
                   variants={p.variants}

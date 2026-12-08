@@ -5,6 +5,7 @@ import {
   useGetApiAttributeGroups,
   useGetApiAttributes,
   useGetApiCategoriesAdmin,
+  useGetApiAuthMe,
   useGetApiTemplates,
 } from "@/api/stetsom";
 import type {
@@ -46,6 +47,8 @@ export function useWizardMutations(
   const router = useRouter();
   const adminToast = useAdminToast();
   const formErrors = useApiFormErrors();
+  const profile = useGetApiAuthMe();
+  const timeZone = profile.data?.time_zone ?? "America/Sao_Paulo";
 
   const [publishedResult, setPublishedResult] =
     useState<ProductMutationResult | null>(null);
@@ -121,9 +124,13 @@ export function useWizardMutations(
     setIsSavingCollections(true);
 
     try {
-      const launchISO = combineLaunchDate(state.launch_date, state.launch_time);
+      const launchISO = combineLaunchDate(
+        state.launch_date,
+        state.launch_time,
+        timeZone,
+      );
       const status = deriveStatus(intent, launchISO);
-      const payload = buildPayload(state, status);
+      const payload = buildPayload(state, status, timeZone);
 
       const product = state.productId
         ? await updateMutation.mutateAsync({

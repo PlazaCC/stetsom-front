@@ -12,6 +12,7 @@ export type PostApiCategoriesIdLinesBody = {
   name: PostApiCategoriesIdLinesBodyName;
   slug: PostApiCategoriesIdLinesBodySlug;
   /**
+   * Zero-based position within the category
    * @minimum -9007199254740991
    * @maximum 9007199254740991
    */

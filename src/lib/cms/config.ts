@@ -1,5 +1,7 @@
 import {
   Archive,
+  Activity,
+  BarChart2,
   Building2,
   Clock,
   FileText,
@@ -10,6 +12,9 @@ import {
   ListChecks,
   Mail,
   Package,
+  Palette,
+  Cookie,
+  Share2,
   Scale,
   Settings,
   Tags,
@@ -38,6 +43,8 @@ export type RouteTab = {
 export type AppRouteStaticData = {
   /** Page title shown in the header (and default breadcrumb label). */
   label: string;
+  /** Optional helper copy shown with the title in the shared shell header. */
+  description?: string;
   /** Icon rendered beside the title. */
   icon?: LucideIcon;
   /** Tab bar for this area. Descendants that omit it inherit the nearest ancestor's. */
@@ -61,6 +68,17 @@ export type AppRouteStaticData = {
 
 export const config: Record<string, AppRouteStaticData> = {
   "/admin": { label: "Dashboard", icon: Home, section: "admin" },
+  "/admin/analytics": {
+    label: "Analytics",
+    description: "Interações medidas no site público nos últimos 30 dias.",
+    icon: BarChart2,
+    section: "admin",
+  },
+  "/admin/saude": {
+    label: "Saúde do sistema",
+    icon: Activity,
+    section: "admin",
+  },
 
   // Catálogo — produtos, categorias, templates e atributos como rotas irmãs.
   "/admin/produtos": { label: "Produtos", icon: Package, section: "admin" },
@@ -292,56 +310,41 @@ export const config: Record<string, AppRouteStaticData> = {
     label: "Configurações",
     icon: Settings,
     section: "admin",
-    tabs: [
-      {
-        href: "/admin/configuracoes/identidade-visual",
-        label: "Identidade Visual",
-        icon: ImageIcon,
-        exact: true,
-      },
-      {
-        href: "/admin/configuracoes/empresa",
-        label: "Empresa",
-        icon: Building2,
-        exact: true,
-      },
-      {
-        href: "/admin/configuracoes/redes-sociais",
-        label: "Redes Sociais",
-        icon: Mail,
-        exact: true,
-      },
-      {
-        href: "/admin/configuracoes/paginas-legais",
-        label: "Páginas Legais",
-        icon: Scale,
-        exact: true,
-      },
-    ],
   },
   "/admin/configuracoes/identidade-visual": {
-    label: "Configurações",
-    icon: Settings,
+    label: "Identidade Visual",
+    description: "Cabeçalho e rodapé em fundos claros ou escuros.",
+    icon: Palette,
     section: "admin",
-    hideInBreadcrumb: true,
   },
   "/admin/configuracoes/empresa": {
-    label: "Configurações",
-    icon: Settings,
+    label: "Empresa",
+    description: "Dados públicos para identificar e contatar a Stetsom.",
+    icon: Building2,
     section: "admin",
-    hideInBreadcrumb: true,
   },
   "/admin/configuracoes/redes-sociais": {
-    label: "Configurações",
-    icon: Settings,
+    label: "Redes Sociais",
+    description: "Links oficiais exibidos no site.",
+    icon: Share2,
     section: "admin",
-    hideInBreadcrumb: true,
   },
-  "/admin/configuracoes/paginas-legais": {
-    label: "Configurações",
-    icon: Settings,
+  "/admin/paginas-legais": {
+    label: "Páginas Legais",
+    icon: Scale,
     section: "admin",
-    hideInBreadcrumb: true,
+  },
+  "/admin/configuracoes/analytics": {
+    label: "Integrações de Analytics",
+    description: "Eventos externos só são enviados após o consentimento.",
+    icon: BarChart2,
+    section: "admin",
+  },
+  "/admin/configuracoes/privacidade": {
+    label: "Privacidade e cookies",
+    description: "Aviso de cookies, finalidade e textos exibidos no site.",
+    icon: Cookie,
+    section: "admin",
   },
   "/admin/styleguide": {
     label: "Design System",

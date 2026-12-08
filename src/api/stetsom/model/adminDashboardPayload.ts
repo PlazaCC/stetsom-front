@@ -8,13 +8,11 @@
 import type { AdminDashboardPayloadMetricsItem } from "./adminDashboardPayloadMetricsItem";
 import type { AdminDashboardPayloadQuickActionsItem } from "./adminDashboardPayloadQuickActionsItem";
 import type { AdminDashboardPayloadRecentActivitiesItem } from "./adminDashboardPayloadRecentActivitiesItem";
-import type { AdminDashboardPayloadScheduleItemsItem } from "./adminDashboardPayloadScheduleItemsItem";
 
 export interface AdminDashboardPayload {
   title: string;
   subtitle: string;
   metrics: AdminDashboardPayloadMetricsItem[];
   recentActivities: AdminDashboardPayloadRecentActivitiesItem[];
-  scheduleItems: AdminDashboardPayloadScheduleItemsItem[];
   quickActions: AdminDashboardPayloadQuickActionsItem[];
 }

@@ -1,35 +1,35 @@
 {
   "project": "Stetsom Frontend",
   "key": "stetsom-front-local",
-  "analysisId": "df894965-72f8-4b32-9c00-3baab0611641",
-  "analysisDate": "2026-12-06T15:47:45+0000",
+  "analysisId": "291dd988-85a4-43dd-9817-06f70f1028f8",
+  "analysisDate": "2026-12-08T07:21:39+0000",
   "origin": {
-    "inputHash": "808e75ce5ba133ad74b6531d4c5cd0a0716d263ed7284aa4fc6afddcd0e66936",
-    "baseCommit": "333c5c2ef081bdf5c010684e6dbf8d627cbf9577"
+    "inputHash": "3c1c4191aff25129263ef6adcadd7e551330abfa35f74c8c6740b3cc85ae7246",
+    "baseCommit": "e39916c338ea30c93e9097571b3037c4572a8d27"
   },
-  "retrievedAt": "2026-12-06T15:53:42.084Z",
+  "retrievedAt": "2026-12-08T07:29:56.230Z",
   "sonarEdition": "Community Build (local)",
   "sonarVersion": "26.11.0.134175",
   "scannerImage": "sonarsource/sonar-scanner-cli:latest",
   "metrics": {
-    "coverage": 81.2,
-    "complexity": 7049,
+    "coverage": 80.9,
+    "complexity": 8257,
     "reliability_rating": 1,
-    "duplicated_lines_density": 1,
+    "duplicated_lines_density": 1.4,
     "code_smells": 0,
-    "duplicated_lines": 493,
+    "duplicated_lines": 784,
     "security_rating": 1,
     "sqale_index": 0,
     "sqale_rating": 1,
     "bugs": 0,
-    "branch_coverage": 77.3,
-    "cognitive_complexity": 3145,
-    "duplicated_blocks": 18,
-    "ncloc": 44561,
-    "files": 393,
+    "branch_coverage": 76.2,
+    "cognitive_complexity": 3954,
+    "duplicated_blocks": 28,
+    "ncloc": 51822,
+    "files": 415,
     "vulnerabilities": 0,
-    "lines": 49523,
-    "line_coverage": 84.2
+    "lines": 57085,
+    "line_coverage": 84.7
   },
   "openIssues": 0,
   "qualityGateStatus": "OK",
@@ -46,7 +46,7 @@
     "vulnerability": 0
   },
   "coverage": {
-    "sonarPercent": 81.2,
+    "sonarPercent": 80.9,
     "lcovReport": "present",
     "measured": true,
     "interpretation": "Sonar aggregate coverage metric imported from the repository LCOV report."

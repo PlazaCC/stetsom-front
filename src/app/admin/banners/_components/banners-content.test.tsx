@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
   getGetApiBannersQueryKey: () => ["banners"],
   patchApiBannersId: mocks.update,
   patchApiBannersIdPosition: mocks.reposition,

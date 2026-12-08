@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   templateQuery: vi.fn(),
 }));
 vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
   postApiProducts: mocks.post,
   patchApiProductsId: mocks.patch,
   deleteApiProductsId: mocks.remove,

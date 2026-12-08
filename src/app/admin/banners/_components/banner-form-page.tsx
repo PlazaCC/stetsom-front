@@ -27,15 +27,8 @@ import {
   bannerToFormState,
 } from "./banner-form";
 
-/**
- * `<input type="date">` gives "YYYY-MM-DD"; the API wants ISO datetimes. The
- * period covers whole local days: from the start of the first to the end of
- * the last.
- */
-function dateInputToIso(value: string, edge: "start" | "end"): string | null {
-  if (!value) return null;
-  const time = edge === "start" ? "T00:00:00" : "T23:59:59.999";
-  return new Date(`${value}${time}`).toISOString();
+function scheduledInstant(value: string): string | null {
+  return value || null;
 }
 
 /** The API needs `pt` whenever a title is sent; an all-empty title clears it. */
@@ -66,9 +59,15 @@ function validateDraft(draft: BannerFormState): string[] {
     issues.push("Preencha o título em português antes dos outros idiomas.");
   if (
     draft.status === "SCHEDULED" &&
+    !draft.display_from &&
+    !draft.display_until
+  )
+    issues.push("Informe o início, o fim ou ambos para agendar o banner.");
+  if (
+    draft.status === "SCHEDULED" &&
     draft.display_from &&
     draft.display_until &&
-    draft.display_until < draft.display_from
+    new Date(draft.display_until) <= new Date(draft.display_from)
   )
     issues.push("O fim do período deve ser depois do início.");
   return issues;
@@ -156,11 +155,11 @@ export function BannerFormPage(props: Props) {
       available_locales: draft.available_locales.map(toApiLocale),
       display_from:
         draft.status === "SCHEDULED"
-          ? dateInputToIso(draft.display_from, "start")
+          ? scheduledInstant(draft.display_from)
           : null,
       display_until:
         draft.status === "SCHEDULED"
-          ? dateInputToIso(draft.display_until, "end")
+          ? scheduledInstant(draft.display_until)
           : null,
     };
   }
@@ -180,11 +179,11 @@ export function BannerFormPage(props: Props) {
       available_locales: draft.available_locales.map(toApiLocale),
       display_from:
         draft.status === "SCHEDULED"
-          ? dateInputToIso(draft.display_from, "start")
+          ? scheduledInstant(draft.display_from)
           : null,
       display_until:
         draft.status === "SCHEDULED"
-          ? dateInputToIso(draft.display_until, "end")
+          ? scheduledInstant(draft.display_until)
           : null,
     };
   }

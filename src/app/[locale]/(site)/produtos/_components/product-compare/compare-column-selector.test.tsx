@@ -143,6 +143,7 @@ describe("CompareColumnSelector", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Candidato/ }));
     expect(onSelect).toHaveBeenCalledWith({
+      id: "candidate-id",
       slug: "candidate",
       name: "Candidato",
       category: "Áudio",

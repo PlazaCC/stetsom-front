@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
   useGetApiLibraryId: (id: string) => ({
     data: id
       ? {
@@ -257,7 +258,7 @@ import {
 import type { Banner } from "@/api/stetsom/model";
 
 describe("BannerForm", () => {
-  it("maps stored locale dates and formats all date-range combinations", () => {
+  it("preserves scheduled instants and formats all date-range combinations", () => {
     const banner = {
       name: "Oferta",
       status: "ACTIVE",
@@ -269,7 +270,7 @@ describe("BannerForm", () => {
     } as unknown as Banner;
     const draft = bannerToFormState(banner);
     expect(draft.available_locales).toEqual(["en"]);
-    expect(draft.display_from).toBe("2026-01-02");
+    expect(draft.display_from).toBe("2026-01-02T12:00:00.000Z");
     expect(draft.display_until).toBe("");
     expect(formatDateRange()).toBe("—");
     expect(formatDateRange("2026-01-02T00:00:00", undefined)).toMatch(
@@ -282,7 +283,7 @@ describe("BannerForm", () => {
     expect(
       bannerToFormState({ ...banner, display_from: "invalid" } as Banner)
         .display_from,
-    ).toBe("");
+    ).toBe("invalid");
   });
 
   it("limits the title editor to selected languages and keeps one available", () => {

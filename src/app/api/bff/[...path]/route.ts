@@ -1,8 +1,9 @@
 /**
  * Generic BFF passthrough for the Orval-generated client.
  *
- * Forwards any /api/bff/<path> request to the upstream stetsom-api at
- * /api/<path>, injecting the admin_token HttpOnly cookie as a Bearer header.
+ * Forwards /api/bff/<path> to the upstream API, using /health/<path> for
+ * health routes and /api/<path> for other resources. The admin_token HttpOnly
+ * cookie is injected as a Bearer header.
  * This keeps the JWT off the browser while letting the generated React Query
  * hooks call a single, future-proof endpoint (no per-resource route maps).
  *
@@ -69,7 +70,11 @@ async function handle(
 
     const base = getCmsApiBaseUrl();
     const search = request.nextUrl.search;
-    const upstreamUrl = `${base}/api/${path.join("/")}${search}`;
+    const apiPath =
+      path[0] === "health"
+        ? `/health/${path.slice(1).join("/")}`
+        : `/api/${path.join("/")}`;
+    const upstreamUrl = `${base}${apiPath}${search}`;
 
     const token = (await cookies()).get("admin_token")?.value;
 
@@ -120,7 +125,7 @@ async function handle(
       Sentry.logger.error("BFF upstream request failed", {
         http_method: request.method,
         http_status_code: upstream.status,
-        request_path: `/api/${path.join("/")}`,
+        request_path: apiPath,
       });
     }
 

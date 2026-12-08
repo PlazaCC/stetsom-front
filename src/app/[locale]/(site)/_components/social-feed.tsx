@@ -86,13 +86,17 @@ export function SocialFeed({
             grabCursor
             className="social-feed-swiper w-full"
           >
-            {posts.map((post) => (
+            {posts.map((post, index) => (
               <SwiperSlide
                 key={post.id}
                 className="w-[calc(100vw-2.5rem)] max-w-62.5 sm:w-62.5"
               >
                 <a
                   href={post.permalink ?? "#"}
+                  data-analytics-id={`social-post-${post.id}`}
+                  data-analytics-section="social-feed"
+                  data-analytics-position={index + 1}
+                  data-analytics-impression-id={`social-post-${post.id}`}
                   className="relative flex aspect-292/356 w-full flex-col overflow-hidden"
                 >
                   {/* Background media */}

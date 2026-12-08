@@ -36,14 +36,14 @@ describe("product publish settings", () => {
     };
     render(<StepPublish state={state} dispatch={dispatch} compact />);
     expect(screen.queryByText("Publicar nos idiomas")).not.toBeInTheDocument();
-    fireEvent.change(
-      document.querySelector<HTMLInputElement>('input[type="date"]')!,
-      { target: { value: "2026-12-31" } },
-    );
-    expect(dispatch).toHaveBeenCalledWith({
-      type: "patch_info",
-      patch: { launch_date: "2026-12-31" },
-    });
+    expect(
+      screen.getByRole("button", {
+        name: "Data de lançamento: Selecione a data",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Horário de Data de lançamento"),
+    ).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: "Descontinuado" }));
     expect(dispatch).toHaveBeenCalledWith({
       type: "patch_info",

@@ -34,6 +34,8 @@ const STATUS_MAP: Record<string, { label: string; tone: Tone }> = {
   DELETE: { label: "Excluiu", tone: "muted" },
   LOGIN: { label: "Entrou", tone: "muted" },
   LOGOUT: { label: "Saiu", tone: "muted" },
+  DOWNLOAD: { label: "Baixou", tone: "info" },
+  EXPORT: { label: "Exportou", tone: "info" },
 };
 
 interface StatusBadgeProps {

@@ -22,6 +22,7 @@ describe("AdminPageLayout", () => {
       screen.getByRole("heading", { name: "Editar página" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Rascunho")).toBeInTheDocument();
+    expect(container.querySelectorAll(".overflow-y-auto")).toHaveLength(1);
     expect(container.querySelector(".overflow-y-auto")).toHaveClass(
       "px-4",
       "lg:px-11.75",

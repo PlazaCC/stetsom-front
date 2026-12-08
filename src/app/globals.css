@@ -95,9 +95,10 @@
 :root {
   --footer: rgb(17, 17, 17);
   /* Scrollbar — light theme */
-  --sb-track-color: #f5f5f5;
-  --sb-thumb-color: rgb(18, 18, 18);
-  --sb-size: 10px;
+  --sb-track-color: transparent;
+  --sb-thumb-color: rgb(100 116 139 / 0.45);
+  --sb-thumb-hover-color: rgb(71 85 105 / 0.7);
+  --sb-size: 8px;
   /* CMS design tokens (raw values, faithful to Figma huD41oTL0FAa7xsNEK8tAM —
      remapped onto shadcn tokens via .cms {} in admin.css). Mantine-inspired. */
   --cms-primary: #4375e2; /* Mantine blue.6 — actions, active state, focus */
@@ -165,9 +166,10 @@
 
 .dark {
   /* Scrollbar — dark theme */
-  --sb-track-color: #212121;
-  --sb-thumb-color: rgb(18, 18, 18);
-  --sb-size: 12px;
+  --sb-track-color: transparent;
+  --sb-thumb-color: rgb(148 163 184 / 0.4);
+  --sb-thumb-hover-color: rgb(203 213 225 / 0.65);
+  --sb-size: 8px;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -204,6 +206,7 @@
 @layer base {
   * {
     @apply !scroll-smooth border-border outline-ring/50;
+    scrollbar-width: thin;
   }
   body {
     @apply !scroll-smooth bg-background text-foreground;
@@ -229,7 +232,11 @@
 
   *::-webkit-scrollbar-thumb {
     background: var(--sb-thumb-color);
-    border-radius: 0px;
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--sb-thumb-hover-color);
   }
 
   /* Firefox / browsers without ::-webkit-scrollbar support */
@@ -452,4 +459,162 @@
 }
 .rich-color-subtle-dark {
   color: var(--color-text-subtle-dark);
+}
+
+#cc-main {
+  --cc-font-family: var(--font-satoshi), ui-sans-serif, sans-serif;
+  --cc-bg: var(--background);
+  --cc-primary-color: var(--foreground);
+  --cc-secondary-color: var(--muted-foreground);
+  --cc-btn-primary-bg: var(--color-brand);
+  --cc-btn-primary-color: white;
+  --cc-btn-primary-border-color: var(--color-brand);
+  --cc-btn-primary-hover-bg: color-mix(in srgb, var(--color-brand) 86%, black);
+  --cc-btn-primary-hover-color: white;
+  --cc-btn-primary-hover-border-color: color-mix(
+    in srgb,
+    var(--color-brand) 86%,
+    black
+  );
+  --cc-btn-secondary-bg: var(--muted);
+  --cc-btn-secondary-color: var(--foreground);
+  --cc-btn-secondary-border-color: var(--border);
+  --cc-btn-secondary-hover-bg: color-mix(
+    in srgb,
+    var(--color-brand) 8%,
+    var(--background)
+  );
+  --cc-btn-secondary-hover-color: var(--foreground);
+  --cc-btn-secondary-hover-border-color: var(--border);
+  --cc-cookie-category-block-bg: var(--muted);
+  --cc-cookie-category-block-border: var(--border);
+  --cc-cookie-category-block-hover-bg: color-mix(
+    in srgb,
+    var(--color-brand) 6%,
+    var(--background)
+  );
+  --cc-cookie-category-block-hover-border: var(--border);
+  --cc-cookie-category-expanded-block-bg: var(--background);
+  --cc-cookie-category-expanded-block-hover-bg: var(--border);
+  --cc-separator-border-color: var(--border);
+  --cc-footer-bg: var(--background);
+  --cc-footer-color: var(--muted-foreground);
+  --cc-footer-border-color: var(--border);
+  --cc-link-color: var(--color-brand);
+  --cc-overlay-bg: rgb(0 0 0 / 56%);
+  --cc-modal-border-radius: 1rem;
+  --cc-btn-border-radius: 0.5rem;
+}
+
+#cc-main .cm,
+#cc-main .pm {
+  border: 1px solid var(--border);
+  box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 24%);
+}
+
+#cc-main .cm__title,
+#cc-main .pm__title {
+  letter-spacing: -0.02em;
+}
+
+#cc-main .cm__btn,
+#cc-main .pm__btn {
+  min-height: 44px;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+#cc-main .cm__btn--close,
+#cc-main .pm__close-btn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+}
+
+/* Fit the preferences dialog to its content instead of leaving a tall blank body. */
+#cc-main .pm-wrapper .pm--box {
+  height: auto;
+  max-height: min(37.5em, calc(100dvh - 2rem));
+}
+
+#cc-main .pm-wrapper .pm--box .pm__body {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+#cc-main .pm-wrapper .pm--box .pm__footer {
+  margin-top: auto;
+}
+
+#cc-main .stetsom-cookie-consent-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+#cc-main .cm__footer {
+  text-align: center;
+}
+
+#cc-main .pm__section-desc .stetsom-cookie-consent-links {
+  justify-content: flex-start;
+}
+
+#cc-main .stetsom-cookie-consent-links a {
+  color: var(--cc-link-color);
+  overflow-wrap: anywhere;
+  text-underline-offset: 0.2em;
+  text-decoration: underline;
+}
+
+#cc-main .stetsom-cookie-consent-links a:focus-visible,
+#cc-main .cm__btn:focus-visible,
+#cc-main .pm__btn:focus-visible,
+#cc-main .pm__close-btn:focus-visible,
+#cc-main .cm__btn--close:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-brand) 65%, white);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  #cc-main {
+    --cc-modal-margin: 0.625rem;
+  }
+
+  #cc-main .pm-wrapper .pm--box {
+    max-height: calc(100dvh - 1.25rem);
+  }
+
+  #cc-main .pm__body,
+  #cc-main .pm__footer,
+  #cc-main .pm__header {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  #cc-main .pm__section--toggle .pm__section-title {
+    min-height: 56px;
+  }
+
+  #cc-main .stetsom-cookie-consent-links {
+    justify-content: flex-start;
+    gap: 0.25rem 0.5rem;
+  }
+
+  #cc-main .cm__btn,
+  #cc-main .pm__btn {
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cc-main .cm__btn,
+  #cc-main .pm__btn {
+    transition: none;
+  }
 }

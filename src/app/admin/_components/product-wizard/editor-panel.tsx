@@ -42,6 +42,7 @@ interface EditorPanelProps {
   compact?: boolean;
   errors?: Record<string, string>;
   onClearError?: (path?: string) => void;
+  timeZone?: string;
 }
 
 const NAV_ITEMS: { id: EditorSection; label: string; icon: LucideIcon }[] = [
@@ -65,6 +66,7 @@ export function EditorPanel({
   compact = false,
   errors = {},
   onClearError,
+  timeZone = "America/Sao_Paulo",
 }: EditorPanelProps) {
   const activeSection = targetToSection(selection);
 
@@ -169,7 +171,12 @@ export function EditorPanel({
           />
         )}
         {activeSection === "publish" && (
-          <StepPublish state={state} dispatch={dispatch} compact={compact} />
+          <StepPublish
+            state={state}
+            dispatch={dispatch}
+            compact={compact}
+            timeZone={timeZone}
+          />
         )}
       </div>
     </div>

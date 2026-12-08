@@ -85,4 +85,49 @@ describe("AdminShell", () => {
       ),
     );
   });
+
+  it("constrains the shell to the viewport so pages keep one main scroll area", () => {
+    const { rerender } = render(
+      <AdminShell>
+        <p>Analytics</p>
+      </AdminShell>,
+    );
+
+    expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
+    expect(screen.getByRole("main").parentElement).toHaveClass(
+      "min-h-0",
+      "min-w-0",
+      "flex-1",
+      "flex-col",
+      "overflow-hidden",
+    );
+    expect(screen.getByRole("main").parentElement?.parentElement).toHaveClass(
+      "h-full",
+      "min-h-0",
+      "min-w-0",
+      "overflow-hidden",
+    );
+
+    state.pathname = "/admin";
+    rerender(
+      <AdminShell>
+        <p>Dashboard</p>
+      </AdminShell>,
+    );
+
+    expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
+    expect(screen.getByRole("main").parentElement).toHaveClass(
+      "min-h-0",
+      "min-w-0",
+      "flex-1",
+      "flex-col",
+      "overflow-hidden",
+    );
+    expect(screen.getByRole("main").parentElement?.parentElement).toHaveClass(
+      "h-full",
+      "min-h-0",
+      "min-w-0",
+      "overflow-hidden",
+    );
+  });
 });

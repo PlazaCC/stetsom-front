@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { ProductCardItem } from "@/api/stetsom/model";
 import { productStatusBadgeVariants } from "@/components/ui/product-card";
+import { recordSiteEvent } from "@/lib/analytics";
 import { useSearchSuggestions } from "./use-search-suggestions";
 
 /** Desktop pill container — flat, translucent on the transparent header. */
@@ -113,6 +114,15 @@ export function HeaderSearch({
   }
 
   function goToProduct(slug: string) {
+    const selected = suggestions.find((item) => item.slug === slug);
+    const resultPosition = suggestions.findIndex((item) => item.slug === slug);
+    recordSiteEvent("search_select", {
+      term: query.trim().slice(0, 80),
+      productId: selected?.id ?? "",
+      context: "header",
+      resultCount: suggestions.length + remaining,
+      resultPosition: resultPosition + 1,
+    });
     router.push({ pathname: "/produto/[slug]", params: { slug } });
     afterNavigate();
   }

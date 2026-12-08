@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
+  getGetApiAuthMeQueryKey: () => ["me"],
   getGetApiUsersQueryKey: () => ["users"],
   useGetApiUsers: () => ({ data: { items: mocks.users }, isLoading: false }),
   postApiUsers: mocks.create,
@@ -158,6 +160,10 @@ vi.mock("@/components/ui/input", () => ({
   ),
 }));
 vi.mock("@/components/ui/select", () => ({
+  SelectGroup: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
+  SelectLabel: ({ children }: React.PropsWithChildren) => (
+    <span>{children}</span>
+  ),
   Select: ({
     children,
     value,
@@ -166,7 +172,14 @@ vi.mock("@/components/ui/select", () => ({
     value: string;
     onValueChange: (value: string) => void;
   }>) => (
-    <div data-testid="role-select" data-value={value}>
+    <div
+      data-testid={
+        ["ADMIN", "EDITOR", "SUPER_ADMIN"].includes(value)
+          ? "role-select"
+          : "timezone-select"
+      }
+      data-value={value}
+    >
       {React.Children.map(children, (child) =>
         React.isValidElement(child)
           ? React.cloneElement(
@@ -250,6 +263,10 @@ describe("AdminUsuariosPage", () => {
     expect(
       screen.getByRole("heading", { name: "Editar Usuário" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Asia/Tokyo" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "UTC" })).toBeInTheDocument();
     expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument();
     expect(screen.getByTestId("role-select")).toHaveAttribute(
       "data-value",
@@ -279,9 +296,11 @@ describe("AdminUsuariosPage", () => {
         email: "joao@example.com",
         password: "senha-segura",
         role: "EDITOR",
+        time_zone: "America/Sao_Paulo",
       }),
     );
     expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["users"] });
+    expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["me"] });
   });
 
   it("updates an existing user and confirms activation changes", async () => {
@@ -299,6 +318,7 @@ describe("AdminUsuariosPage", () => {
       expect(mocks.update).toHaveBeenCalledWith("user-1", {
         name: "Ana Costa Silva",
         role: "ADMIN",
+        time_zone: "America/Sao_Paulo",
       }),
     );
 

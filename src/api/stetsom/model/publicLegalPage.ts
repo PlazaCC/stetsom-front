@@ -10,6 +10,7 @@ import type { PublicLegalPageLocalizedSlugs } from "./publicLegalPageLocalizedSl
 import type { PublicLegalPageSemanticKey } from "./publicLegalPageSemanticKey";
 
 export interface PublicLegalPage {
+  id: string;
   /** @nullable */
   semantic_key: PublicLegalPageSemanticKey;
   kind: PublicLegalPageKind;

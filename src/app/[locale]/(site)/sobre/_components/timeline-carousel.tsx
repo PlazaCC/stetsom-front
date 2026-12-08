@@ -4,6 +4,7 @@ import { RichText } from "@/components/editor/block-text/rich-text";
 
 import { Container } from "@/components/ui/container";
 import { Progress } from "@/components/ui/progress";
+import { recordSiteEvent } from "@/lib/analytics";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -213,6 +214,9 @@ export function TimelineCarousel({
                     return (
                       <motion.div
                         key={event.id ?? index}
+                        data-analytics-impression-id={`history-${event.id ?? event.year}`}
+                        data-analytics-section="history-timeline"
+                        data-analytics-position={index + 1}
                         className="shrink-0"
                         animate={{
                           width: isActive ? cardActiveW : cardInactiveW,
@@ -227,7 +231,15 @@ export function TimelineCarousel({
                         <TimelineCarouselCard
                           event={event}
                           isActive={isActive}
-                          onClick={() => goTo(index)}
+                          onClick={() => {
+                            recordSiteEvent("content_click", {
+                              elementId: `history-${event.id ?? event.year}`,
+                              section: "history-timeline",
+                              source: "history-timeline",
+                              position: index + 1,
+                            });
+                            goTo(index);
+                          }}
                         />
                       </motion.div>
                     );

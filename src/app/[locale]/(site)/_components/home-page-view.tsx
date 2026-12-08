@@ -26,12 +26,14 @@ export interface HomePageViewData {
 
 interface HomePageViewProps {
   data: HomePageViewData;
+  analyticsContentId?: string;
   /** CMS live-preview mode: stamps `data-editor-target` on each section. */
   editable?: boolean;
 }
 
 export function HomePageView({
   data,
+  analyticsContentId,
   editable = false,
 }: Readonly<HomePageViewProps>) {
   const { blocks, banners, faqItems, novelties = [] } = data;
@@ -41,7 +43,7 @@ export function HomePageView({
   const faqData = getPageBlock<FaqBlockData>(blocks, "faq");
 
   return (
-    <>
+    <div data-analytics-content-id={analyticsContentId}>
       <EditableSection target="section:__banners__" editable={editable}>
         <HeroCarousel slides={banners} />
       </EditableSection>
@@ -93,6 +95,6 @@ export function HomePageView({
           />
         </EditableSection>
       ) : null}
-    </>
+    </div>
   );
 }

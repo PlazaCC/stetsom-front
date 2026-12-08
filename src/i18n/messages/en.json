@@ -302,6 +302,7 @@
       "currentLocation": "My current location",
       "emptyStateHint": "Enter your location or browse the map to find service centers",
       "showAll": "Show all",
+      "directions": "Get directions",
       "emptyNetworkTitle": "Support wherever you need it",
       "emptyNetworkDescription": "Contact our team for help finding authorized service.",
       "locationTimeout": "Locating you took too long. Please try again.",

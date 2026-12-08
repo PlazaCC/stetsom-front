@@ -3,6 +3,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ProductDetailViewData } from "./product-detail-view";
 
+const mocks = vi.hoisted(() => ({ recordSiteEvent: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({
+  recordSiteEvent: mocks.recordSiteEvent,
+}));
+
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
@@ -148,6 +153,50 @@ const baseData: ProductDetailViewData = {
 };
 
 describe("ProductDetailView", () => {
+  it("records product file IDs, languages and application-link destinations", () => {
+    const data: ProductDetailViewData = {
+      ...baseData,
+      product: {
+        ...baseData.product,
+        id: "product-id",
+        files: [
+          {
+            file_id: "manual-id",
+            type: "MANUAL",
+            locale: "en",
+            is_active: true,
+            file_url: "/manual.pdf",
+          } as never,
+        ],
+        app_store_url: "https://apps.example/ios",
+        play_store_url: "https://apps.example/android",
+      },
+    };
+    render(<ProductDetailView data={data} />);
+
+    fireEvent.click(screen.getByRole("link", { name: "manual" }));
+    fireEvent.click(screen.getByRole("button", { name: /downloadApp/ }));
+    fireEvent.click(screen.getByRole("link", { name: "downloadIos" }));
+
+    expect(mocks.recordSiteEvent).toHaveBeenCalledWith(
+      "material_download",
+      expect.objectContaining({
+        materialId: "manual-id",
+        materialLocale: "en",
+        productId: "product-id",
+        source: "product-detail",
+      }),
+    );
+    expect(mocks.recordSiteEvent).toHaveBeenCalledWith(
+      "content_click",
+      expect.objectContaining({
+        elementId: "product-app-ios",
+        destination: "apps.example",
+        productId: "product-id",
+      }),
+    );
+  });
+
   it("renders the public detail, sorted gallery, breadcrumb and empty states", () => {
     render(<ProductDetailView data={baseData} />);
     expect(screen.queryByText("discontinued")).not.toBeInTheDocument();

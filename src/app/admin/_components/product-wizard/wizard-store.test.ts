@@ -92,7 +92,7 @@ describe("product wizard state", () => {
           },
         ],
         available_locales: [],
-        launch_date: "2026-08-12T09:45:00.000Z",
+        launch_date: "2026-08-12T09:45:12.345Z",
       },
       category: {},
     } as unknown as CmsProductDetailPayload;
@@ -105,9 +105,13 @@ describe("product wizard state", () => {
       description: { pt: "Potência & áudio" },
       available_locales: ["pt", "en"],
       launch_date: "2026-08-12",
-      launch_time: "09:45",
+      launch_time: "06:45",
+      launch_instant: "2026-08-12T09:45:12.345Z",
       isDirty: true,
     });
+    expect(buildPayload(state, "PUBLISHED").launch_date).toBe(
+      "2026-08-12T09:45:12.345Z",
+    );
     expect(state.variations.map(({ id }) => id)).toEqual([
       "variant-1",
       "variant-2",
@@ -299,11 +303,11 @@ describe("product wizard publishing", () => {
   it("combines the scheduled date and derives the requested status", () => {
     expect(combineLaunchDate("", "12:30")).toBeNull();
     expect(combineLaunchDate("2026-07-10", "")).toBe(
-      new Date(2026, 6, 10).toISOString(),
+      "2026-07-10T03:00:00.000Z",
     );
     expect(deriveStatus("draft", null)).toBe("DRAFT");
     expect(deriveStatus("publish", "2099-01-01T00:00:00.000Z")).toBe(
-      "SCHEDULED",
+      "PUBLISHED",
     );
     expect(deriveStatus("publish", null)).toBe("PUBLISHED");
   });

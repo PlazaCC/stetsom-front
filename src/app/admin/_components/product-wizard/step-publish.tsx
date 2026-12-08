@@ -1,7 +1,11 @@
 "use client";
 
-import { AdminInput } from "@/app/admin/_components/crud/admin-input";
 import { Switch } from "@/components/ui/switch";
+import {
+  DateTimePicker,
+  dateTimeToLocalParts,
+} from "@/components/ui/date-time-picker";
+import { combineLaunchDate } from "./wizard-store";
 import { cn } from "@/lib/utils";
 import {
   CalendarDays,
@@ -21,6 +25,7 @@ interface StepPublishProps {
   state: WizardState;
   dispatch: React.Dispatch<WizardAction>;
   compact?: boolean;
+  timeZone?: string;
 }
 
 /** One publishing setting: title and hint on top, its control beneath. */
@@ -57,7 +62,27 @@ export function StepPublish({
   state,
   dispatch,
   compact = false,
+  timeZone = "America/Sao_Paulo",
 }: StepPublishProps) {
+  const launchISO = state.launch_date
+    ? state.launch_instant ||
+      combineLaunchDate(state.launch_date, state.launch_time, timeZone)
+    : null;
+
+  function setLaunchDateTime(value: string) {
+    const parts = value
+      ? dateTimeToLocalParts(value, timeZone)
+      : { date: "", time: "" };
+    dispatch({
+      type: "patch_info",
+      patch: {
+        launch_date: parts.date,
+        launch_time: parts.time,
+        launch_instant: value,
+      },
+    });
+  }
+
   return (
     <div className={cn("flex flex-col gap-3", !compact && "max-w-2xl")}>
       <PublishSection
@@ -65,30 +90,13 @@ export function StepPublish({
         title="Data de lançamento"
         description="Deixe em branco para publicar imediatamente."
       >
-        <div className="flex flex-wrap gap-2">
-          <AdminInput
-            type="date"
-            value={state.launch_date}
-            onChange={(e) =>
-              dispatch({
-                type: "patch_info",
-                patch: { launch_date: e.target.value },
-              })
-            }
-            className="w-auto"
-          />
-          <AdminInput
-            type="time"
-            value={state.launch_time}
-            onChange={(e) =>
-              dispatch({
-                type: "patch_info",
-                patch: { launch_time: e.target.value },
-              })
-            }
-            className="w-auto"
-          />
-        </div>
+        <DateTimePicker
+          label="Data de lançamento"
+          value={launchISO ?? ""}
+          onChange={setLaunchDateTime}
+          timeZone={timeZone}
+          clearable
+        />
       </PublishSection>
 
       <PublishSection

@@ -10938,24 +10938,14 @@
     "subtitle": "Visão geral do sistema",
     "metrics": [
       {
-        "id": "total_products",
-        "label": "Total de Produtos",
-        "value": "325"
+        "id": "active_products",
+        "label": "Ativos",
+        "value": "324"
       },
       {
-        "id": "published_products",
-        "label": "Produtos Publicados",
-        "value": "325"
-      },
-      {
-        "id": "draft_products",
-        "label": "Rascunhos",
-        "value": "0"
-      },
-      {
-        "id": "categories",
-        "label": "Categorias",
-        "value": "6"
+        "id": "discontinued_products",
+        "label": "Descontinuados",
+        "value": "1"
       }
     ],
     "recentActivities": [
@@ -11000,7 +10990,6 @@
         "action": "UPDATE"
       }
     ],
-    "scheduleItems": [],
     "quickActions": [
       {
         "id": "qa-produtos",

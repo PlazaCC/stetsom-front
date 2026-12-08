@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
 vi.mock("./admin-route-meta", () => ({
   useRouteLabels: () => state.labels,
   useHeaderStepTabs: () => state.stepTabs,
+  useHeaderToolbar: () => null,
 }));
 vi.mock("./crud/admin-tabs", () => ({
   AdminTabs: ({ items }: { items: { href: string; label: string }[] }) => (

@@ -1,9 +1,22 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import {
+  ANALYTICS_CONSENT_EVENT,
+  hasAnalyticsConsent,
+  recordSiteEvent,
+} from "@/lib/analytics";
 import { cva } from "class-variance-authority";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { GitCompareArrows } from "lucide-react";
-import type { ComponentProps, MouseEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type MouseEvent,
+} from "react";
 
 type ProductCardHref = ComponentProps<typeof Link>["href"];
 
@@ -22,6 +35,12 @@ export const productStatusBadgeVariants = cva(
 );
 
 interface ProductCardProps {
+  analyticsProductId: string;
+  analyticsCategoryId?: string;
+  analyticsPosition?: number;
+  analyticsSource?: string;
+  analyticsSearchTerm?: string;
+  analyticsResultCount?: number;
   name: string;
   category: string;
   variants?: string[];
@@ -41,6 +60,12 @@ interface ProductCardProps {
 }
 
 export function ProductCard({
+  analyticsProductId,
+  analyticsCategoryId,
+  analyticsPosition,
+  analyticsSource,
+  analyticsSearchTerm,
+  analyticsResultCount,
   name,
   category,
   variants,
@@ -53,6 +78,55 @@ export function ProductCard({
   compareLabel = "Comparar",
 }: ProductCardProps) {
   const uniqueVariants = variants ? Array.from(new Set(variants)) : [];
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const impressionVisible = useRef(false);
+  const impressionTracked = useRef(false);
+  const productId = analyticsProductId;
+  const source = analyticsSource ?? (onCompare ? "catalog" : "product_list");
+  const analyticsDimensions = useMemo(
+    () => ({
+      productId,
+      source,
+      ...(analyticsCategoryId ? { categoryId: analyticsCategoryId } : {}),
+      ...(typeof analyticsPosition === "number" &&
+      Number.isInteger(analyticsPosition) &&
+      analyticsPosition > 0
+        ? { position: analyticsPosition }
+        : {}),
+    }),
+    [analyticsCategoryId, analyticsPosition, productId, source],
+  );
+
+  useEffect(() => {
+    const element = cardRef.current;
+    if (!element || !productId || !("IntersectionObserver" in window)) return;
+    const recordImpression = () => {
+      if (
+        !impressionVisible.current ||
+        impressionTracked.current ||
+        !hasAnalyticsConsent()
+      ) {
+        return;
+      }
+      recordSiteEvent("product_impression", analyticsDimensions);
+      impressionTracked.current = true;
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        impressionVisible.current = Boolean(
+          entry?.isIntersecting && entry.intersectionRatio >= 0.5,
+        );
+        recordImpression();
+      },
+      { threshold: 0.5 },
+    );
+    window.addEventListener(ANALYTICS_CONSENT_EVENT, recordImpression);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener(ANALYTICS_CONSENT_EVENT, recordImpression);
+    };
+  }, [analyticsDimensions, productId]);
 
   const handleCompare = (event: MouseEvent<HTMLButtonElement>) => {
     // Sits inside the card's <Link>; keep it from navigating.
@@ -63,7 +137,25 @@ export function ProductCard({
 
   return (
     <Link
+      ref={cardRef}
       href={href}
+      onClick={() => {
+        if (productId) {
+          recordSiteEvent("product_click", {
+            ...analyticsDimensions,
+          });
+          const term = analyticsSearchTerm?.trim();
+          if (source === "catalog" && term) {
+            recordSiteEvent("search_select", {
+              term: term.slice(0, 80),
+              productId,
+              context: "catalog",
+              resultCount: analyticsResultCount ?? 0,
+              resultPosition: analyticsPosition ?? 1,
+            });
+          }
+        }
+      }}
       className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-white transition-all hover:border-brand hover:shadow-md"
     >
       {/* Image area */}

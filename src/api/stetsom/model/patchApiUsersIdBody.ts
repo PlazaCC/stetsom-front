@@ -15,4 +15,5 @@ export type PatchApiUsersIdBody = {
   name?: string;
   role?: UserRoleInput;
   is_active?: boolean;
+  time_zone?: string;
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useGetApiAuthMe } from "@/api/stetsom";
 import type { CmsProductDetailPayload } from "@/api/stetsom/model";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { DraftRestoreBanner } from "@/app/admin/_components/crud/draft-restore-banner";
@@ -23,9 +24,35 @@ interface ProductWizardProps {
 }
 
 export function ProductWizard({ initial, mode }: ProductWizardProps) {
+  const profile = useGetApiAuthMe();
+  if (profile.isLoading) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        className="p-6 text-sm text-muted-foreground"
+      >
+        Carregando suas preferências…
+      </div>
+    );
+  }
+  return (
+    <ProductWizardEditor
+      initial={initial}
+      mode={mode}
+      timeZone={profile.data?.time_zone ?? "America/Sao_Paulo"}
+    />
+  );
+}
+
+function ProductWizardEditor({
+  initial,
+  mode,
+  timeZone,
+}: ProductWizardProps & { timeZone: string }) {
   const router = useRouter();
   const [state, dispatch] = useReducer(wizardReducer, undefined, () =>
-    initWizardState(mode, initial),
+    initWizardState(mode, initial, timeZone),
   );
 
   // What the contextual panel is focused on. Driven by clicks in the preview
@@ -195,6 +222,7 @@ export function ProductWizard({ initial, mode }: ProductWizardProps) {
         panel={
           <EditorPanel
             state={state}
+            timeZone={timeZone}
             dispatch={dispatch}
             selection={selection}
             onSelectionChange={setSelection}

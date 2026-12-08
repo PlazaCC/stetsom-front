@@ -26,13 +26,18 @@ function getMaxScrollTop() {
 
 export function StickySectionNav({
   previewMode = false,
+  onNavigate,
+  onSectionView,
 }: {
   previewMode?: boolean;
+  onNavigate?: (section: SectionId) => void;
+  onSectionView?: (section: SectionId) => void;
 }) {
   const t = useTranslations("ProductDetail");
   const [activeSection, setActiveSection] = useState<SectionId>("overview");
   const navRef = useRef<HTMLDivElement>(null);
   const scrollTarget = useRef<number | null>(null);
+  const viewedSections = useRef(new Set<SectionId>());
   const reduceMotion = useReducedMotion();
   const getStickyOffset = useCallback(
     () =>
@@ -46,6 +51,13 @@ export function StickySectionNav({
     { id: "specifications", label: t("specifications") },
     { id: "related", label: t("related") },
   ] as const;
+
+  useEffect(() => {
+    if (previewMode || activeSection === "overview") return;
+    if (viewedSections.current.has(activeSection)) return;
+    viewedSections.current.add(activeSection);
+    onSectionView?.(activeSection);
+  }, [activeSection, onSectionView, previewMode]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -98,6 +110,7 @@ export function StickySectionNav({
   }, [getStickyOffset]);
 
   const scrollTo = (id: SectionId) => {
+    onNavigate?.(id);
     let top = 0;
     if (id !== "overview") {
       const section = document.getElementById(id);

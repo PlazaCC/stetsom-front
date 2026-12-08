@@ -75,6 +75,7 @@ export function CompareColumnSelector({
 
   const handleSelect = (item: ProductCardItem) => {
     onSelect({
+      id: item.id,
       slug: item.slug,
       name: item.name,
       category: item.category,

@@ -2,7 +2,10 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ pathname: "/admin/produtos" }));
+const state = vi.hoisted(() => ({
+  pathname: "/admin/produtos",
+  role: "ADMIN",
+}));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => state.pathname,
@@ -30,12 +33,16 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
+vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { role: state.role } }),
+}));
 
 import { AdminSidebar } from "./admin-sidebar";
 
 describe("AdminSidebar", () => {
   beforeEach(() => {
     state.pathname = "/admin/produtos";
+    state.role = "ADMIN";
     router.push.mockReset();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
   });
@@ -58,6 +65,31 @@ describe("AdminSidebar", () => {
       "href",
       "/admin/categorias",
     );
+  });
+
+  it("hides admin-only routes from editors using the API role", () => {
+    state.role = "EDITOR";
+    render(<AdminSidebar />);
+
+    expect(screen.getByRole("link", { name: "Analytics" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Páginas legais" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Saúde do sistema" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Usuários" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Parceiros" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Integrações de Analytics" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Privacidade e cookies" }),
+    ).not.toBeInTheDocument();
   });
 
   it("closes mobile navigation from the scrim and links and logs out", async () => {

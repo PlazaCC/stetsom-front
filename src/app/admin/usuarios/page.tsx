@@ -19,7 +19,9 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -30,6 +32,7 @@ import {
 } from "@/app/admin/_components/crud/admin-row-actions";
 import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
 import {
+  getGetApiAuthMeQueryKey,
   getGetApiUsersQueryKey,
   useGetApiUsers,
   postApiUsers,
@@ -44,12 +47,30 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, UserRoundPlus } from "lucide-react";
 import { useState } from "react";
+import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
 
 const ROLE_LABELS: Record<UserRole, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
   EDITOR: "Editor",
 };
+
+const BRAZIL_TIME_ZONE_LABELS: Record<string, string> = {
+  "America/Sao_Paulo": "Brasília (America/Sao_Paulo)",
+  "America/Manaus": "Manaus (America/Manaus)",
+  "America/Rio_Branco": "Rio Branco (America/Rio_Branco)",
+  "America/Noronha": "Fernando de Noronha (America/Noronha)",
+};
+
+const ADMIN_TIME_ZONES = (() => {
+  const intl = Intl as typeof Intl & {
+    supportedValuesOf?: (key: "timeZone") => string[];
+  };
+  const zones = intl.supportedValuesOf?.("timeZone") ?? [];
+  return [
+    ...new Set([...Object.keys(BRAZIL_TIME_ZONE_LABELS), ...zones, "UTC"]),
+  ].sort((a, b) => a.localeCompare(b));
+})();
 
 function RoleBadge({ role }: { role: UserRole }) {
   return (
@@ -71,13 +92,22 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
   const [email, setEmail] = useState(user?.email ?? "");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>(user?.role ?? "EDITOR");
+  const [timeZone, setTimeZone] = useState(
+    user?.time_zone ?? "America/Sao_Paulo",
+  );
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (user) {
-      onSave({ name, role } satisfies PatchApiUsersIdBody);
+      onSave({ name, role, time_zone: timeZone } satisfies PatchApiUsersIdBody);
     } else {
-      onSave({ name, email, password, role } satisfies PostApiUsersBody);
+      onSave({
+        name,
+        email,
+        password,
+        role,
+        time_zone: timeZone,
+      } satisfies PostApiUsersBody);
     }
   }
 
@@ -135,6 +165,42 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
                 </SelectContent>
               </Select>
             </div>
+            <div>
+              <AdminLabel>Fuso horário</AdminLabel>
+              <Select
+                value={timeZone}
+                onValueChange={(value) => value && setTimeZone(value)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Fusos do Brasil</SelectLabel>
+                    {Object.entries(BRAZIL_TIME_ZONE_LABELS).map(
+                      ([timeZone, label]) => (
+                        <SelectItem key={timeZone} value={timeZone}>
+                          {label}
+                        </SelectItem>
+                      ),
+                    )}
+                    <SelectItem value="UTC">UTC</SelectItem>
+                  </SelectGroup>
+                  <SelectGroup>
+                    <SelectLabel>Todos os fusos IANA</SelectLabel>
+                    {ADMIN_TIME_ZONES.filter(
+                      (timeZone) =>
+                        timeZone !== "UTC" &&
+                        !(timeZone in BRAZIL_TIME_ZONE_LABELS),
+                    ).map((timeZone) => (
+                      <SelectItem key={timeZone} value={timeZone}>
+                        {timeZone}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -151,11 +217,13 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
 }
 
 export default function AdminUsuariosPage() {
+  const timeZone = useAdminTimeZone();
   const queryClient = useQueryClient();
   const users = useGetApiUsers();
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: getGetApiUsersQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetApiAuthMeQueryKey() });
   }
 
   const createMutation = useMutation({
@@ -227,9 +295,7 @@ export default function AdminUsuariosPage() {
       header: "Último acesso",
       render: (u) => (
         <span className="text-muted-foreground">
-          {u.last_login
-            ? new Date(u.last_login).toLocaleDateString("pt-BR")
-            : "—"}
+          {formatAdminInstant(u.last_login, timeZone, { dateStyle: "short" })}
         </span>
       ),
     },

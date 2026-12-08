@@ -3,6 +3,7 @@ import { Container } from "@/components/ui/container";
 import { PublicEmptyState } from "@/components/ui/public-empty-state";
 import { SectionLabel } from "@/components/ui/section-label";
 import { cn } from "@/lib/utils";
+import { recordSiteEvent } from "@/lib/analytics";
 import { Download, FileDown, FileText, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -14,6 +15,7 @@ type DocFile = {
   filename: string;
   file_url: string;
   type: string;
+  locale?: "pt" | "en" | "es" | null;
   size_bytes: number;
   product: { name: string; sku: string | null };
 };
@@ -188,6 +190,16 @@ export function SupportDocumentation({
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`${t("downloadLabel")} ${file.filename}`}
+                      onClick={() =>
+                        recordSiteEvent("material_download", {
+                          materialId: file.asset_id,
+                          materialType: file.type,
+                          ...(file.locale
+                            ? { materialLocale: file.locale }
+                            : {}),
+                          source: "support-documentation",
+                        })
+                      }
                       className="ml-4 inline-flex shrink-0 items-center gap-1.5 font-sans text-2xs font-bold tracking-[0.6px] text-brand uppercase transition-colors hover:text-brand/80"
                     >
                       <Download size={14} />

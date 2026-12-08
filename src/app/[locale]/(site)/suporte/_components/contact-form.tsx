@@ -3,8 +3,9 @@
 import type { PublicDepartmentItem } from "@/api/stetsom/model";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { submitContact } from "./actions";
+import { recordSiteEvent } from "@/lib/analytics";
 
 interface ContactFormProps {
   departments: PublicDepartmentItem[];
@@ -20,6 +21,13 @@ export function ContactForm({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const hasStarted = useRef(false);
+
+  function trackFormStart() {
+    if (hasStarted.current) return;
+    hasStarted.current = true;
+    recordSiteEvent("form_start", { source: "contact" });
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -37,6 +45,9 @@ export function ContactForm({
         ? (data.get("department") as string) || departments[0].slug
         : "geral";
 
+    trackFormStart();
+    recordSiteEvent("form_attempt", { department, source: "contact" });
+
     const result = await submitContact({
       name,
       email: (data.get("email") as string) || "",
@@ -50,8 +61,14 @@ export function ContactForm({
     setSending(false);
 
     if (result.ok) {
+      recordSiteEvent("form_submit", { department, source: "contact" });
       setSent(true);
     } else {
+      recordSiteEvent("form_error", {
+        department,
+        errorCode: result.code,
+        source: "contact",
+      });
       const message =
         result.code === "NETWORK_ERROR"
           ? t("errors.network")
@@ -93,7 +110,12 @@ export function ContactForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form
+      noValidate
+      onFocusCapture={trackFormStart}
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-4"
+    >
       {departments.length > 0 && (
         <div>
           <label

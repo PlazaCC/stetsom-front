@@ -127,6 +127,22 @@ Guard against the empty array so one item stays selected.
 standard bordered admin surfaces. `AdminSearchInput`, `AdminPagination`,
 `AdminConfirmDialog`, `AdminFileUpload`, `LibraryAssetPicker` are ready-made.
 
+## Admin Home: Analytics and First Steps
+
+- The Home Analytics widget is a compact 12-month overview. Render accesses and product views together in one monthly chart, with a legend, latest-month values, and a tooltip. Do not add date inputs, interactive filtering, or duplicate KPI tiles to this widget; detailed exploration belongs on `/admin/analytics`.
+- Keep Home health/setup status as a small header badge that opens a modal. The modal should prioritize attention items, explain the next step in plain pt-BR, and link directly to the related configuration/list route.
+- Keep infrastructure health separate from onboarding completeness. Use health endpoints for runtime/dependency checks and actual config/category/product data for first-step status. Query failures mean “não foi possível verificar,” never “falta configurar.”
+- For product onboarding, check the unfiltered admin products `total`; active-only dashboard counts are not an existence check.
+- Follow [`docs/admin-home-health.md`](../../../docs/admin-home-health.md) for the maintained dashboard behavior and API sources.
+
+## Settings Pages and Shell Metadata
+
+- Configuration pages are reached through the admin submenu; do not duplicate that navigation with route tabs.
+- Set a page-specific title and matching icon for each settings route in `src/lib/cms/config.ts`. The shared shell uses this metadata for headings and breadcrumbs.
+- Use `Dashboard > Configurações > Página atual` on settings subpages; the `/admin/configuracoes` root uses `Dashboard > Configurações`.
+- Add a short header description only when it contributes context beyond the title. Remove duplicate introductory body copy and do not repeat the page title as the first section heading.
+- Keep section headings focused on their fields and all CMS copy concise in Portuguese.
+
 ## Forms — react-hook-form + zod (project standard)
 
 `react-hook-form`, `zod` and `@hookform/resolvers` are installed. Because zod 4 is

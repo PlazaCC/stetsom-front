@@ -93,6 +93,7 @@ export default async function SuportePage({
 
   return (
     <SupportPageView
+      analyticsContentId={pageRes.id ? `cms-page:${pageRes.id}` : undefined}
       data={{
         blocks: pageRes.blocks ?? [],
         serviceCenters,

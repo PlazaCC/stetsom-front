@@ -5,6 +5,7 @@ import { shouldIncludeDiscontinued } from "@/lib/catalog/discontinued";
 import { useSearchParams } from "next/navigation";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
+import { recordSiteEvent } from "@/lib/analytics";
 
 export function useCatalogFilters() {
   const searchParams = useSearchParams();
@@ -86,6 +87,11 @@ export function useCatalogFilters() {
 
   const setActiveCategory = useCallback(
     (slug: string) => {
+      recordSiteEvent("catalog_filter", {
+        filter: "category",
+        filterAction: slug === "todos" ? "remove" : "apply",
+        ...(slug === "todos" ? {} : { filterValue: slug }),
+      });
       replaceTaxonomyPath(slug === "todos" ? undefined : slug);
     },
     [replaceTaxonomyPath],
@@ -93,6 +99,11 @@ export function useCatalogFilters() {
 
   const setActiveLine = useCallback(
     (slug: string) => {
+      recordSiteEvent("catalog_filter", {
+        filter: "line",
+        filterAction: slug === "todas" ? "remove" : "apply",
+        ...(slug === "todas" ? {} : { filterValue: slug }),
+      });
       replaceTaxonomyPath(
         activeCategory === "todos" ? undefined : activeCategory,
         slug === "todas" ? undefined : slug,
@@ -114,6 +125,11 @@ export function useCatalogFilters() {
 
   const setCategoryAll = useCallback(
     (category: string) => {
+      recordSiteEvent("catalog_filter", {
+        filter: "category",
+        filterAction: category === "todos" ? "remove" : "apply",
+        ...(category === "todos" ? {} : { filterValue: category }),
+      });
       replaceTaxonomyPath(
         category === "todos" ? undefined : category,
         undefined,
@@ -125,6 +141,11 @@ export function useCatalogFilters() {
 
   const setSort = useCallback(
     (value: string) => {
+      recordSiteEvent("catalog_filter", {
+        filter: "sort",
+        filterAction: value === "relevance" ? "remove" : "apply",
+        ...(value === "relevance" ? {} : { filterValue: value }),
+      });
       pushParams((p) => {
         if (value === "relevance") p.delete("sort");
         else p.set("sort", value);
@@ -161,6 +182,11 @@ export function useCatalogFilters() {
 
   const setShowDiscontinued = useCallback(
     (value: boolean) => {
+      recordSiteEvent("catalog_filter", {
+        filter: "discontinued",
+        filterAction: value ? "apply" : "remove",
+        filterValue: value,
+      });
       pushParams((p) => {
         if (value) p.set("discontinued", "1");
         else if (p.get("q")?.trim()) p.set("discontinued", "0");
@@ -183,13 +209,43 @@ export function useCatalogFilters() {
   );
 
   const clearFilters = useCallback(() => {
+    if (activeCategory !== "todos") {
+      recordSiteEvent("catalog_filter", {
+        filter: "category",
+        filterAction: "remove",
+      });
+    }
+    if (activeLine !== "todas") {
+      recordSiteEvent("catalog_filter", {
+        filter: "line",
+        filterAction: "remove",
+      });
+    }
+    if (sort !== "relevance") {
+      recordSiteEvent("catalog_filter", {
+        filter: "sort",
+        filterAction: "remove",
+      });
+    }
+    if (showDiscontinued) {
+      recordSiteEvent("catalog_filter", {
+        filter: "discontinued",
+        filterAction: "remove",
+      });
+    }
+    if (search.trim()) {
+      recordSiteEvent("catalog_filter", {
+        filter: "query",
+        filterAction: "remove",
+      });
+    }
     router.replace(
       search.trim()
         ? { pathname: "/produtos", query: { q: search } }
         : { pathname: "/produtos" },
       { scroll: false },
     );
-  }, [router, search]);
+  }, [activeCategory, activeLine, router, search, showDiscontinued, sort]);
 
   return {
     activeCategory,

@@ -150,6 +150,49 @@ describe("CMS BFF passthrough", () => {
     );
   });
 
+  it("forwards system health routes to the API liveness namespace", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ status: "ok" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await GET(
+      new NextRequest("http://localhost/api/bff/health/details?refresh=true"),
+      context(["health", "details"]),
+    );
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://cms.test/health/details?refresh=true",
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({
+          Authorization: "Bearer token-1",
+        }),
+      }),
+    );
+  });
+
+  it("serves clearly labeled health fixtures in CMS demo mode", async () => {
+    const { handleMockRequest } = await vi.importActual<
+      typeof import("@/lib/mock/handlers")
+    >("@/lib/mock/handlers");
+    vi.stubEnv("USE_MOCK_DATA", "1");
+    mockRequest.mockImplementation(handleMockRequest);
+
+    const details = await GET(
+      new NextRequest("http://localhost/api/bff/health/details?refresh=true"),
+      context(["health", "details"]),
+    );
+    const body = await details.json();
+
+    expect(details.status).toBe(200);
+    expect(body).toEqual(
+      expect.objectContaining({
+        _mock: true,
+        checks: expect.arrayContaining([
+          expect.objectContaining({ name: "Banco de dados" }),
+        ]),
+      }),
+    );
+  });
+
   it("limits oversized multipart uploads without reading the body", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

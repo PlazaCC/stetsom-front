@@ -17,6 +17,7 @@ import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { RichI18nInput } from "@/components/editor/block-text/rich-i18n-input";
 import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
 import { Input } from "@/components/ui/input";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
 import type { LibraryPickedAsset } from "@/app/admin/_components/crud/library-asset-ref";
 import {
@@ -28,11 +29,12 @@ import {
 } from "@/components/ui/select";
 import type { Banner, BannerStatus, I18nString } from "@/api/stetsom/model";
 import type { I18nLocale } from "@/app/admin/_components/crud/i18n-locale-tabs";
-import { useGetApiLibraryId } from "@/api/stetsom";
+import { useGetApiAuthMe, useGetApiLibraryId } from "@/api/stetsom";
 import { currentAssetUrl } from "@/app/admin/_components/crud/library-asset-ref";
 import { toApiLocale } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
+import { formatAdminInstant } from "@/lib/admin-datetime";
 import { Image as ImageIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -85,14 +87,9 @@ export const BANNER_IMAGE_HINTS = {
     "Mobile/tablet: 1080 × 1440 px (3:4). Reserve 33% acima/abaixo e 10% de cada lado. Sem ela, em celular de 320 px o desktop perde 37% de cada lateral.",
 } as const;
 
-/** ISO datetime → "YYYY-MM-DD" in local time, for `<input type="date">`. The
- *  end of the period is stored as 23:59 local, which is the next day in UTC. */
-function isoToDateInput(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** Preserve the UTC instant. The picker renders it in the user's time zone. */
+function scheduledInstantToFormValue(iso: string | null | undefined): string {
+  return iso ?? "";
 }
 
 export function bannerToFormState(b: Banner): BannerFormState {
@@ -104,8 +101,8 @@ export function bannerToFormState(b: Banner): BannerFormState {
     label: b.label ?? "",
     href: b.href ?? "",
     link_url: b.link_url ?? "",
-    display_from: isoToDateInput(b.display_from),
-    display_until: isoToDateInput(b.display_until),
+    display_from: scheduledInstantToFormValue(b.display_from),
+    display_until: scheduledInstantToFormValue(b.display_until),
     available_locales: bannerLocales(b.available_locales),
     desktop_image_library_id: b.desktop_image_library_id,
     mobile_image_library_id: b.mobile_image_library_id ?? "",
@@ -170,14 +167,13 @@ function BannerImagePreview({
   );
 }
 
-export function formatDateRange(from?: string, until?: string): string {
+export function formatDateRange(
+  from?: string,
+  until?: string,
+  timeZone = "America/Sao_Paulo",
+): string {
   if (!from && !until) return "—";
-  const fmt = (s: string) =>
-    new Date(s).toLocaleDateString("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "2-digit",
-    });
+  const fmt = (s: string) => formatAdminInstant(s, timeZone);
   if (from && until) return `${fmt(from)} – ${fmt(until)}`;
   if (from) return `A partir de ${fmt(from)}`;
   return `Até ${fmt(until!)}`;
@@ -217,6 +213,8 @@ export function BannerForm({
   errors = {},
   onClearError,
 }: BannerFormProps) {
+  const profile = useGetApiAuthMe();
+  const timeZone = profile.data?.time_zone ?? "America/Sao_Paulo";
   const [destinationType, setDestinationType] = useState<
     "none" | "product" | "link"
   >(draft.product_id ? "product" : draft.href ? "link" : "none");
@@ -245,8 +243,8 @@ export function BannerForm({
         />
       }
     >
-      <div className="grid grid-cols-[1fr_360px] gap-5">
-        <div className="space-y-5">
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-5">
           <AdminFormSection title="Informações do banner" raw>
             <AdminFormSectionContent>
               <div>
@@ -472,38 +470,38 @@ export function BannerForm({
               <>
                 <AdminFormSectionTitle
                   title="Período de exibição"
-                  description="Deixe em branco para exibir indefinidamente."
+                  description="Informe pelo menos um limite. O fim é exclusivo e deve ocorrer depois do início."
                   className="border-t"
                 />
                 <AdminFormSectionContent>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
                     <div>
                       <AdminLabel>Início</AdminLabel>
-                      <Input
-                        type="date"
-                        name="display_from"
-                        data-field-path="display_from"
-                        aria-invalid={errors.display_from ? true : undefined}
+                      <DateTimePicker
+                        label="Início do período"
                         value={draft.display_from}
-                        onChange={(e) =>
-                          onDraftChange("display_from", e.target.value)
+                        timeZone={timeZone}
+                        clearable
+                        error={errors.display_from}
+                        dataFieldPath="display_from"
+                        onChange={(value) =>
+                          onDraftChange("display_from", value)
                         }
                       />
-                      <AdminFieldError message={errors.display_from} />
                     </div>
                     <div>
                       <AdminLabel>Fim</AdminLabel>
-                      <Input
-                        type="date"
-                        name="display_until"
-                        data-field-path="display_until"
-                        aria-invalid={errors.display_until ? true : undefined}
+                      <DateTimePicker
+                        label="Fim do período"
                         value={draft.display_until}
-                        onChange={(e) =>
-                          onDraftChange("display_until", e.target.value)
+                        timeZone={timeZone}
+                        clearable
+                        error={errors.display_until}
+                        dataFieldPath="display_until"
+                        onChange={(value) =>
+                          onDraftChange("display_until", value)
                         }
                       />
-                      <AdminFieldError message={errors.display_until} />
                     </div>
                   </div>
                 </AdminFormSectionContent>
@@ -561,7 +559,7 @@ export function BannerForm({
         </div>
 
         {/* Preview side panel */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <AdminFormSection title="Prévia — Desktop" raw>
             <AdminFormSectionContent>
               <div className="relative overflow-hidden rounded-md border border-border bg-muted">

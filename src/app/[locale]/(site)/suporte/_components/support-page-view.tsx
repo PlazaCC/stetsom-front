@@ -48,12 +48,14 @@ export interface SupportPageViewData {
 
 interface SupportPageViewProps {
   data: SupportPageViewData;
+  analyticsContentId?: string;
   /** CMS live-preview mode: stamps `data-editor-target` on each section. */
   editable?: boolean;
 }
 
 export function SupportPageView({
   data,
+  analyticsContentId,
   editable = false,
 }: Readonly<SupportPageViewProps>) {
   const {
@@ -83,7 +85,7 @@ export function SupportPageView({
   );
 
   return (
-    <div>
+    <div data-analytics-content-id={analyticsContentId}>
       {!heroData.hidden && (
         <EditableSection target="section:hero" editable={editable}>
           <SupportHero

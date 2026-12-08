@@ -5,6 +5,30 @@ applyTo: 'src/app/admin/**/*.{ts,tsx}'
 
 # Admin Components — Reusable Primitives & Patterns
 
+## Dates and scheduling
+
+- Use the shared DateTimePicker for CMS dates that include a time. It stores ISO 8601 instants and displays them in the authenticated user's IANA time zone.
+- Use shadcn `Input type="time"` as shown in the official Base UI Date Picker time example. Keep it on a full-width row below the calendar trigger. Do not use `datetime-local`.
+- Use the shadcn Calendar with the shared Popover for date-only filters. Keep analytics day boundaries in UTC when the API contract defines UTC days.
+- Pass `TZDate` values to Calendar whenever its `timeZone` prop is set; avoid constructing calendar selections from a browser-local `Date`.
+- Do not build an instant from a local date string with new Date(date + time). Use Temporal.ZonedDateTime with the user's time zone and reject ambiguous or nonexistent local times.
+- Preserve an existing instant's seconds and milliseconds when the editor changes only its date or minute.
+- Keep DateTime values as UTC ISO strings in API payloads. MongoDB stores these values as BSON Date.
+
+## Estrutura de telas administrativas
+
+- Toda rota administrativa deve seguir o shell do CMS, que fornece navegação, cabeçalho com título e breadcrumb. Registre a nova rota em `src/lib/cms/config.ts` para que esse cabeçalho apresente o rótulo e a hierarquia corretos.
+- Monte o conteúdo com `AdminPageLayout`. Listagens devem usar `AdminPageHeader` para busca, filtros ou ação principal. Formulários com salvamento persistente devem fixar `EditorFooter` no rodapé do layout, com a ação principal e o estado de salvamento.
+- Páginas de consulta sem alterações não devem exibir um botão de salvar fictício. Quando houver ação de atualizar ou exportar, use o rodapé fixo do layout somente se essa ação precisar permanecer acessível durante a rolagem.
+- Use estados explícitos de carregamento, erro, vazio e sucesso dentro da área de conteúdo, sem substituir o cabeçalho ou o rodapé do shell.
+- Prefira rotas próprias para áreas administrativas com finalidade e fluxo distintos. Não coloque uma ferramenta ou domínio independente como aba de uma configuração sem relação direta.
+
+## Relatórios e gráficos administrativos
+
+- Preserve o shell e o fluxo de rolagem padrão do CMS. Limite a altura de tabelas extensas dentro do relatório, com cabeçalho fixo e rolagem por teclado, em vez de criar outra rolagem para a página inteira.
+- Todo gráfico precisa de alternativa tabular acessível. Se a escala vertical destacar pequenas variações, identifique isso ao lado do gráfico e mantenha os valores exatos na tabela.
+- Mantenha KPIs, gráfico e tabela no mesmo contexto de filtros; use rótulos de negócio e nunca dependa somente da cor para explicar uma variação.
+
 ## Multi-Language Input
 
 Use `<I18nInput>` for every field that accepts multilingual content. It renders locale tabs (PT/EN/ES with flag icons) and manages `I18nString { pt, en?, es? }` state:

@@ -23,6 +23,7 @@ export * from "./endpoints/categories/categories";
 export * from "./endpoints/config/config";
 export * from "./endpoints/contact/contact";
 export * from "./endpoints/dashboard/dashboard";
+export * from "./endpoints/analytics/analytics";
 export * from "./endpoints/faq/faq";
 export * from "./endpoints/legal-pages/legal-pages";
 export * from "./endpoints/library/library";

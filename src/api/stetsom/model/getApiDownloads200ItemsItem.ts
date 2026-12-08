@@ -7,11 +7,13 @@
  */
 import type { GetApiDownloads200ItemsItemProduct } from "./getApiDownloads200ItemsItemProduct";
 import type { GetApiDownloads200ItemsItemType } from "./getApiDownloads200ItemsItemType";
+import type { Locale } from "./locale";
 
 export type GetApiDownloads200ItemsItem = {
   asset_id: string;
   filename: string;
   type: GetApiDownloads200ItemsItemType;
+  locale?: Locale | null;
   file_url: string;
   /** @minimum 0 */
   size_bytes: number;

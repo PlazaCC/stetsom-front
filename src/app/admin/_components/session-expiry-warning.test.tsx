@@ -9,6 +9,9 @@ const dialog = vi.hoisted(() => ({
     onCancel: () => void;
   },
 }));
+vi.mock("@/api/stetsom", () => ({
+  useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
+}));
 vi.mock("./crud/admin-confirm-dialog", () => ({
   AdminConfirmDialog: (props: typeof dialog.props) => {
     dialog.props = props;
