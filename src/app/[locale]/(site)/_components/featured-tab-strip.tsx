@@ -36,23 +36,27 @@ export function FeaturedTabStrip({
               role="tab"
               onClick={() => onSelect(index)}
               aria-selected={isActive}
-              layout
-              transition={{ layout: { duration: 0.1 } }}
               className={cn(
-                "relative shrink-0 cursor-pointer px-0 pb-1 font-sans-condensed capitalize transition-[color,font-size,font-weight] duration-300",
-                isActive
-                  ? "text-lg font-semibold lg:text-2xl"
-                  : "text-base font-normal lg:text-lg",
+                "relative shrink-0 cursor-pointer px-0 pb-1 font-sans-condensed text-base transition-colors duration-300 lg:text-lg",
                 isActive
                   ? "text-brand-dark"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <motion.span
-                layout
-                transition={{ duration: 0.3, ease: "easeInOut" }}
-              >
-                {category.name}
+              <motion.span className="relative inline-grid capitalize">
+                <span
+                  className={cn(
+                    "col-start-1 row-start-1 font-normal",
+                    isActive && "invisible",
+                  )}
+                >
+                  {category.name}
+                </span>
+                {isActive && (
+                  <span className="absolute top-0 left-0 font-semibold whitespace-nowrap">
+                    {category.name}
+                  </span>
+                )}
               </motion.span>
               <motion.span
                 className="absolute inset-x-0 bottom-0 h-0.5 origin-center rounded-full bg-brand"
