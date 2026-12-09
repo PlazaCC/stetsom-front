@@ -41,7 +41,9 @@ describe("BannersSummaryPanel", () => {
 
   it("exposes loading, failure, and empty states with an actionable create link", () => {
     const { rerender } = render(<BannersSummaryPanel banners={[]} isLoading />);
-    expect(screen.getByText("Carregando banners...")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Carregando banners" }),
+    ).toBeInTheDocument();
     rerender(<BannersSummaryPanel banners={[]} isError />);
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Não foi possível carregar os banners",

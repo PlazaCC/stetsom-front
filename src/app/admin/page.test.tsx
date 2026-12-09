@@ -210,7 +210,9 @@ describe("AdminHome", () => {
   it("shows loading and error feedback", () => {
     mocks.result = { isLoading: true, isError: false, data: undefined };
     const { rerender } = renderAdminHome();
-    expect(screen.getByText("Carregando painel…")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Carregando painel" }),
+    ).toBeInTheDocument();
     mocks.result = { isLoading: false, isError: true, data: undefined };
     rerender(
       <QueryClientProvider

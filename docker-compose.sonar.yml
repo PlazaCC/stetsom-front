@@ -32,6 +32,20 @@ services:
       - sonar_scanner_cache:/sonar-scanner-cache
     restart: unless-stopped
 
+  sonar-mcp:
+    image: sonarsource/sonarqube-mcp:latest
+    init: true
+    environment:
+      SONARQUBE_URL: http://sonarqube:9000
+      SONARQUBE_TRANSPORT: http
+      SONARQUBE_HTTP_HOST: 0.0.0.0
+      SONARQUBE_HTTP_PORT: "8080"
+      SONARQUBE_READ_ONLY: "true"
+      SONARQUBE_TOOLSETS: issues,rules,measures,quality-gates
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
 volumes:
   sonar_db_data:
   sonar_data:

@@ -5,6 +5,7 @@ import { patchApiConfig } from "@/api/stetsom/endpoints/config/config";
 import type { I18nString } from "@/api/stetsom/model";
 import type { WarrantyFloatConfig } from "@/api/stetsom/model/warrantyFloatConfig";
 import { AdminFormSection } from "@/app/admin/_components/crud/admin-form-section";
+import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -70,11 +71,7 @@ export function WarrantyFloatPanel({
   }, [config, edited, isPending, onStateChange, save]);
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-16">
-        <div className="size-5 animate-spin rounded-full border-2 border-border border-t-primary" />
-      </div>
-    );
+    return <AdminInlineSkeleton className="p-4" />;
   }
 
   if (!config) {

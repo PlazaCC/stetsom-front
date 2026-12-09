@@ -59,9 +59,7 @@ describe("Analytics provider settings", () => {
     fetchMock.mockResolvedValueOnce(ok(settings));
     fetchMock.mockResolvedValueOnce(ok(settings));
     render(<AnalyticsIntegrationsPage />);
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/bff/analytics/integrations"),
-    );
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
     fireEvent.click(screen.getByRole("button", { name: "Salvar integrações" }));
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
@@ -73,6 +71,38 @@ describe("Analytics provider settings", () => {
       expect.objectContaining({
         method: "PUT",
         body: JSON.stringify(settings),
+      }),
+    );
+  });
+
+  it("saves only after the initial settings load", async () => {
+    const loadedSettings = {
+      ...settings,
+      ga4_enabled: true,
+      ga4_measurement_id: "G-ABC12345",
+    };
+    const pending = Promise.withResolvers<Response>();
+    const fetchMock = vi.mocked(fetch);
+    fetchMock
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce(ok(loadedSettings));
+    render(<AnalyticsIntegrationsPage />);
+
+    const saveButton = () =>
+      screen.getByRole("button", { name: "Salvar integrações" });
+    expect(saveButton()).toBeDisabled();
+    fireEvent.click(saveButton());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    pending.resolve(ok(loadedSettings));
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    fireEvent.click(saveButton());
+    await screen.findByText(/Configurações salvas/);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/bff/analytics/integrations",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify(loadedSettings),
       }),
     );
   });
@@ -90,9 +120,7 @@ describe("Analytics provider settings", () => {
       }),
     } as unknown as Response);
     render(<AnalyticsIntegrationsPage />);
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/bff/analytics/integrations"),
-    );
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
     fireEvent.click(screen.getByRole("button", { name: "Salvar integrações" }));
     expect(
       await screen.findByText("Informe somente o domínio."),
@@ -112,9 +140,7 @@ describe("Analytics provider settings", () => {
       },
     } as unknown as Response);
     render(<AnalyticsIntegrationsPage />);
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/bff/analytics/integrations"),
-    );
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar integrações" }));
 
@@ -127,9 +153,12 @@ describe("Analytics provider settings", () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: false } as Response);
     render(<AnalyticsIntegrationsPage />);
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Não foi possível carregar as configurações. Verifique sua sessão e tente novamente.",
-    );
+    expect(
+      await screen.findByText(/Não foi possível carregar as configurações/),
+    ).toHaveRole("status");
+    expect(
+      screen.getByRole("button", { name: "Salvar integrações" }),
+    ).toBeDisabled();
   });
 
   it("shows provider test validation beside its field and clears it on edit", async () => {
@@ -145,9 +174,7 @@ describe("Analytics provider settings", () => {
       }),
     } as Response);
     render(<AnalyticsIntegrationsPage />);
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/bff/analytics/integrations"),
-    );
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
 
     fireEvent.click(
       screen.getByRole("button", { name: "Testar configuração" }),
@@ -170,9 +197,7 @@ describe("Analytics provider settings", () => {
     fetchMock.mockResolvedValueOnce(ok(settings));
     fetchMock.mockResolvedValueOnce(ok(settings));
     const { container } = render(<AnalyticsIntegrationsPage />);
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/bff/analytics/integrations"),
-    );
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
 
     fireEvent.submit(container.querySelector("form")!);
 
@@ -201,9 +226,7 @@ describe("Analytics provider settings", () => {
       ]),
     );
     render(<AnalyticsIntegrationsPage />);
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/bff/analytics/integrations"),
-    );
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
     fireEvent.click(
       screen.getByRole("button", { name: "Testar configuração" }),
     );
@@ -233,9 +256,7 @@ describe("Analytics provider settings", () => {
       ]),
     );
     render(<AnalyticsIntegrationsPage />);
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/bff/analytics/integrations"),
-    );
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
 
     fireEvent.click(
       screen.getByRole("button", { name: "Testar configuração" }),
@@ -268,6 +289,7 @@ describe("Analytics provider settings", () => {
     auth.role = "EDITOR";
     vi.mocked(fetch).mockResolvedValueOnce(ok(settings));
     render(<AnalyticsIntegrationsPage />);
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Salvar integrações" }),
@@ -283,9 +305,7 @@ describe("Analytics provider settings", () => {
     fetchMock.mockResolvedValueOnce(ok(settings));
     fetchMock.mockRejectedValueOnce(new Error("offline"));
     render(<AnalyticsIntegrationsPage />);
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/bff/analytics/integrations"),
-    );
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
     fireEvent.click(
       screen.getByRole("button", { name: "Testar configuração" }),
     );

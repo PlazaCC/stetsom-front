@@ -25,6 +25,7 @@ import { patchApiConfig } from "@/api/stetsom/endpoints/config/config";
 import type { PageBlock } from "@/api/stetsom/model";
 import { SetRouteLabel } from "@/app/admin/_components/admin-route-meta";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { DraftRestoreBanner } from "@/app/admin/_components/crud/draft-restore-banner";
 import {
   EditorSectionNav,
@@ -660,9 +661,7 @@ export function PageEditorContent({
                   })}
                 </div>
               ) : isLoading ? (
-                <div className="flex items-center justify-center py-16">
-                  <div className="size-5 animate-spin rounded-full border-2 border-border border-t-primary" />
-                </div>
+                <AdminInlineSkeleton />
               ) : selection === WARRANTY_FLOAT_TARGET ? (
                 <WarrantyFloatPanel
                   onStateChange={handleWarrantyFloatStateChange}

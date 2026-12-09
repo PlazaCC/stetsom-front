@@ -159,7 +159,9 @@ describe("ConfigContent", () => {
   it("shows loading and retry states before configuration is available", () => {
     mocks.loading = true;
     const { rerender } = render(<ConfigContent activeTab="empresa" />);
-    expect(document.querySelector(".animate-spin")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Carregando formulário" }),
+    ).toBeInTheDocument();
     mocks.loading = false;
     mocks.config = undefined;
     rerender(<ConfigContent activeTab="empresa" />);

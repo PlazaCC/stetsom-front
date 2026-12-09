@@ -9,6 +9,10 @@ import {
 import { LibraryAssetType, type LibraryAsset } from "@/api/stetsom/model";
 import { AdminConfirmDialog } from "@/app/admin/_components/crud/admin-confirm-dialog";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminAssetGridSkeleton,
+  AdminAssetTableSkeleton,
+} from "@/app/admin/_components/crud/admin-skeletons";
 import { AdminPagination } from "@/app/admin/_components/crud/admin-pagination";
 import { Button } from "@/components/ui/button";
 import {
@@ -297,9 +301,11 @@ export function BibliotecaContent({ activeTab }: BibliotecaContentProps) {
             </Link>
           </div>
         ) : isLoading ? (
-          <div className="flex items-center justify-center rounded-lg border border-dashed py-16">
-            <p className="text-sm text-muted-foreground">Carregando…</p>
-          </div>
+          viewMode === "grid" ? (
+            <AdminAssetGridSkeleton />
+          ) : (
+            <AdminAssetTableSkeleton />
+          )
         ) : viewMode === "grid" ? (
           <AssetGrid
             assets={assets}

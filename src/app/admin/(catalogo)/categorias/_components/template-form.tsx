@@ -18,6 +18,10 @@ import type {
 import { AdminFormSection } from "@/app/admin/_components/crud/admin-form-section";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminEditorFooterSkeleton,
+  AdminFormSkeleton,
+} from "@/app/admin/_components/crud/admin-skeletons";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
@@ -71,9 +75,9 @@ export function TemplateForm({
 
   if (isEdit && isLoading && !template) {
     return (
-      <div className="flex flex-col items-center justify-center py-24">
-        <p className="text-sm text-muted-foreground">Carregando…</p>
-      </div>
+      <AdminPageLayout footer={<AdminEditorFooterSkeleton />}>
+        <AdminFormSkeleton sections={2} />
+      </AdminPageLayout>
     );
   }
 

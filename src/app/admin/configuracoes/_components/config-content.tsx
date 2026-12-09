@@ -18,6 +18,10 @@ import {
   AdminLabel,
 } from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminEditorFooterSkeleton,
+  AdminFormSkeleton,
+} from "@/app/admin/_components/crud/admin-skeletons";
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
@@ -472,9 +476,9 @@ export function ConfigContent({ activeTab }: { activeTab: ConfigTab }) {
 
   if (configQuery.isLoading) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-border border-t-primary" />
-      </div>
+      <AdminPageLayout footer={<AdminEditorFooterSkeleton />}>
+        <AdminFormSkeleton sections={2} />
+      </AdminPageLayout>
     );
   }
 

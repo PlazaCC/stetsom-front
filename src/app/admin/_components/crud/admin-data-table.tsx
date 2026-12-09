@@ -31,6 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminEmptyState } from "./admin-empty-state";
 import { AdminPagination } from "./admin-pagination";
 import { AdminSortableTableRow } from "./admin-sortable-table-row";
@@ -204,8 +205,41 @@ export function AdminDataTable<T>({
             {error}
           </div>
         ) : isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="size-6 animate-spin rounded-full border-2 border-border border-t-primary" />
+          <div role="status" aria-label="Carregando tabela">
+            <span className="sr-only">Carregando registros…</span>
+            <table aria-hidden="true" className="w-full text-sm">
+              <thead className="bg-muted">
+                <tr>
+                  {reorder ? <th className="w-10 px-2 py-3" /> : null}
+                  {columns.map((column) => (
+                    <th
+                      key={column.key}
+                      className={cn("px-4 py-3", column.headerClassName)}
+                    >
+                      <Skeleton className="h-3 w-24 max-w-full" />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from({ length: 6 }, (_, rowIndex) => (
+                  <tr key={rowIndex} className="border-t border-border">
+                    {reorder ? <td className="px-2 py-3" /> : null}
+                    {columns.map((column, columnIndex) => (
+                      <td key={column.key} className="px-4 py-3">
+                        <Skeleton
+                          className={cn(
+                            "h-4 max-w-full",
+                            columnIndex === 0 ? "w-40" : "w-24",
+                            rowIndex % 2 === 1 && columnIndex > 0 && "w-16",
+                          )}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : orderedData.length === 0 ? (
           <AdminEmptyState

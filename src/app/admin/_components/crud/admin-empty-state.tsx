@@ -18,13 +18,15 @@ export function AdminEmptyState({
 }: AdminEmptyStateProps) {
   return (
     <div
+      role="status"
+      aria-live="polite"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 py-16 text-center",
+        "flex flex-col items-center justify-center gap-3 px-4 py-12 text-center sm:py-16",
         className,
       )}
     >
       <Icon className="size-10 text-muted-foreground/40" aria-hidden="true" />
-      <div className="space-y-1">
+      <div className="max-w-lg space-y-1">
         <p className="text-sm font-medium text-foreground">{title}</p>
         {description && (
           <p className="text-sm text-muted-foreground">{description}</p>

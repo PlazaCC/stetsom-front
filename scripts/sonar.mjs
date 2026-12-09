@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { closeSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
+import { finished } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { baseCommit, inputHash } from "./sonar-inputs.mjs";
 
@@ -42,13 +43,16 @@ const metricKeys = [
 
 function parseArguments(argv) {
   const options = { skipScan: false, skipStart: false, check: false };
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index];
+  for (const argument of argv) {
     if (argument === "--check") options.check = true;
     else if (argument === "--skip-scan") options.skipScan = true;
     else if (argument === "--skip-start") options.skipStart = true;
     else if (argument === "--up") options.up = true;
+    else if (argument === "--with-http-mcp") options.withHttpMcp = true;
     else throw new Error(`Unknown argument: ${argument}`);
+  }
+  if (options.withHttpMcp && !options.up) {
+    throw new Error("--with-http-mcp requires --up.");
   }
   return options;
 }
@@ -69,6 +73,7 @@ function run(command, args, options = {}) {
 }
 
 function runCoverageSuite() {
+  console.log("Running Vitest with coverage...");
   const vitestEntry = resolve(repositoryPath, "node_modules", "vitest", "vitest.mjs");
   return new Promise((resolvePromise, reject) => {
     const child = spawn(process.execPath, [vitestEntry, "run", "--coverage"], {
@@ -101,27 +106,33 @@ function runCoverageSuite() {
   });
 }
 
-function runScanner(args, logPath, token) {
-  return new Promise((resolvePromise, reject) => {
+async function runScanner(args, logPath, token) {
+  console.log(`Scanner log: ${logPath}`);
+  const log = createWriteStream(logPath);
+  const logFinished = finished(log);
+  let lastOutput = Date.now();
+  const progress = setInterval(() => {
+    const seconds = Math.floor((Date.now() - lastOutput) / 1_000);
+    if (seconds >= 30) console.log(`Scanner still running. Last output ${seconds}s ago.`);
+  }, 30_000);
+
+  const scan = new Promise((resolvePromise, reject) => {
     const child = spawn("docker", args, { cwd: repositoryPath, env: { ...process.env, SONAR_TOKEN: token }, stdio: ["ignore", "pipe", "pipe"] });
-    const log = createWriteStream(logPath, { encoding: "utf8" });
     for (const stream of [child.stdout, child.stderr]) {
-      stream.setEncoding("utf8");
-      stream.on("data", (chunk) => {
-        process.stdout.write(chunk);
-        log.write(chunk);
-      });
+      stream.pipe(stream === child.stdout ? process.stdout : process.stderr, { end: false });
+      stream.pipe(log, { end: false });
+      stream.on("data", () => { lastOutput = Date.now(); });
     }
-    child.once("error", (error) => {
-      log.end();
-      reject(error);
-    });
-    child.once("close", (code) => {
-      log.end();
-      if (code !== 0) reject(new Error(`Scanner exited with code ${code}. See ${logPath}`));
+    child.once("error", reject);
+    child.once("close", (code, signal) => {
+      if (code !== 0) reject(new Error(`Scanner exited with ${signal ?? `code ${code}`}. See ${logPath}`));
       else resolvePromise();
     });
+  }).finally(() => {
+    clearInterval(progress);
+    log.end();
   });
+  await Promise.all([scan, logFinished]);
 }
 
 function measureValue(project, metric) {
@@ -504,13 +515,16 @@ async function waitForServer() {
   throw new Error("SonarQube did not become ready within 7.5 minutes. Check Docker Compose logs.");
 }
 
+function sonarComposeFile() {
+  const isFrontend = readProjectProperty(repositoryPath, "sonar.projectKey") === "stetsom-front-local";
+  return isFrontend && existsSync(apiComposeFile) ? apiComposeFile : resolve(repositoryPath, "docker-compose.sonar.yml");
+}
+
 async function startServer() {
   const current = await sonarRequest("/api/system/status").catch(() => null);
   if (current?.status === "UP") return current;
   if (!current) {
-    const isFrontend = readProjectProperty(repositoryPath, "sonar.projectKey") === "stetsom-front-local";
-    const composeFile = isFrontend && existsSync(apiComposeFile) ? apiComposeFile : resolve(repositoryPath, "docker-compose.sonar.yml");
-    await run("docker", ["compose", "-p", "stetsom-api", "-f", composeFile, "up", "-d", "sonar-db", "sonarqube"]);
+    await run("docker", ["compose", "-p", "stetsom-api", "-f", sonarComposeFile(), "up", "-d", "sonar-db", "sonarqube"]);
   }
   await waitForServer();
   return sonarRequest("/api/system/status");
@@ -521,12 +535,17 @@ async function withLocalLock(action) {
   mkdirSync(dirname(lockPath), { recursive: true });
   // Both projects share bootstrap credentials and the same server.
   let lock;
+  let announcedWait = false;
   const deadline = Date.now() + 600_000;
   while (lock === undefined) {
     try {
       lock = openSync(lockPath, "wx", 0o600);
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
+      if (!announcedWait) {
+        console.log(`Waiting for the local Sonar lock: ${lockPath}`);
+        announcedWait = true;
+      }
       if (Date.now() >= deadline) throw new Error(`Another local Sonar command holds ${lockPath}. If its process has terminated, remove the stale lock and retry.`);
       await new Promise((resolvePromise) => setTimeout(resolvePromise, 1_000));
     }
@@ -645,6 +664,7 @@ async function scanProject(project, token) {
   );
   const metadataPath = resolve(repositoryPath, metadata);
   const taskId = readProjectProperty(dirname(metadataPath), "ceTaskId", metadataPath);
+  console.log(`Scanner upload complete. Waiting for SonarQube task ${taskId}...`);
   return waitForComputeEngine(taskId, token);
 }
 
@@ -723,6 +743,9 @@ async function main() {
   }
   if (options.up) {
     const status = await startServer();
+    if (options.withHttpMcp) {
+      await run("docker", ["compose", "-p", "stetsom-api", "-f", resolve(repositoryPath, "docker-compose.sonar.yml"), "up", "-d", "--no-deps", "sonar-mcp"]);
+    }
     console.log(`SonarQube ${status.version} is ready at ${serverUrl}.`);
     return;
   }
@@ -736,11 +759,13 @@ async function analyze(options) {
     path: repositoryPath,
     key: readProjectProperty(repositoryPath, "sonar.projectKey"),
   };
+  if (!options.skipScan) console.log("Reading Sonar analysis inputs...");
   const origin = options.skipScan ? null : { inputHash: inputHash(repositoryPath), baseCommit: baseCommit(repositoryPath) };
   const coverageThresholdMet = options.skipScan || await runCoverageSuite();
   if (origin && !hasValidLcov(resolve(repositoryPath, "coverage/lcov.info"))) {
     throw new Error("Vitest did not produce valid LCOV. The previous Sonar artifacts were preserved.");
   }
+  console.log("Checking the local SonarQube server...");
   if (options.skipStart) await waitForServer();
   const serverStatus = options.skipStart ? await sonarRequest("/api/system/status") : await startServer();
   const credentials = await ensureCredentials();

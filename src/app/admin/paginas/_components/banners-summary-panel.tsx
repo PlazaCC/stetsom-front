@@ -6,6 +6,7 @@ import { useGetApiAuthMe } from "@/api/stetsom";
 import { formatAdminInstant } from "@/lib/admin-datetime";
 import { getEffectiveBannerStatus } from "@/lib/banner-availability";
 import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ArrowRight, ImageIcon, Plus } from "lucide-react";
 import Link from "next/link";
 
@@ -58,9 +59,15 @@ export function BannersSummaryPanel({
   const now = new Date();
   if (isLoading) {
     return (
-      <div role="status" className="flex items-center justify-center py-16">
-        <div className="size-5 animate-spin rounded-full border-2 border-border border-t-primary" />
-        <span className="sr-only">Carregando banners...</span>
+      <div role="status" aria-label="Carregando banners" className="space-y-3">
+        <span className="sr-only">Carregando banners…</span>
+        {Array.from({ length: 3 }, (_, index) => (
+          <Skeleton
+            key={index}
+            aria-hidden="true"
+            className="h-16 w-full rounded-lg"
+          />
+        ))}
       </div>
     );
   }

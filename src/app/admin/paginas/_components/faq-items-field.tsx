@@ -13,6 +13,7 @@ import {
 import type { I18nString } from "@/api/stetsom/model";
 import { AdminConfirmDialog } from "@/app/admin/_components/crud/admin-confirm-dialog";
 import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
@@ -115,12 +116,7 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
       <AdminLabel>{field.label}</AdminLabel>
 
       {isLoading ? (
-        <p
-          role="status"
-          className="py-6 text-center text-sm text-muted-foreground"
-        >
-          Carregando perguntas...
-        </p>
+        <AdminInlineSkeleton className="py-4" />
       ) : isError ? (
         <p role="alert" className="py-6 text-center text-sm text-destructive">
           Não foi possível carregar as perguntas.

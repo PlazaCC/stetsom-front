@@ -9,6 +9,7 @@ import {
 } from "@/app/admin/_components/crud/admin-input";
 import { AdminFormField } from "@/app/admin/_components/crud/admin-form-field";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminFormSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import {
@@ -608,6 +609,21 @@ export default function PrivacySettingsPage() {
       />
     );
   };
+  if (status.startsWith("Carregando")) {
+    return (
+      <AdminPageLayout
+        footer={
+          <EditorFooter
+            onPrimary={() => void save()}
+            primaryLabel="Salvar configurações"
+            isPrimaryDisabled
+          />
+        }
+      >
+        <AdminFormSkeleton sections={3} />
+      </AdminPageLayout>
+    );
+  }
   return (
     <AdminPageLayout
       footer={
@@ -662,7 +678,10 @@ export default function PrivacySettingsPage() {
             onChange={(locale, pageId) => {
               setSettings((current) => ({
                 ...current,
-                terms_page_ids: { ...current.terms_page_ids, [locale]: pageId },
+                terms_page_ids: {
+                  ...current.terms_page_ids,
+                  [locale]: pageId,
+                },
               }));
               setPageErrors((current) => ({
                 ...current,
@@ -683,7 +702,10 @@ export default function PrivacySettingsPage() {
               placeholder="nome@dominio.com.br"
               value={settings.contact_email}
               onChange={(event) =>
-                setSettings({ ...settings, contact_email: event.target.value })
+                setSettings({
+                  ...settings,
+                  contact_email: event.target.value,
+                })
               }
             />
           </AdminFormField>

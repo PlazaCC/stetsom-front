@@ -7,6 +7,7 @@ import { LegalPageEditor } from "./legal-page-editor";
 
 const mocks = vi.hoisted(() => ({
   pages: [] as LegalPage[],
+  getPages: vi.fn(),
   post: vi.fn(),
   push: vi.fn(),
   patch: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock("@/api/stetsom", () => ({
   getGetApiLegalPagesQueryKey: () => ["legal-pages"],
   patchApiLegalPagesId: mocks.patch,
   postApiLegalPages: mocks.post,
-  useGetApiLegalPages: () => ({ data: mocks.pages, isLoading: false }),
+  useGetApiLegalPages: mocks.getPages,
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
@@ -161,6 +162,12 @@ const page: LegalPage = {
 beforeEach(() => {
   HTMLElement.prototype.scrollIntoView = vi.fn();
   mocks.pages = [];
+  mocks.getPages.mockReset();
+  mocks.getPages.mockImplementation(() => ({
+    data: mocks.pages,
+    isPending: false,
+    isError: false,
+  }));
   for (const fn of [
     mocks.post,
     mocks.push,
@@ -186,6 +193,37 @@ describe("Páginas Legais", () => {
     expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute(
       "href",
       "/admin/paginas-legais/privacy",
+    );
+  });
+
+  it("keeps loading while the initial query is paused and opens the form when it resolves", () => {
+    mocks.getPages.mockReturnValueOnce({
+      data: undefined,
+      fetchStatus: "paused",
+      isLoading: false,
+      isPending: true,
+      isError: false,
+    });
+    const { rerender } = render(<LegalPageEditor id={page.id} />);
+    expect(
+      screen.getByRole("status", { name: "Carregando formulário" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    mocks.pages = [page];
+    rerender(<LegalPageEditor id={page.id} />);
+    expect(screen.getByDisplayValue("Privacidade")).toBeInTheDocument();
+  });
+
+  it("shows an alert when the initial query fails", () => {
+    mocks.getPages.mockReturnValueOnce({
+      data: undefined,
+      isPending: false,
+      isError: true,
+    });
+    render(<LegalPageEditor id={page.id} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar páginas legais.",
     );
   });
 

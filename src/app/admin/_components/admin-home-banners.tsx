@@ -2,11 +2,14 @@
 
 import { useGetApiBannersActive } from "@/api/stetsom";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { AdminPrimaryActionLink } from "@/app/admin/_components/crud/admin-primary-action-link";
 import {
   AdminLabel,
   AdminSelect,
 } from "@/app/admin/_components/crud/admin-input";
-import { ChevronLeft, ChevronRight, Languages } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageIcon, Languages } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -21,6 +24,7 @@ export function AdminHomeBanners() {
   const [activeIndex, setActiveIndex] = useState(0);
   const banners = useGetApiBannersActive({ locale });
   const slides = banners.data?.items ?? [];
+  const isEmpty = !banners.isPending && !banners.isError && slides.length === 0;
 
   useEffect(() => {
     if (slides.length < 2) return;
@@ -77,17 +81,28 @@ export function AdminHomeBanners() {
         className="relative overflow-hidden rounded-lg bg-muted/70"
         aria-live="polite"
       >
-        {banners.isLoading ? (
-          <div className="flex h-[112px] items-center justify-center text-sm text-muted-foreground">
-            Carregando banners…
+        {banners.isPending ? (
+          <div role="status" aria-label="Carregando banners">
+            <span className="sr-only">Carregando banners…</span>
+            <Skeleton aria-hidden="true" className="h-28 w-full rounded-lg" />
           </div>
         ) : banners.isError ? (
           <div className="flex h-[112px] items-center justify-center px-4 text-center text-sm text-muted-foreground">
             Não foi possível carregar os banners ativos.
           </div>
         ) : slides.length === 0 ? (
-          <div className="flex h-[112px] items-center justify-center px-4 text-center text-sm text-muted-foreground">
-            Nenhum banner ativo para este idioma.
+          <div className="rounded-lg border border-dashed border-border bg-background/60">
+            <AdminEmptyState
+              title="Nenhum banner ativo neste idioma"
+              description="Ative um banner para exibi-lo nesta área do painel."
+              icon={ImageIcon}
+              action={
+                <AdminPrimaryActionLink href="/admin/banners">
+                  Gerenciar banners
+                </AdminPrimaryActionLink>
+              }
+              className="py-4 [&_svg]:size-7"
+            />
           </div>
         ) : (
           <>
@@ -166,12 +181,14 @@ export function AdminHomeBanners() {
             ? `${activeIndex + 1} de ${slides.length} banners ativos`
             : ""}
         </p>
-        <Link
-          href="/admin/banners"
-          className="inline-flex items-center gap-1 text-sm font-medium text-cms-primary hover:underline"
-        >
-          Ver todos os banners <ChevronRight className="size-4" />
-        </Link>
+        {!isEmpty && (
+          <Link
+            href="/admin/banners"
+            className="inline-flex items-center gap-1 text-sm font-medium text-cms-primary hover:underline"
+          >
+            Ver todos os banners <ChevronRight className="size-4" />
+          </Link>
+        )}
       </div>
     </section>
   );

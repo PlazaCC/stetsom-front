@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useGetApiAuthMe } from "@/api/stetsom";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import {
   AlertTriangle,
@@ -127,7 +128,7 @@ export default function HealthPage() {
             : " Os detalhes técnicos estão disponíveis para administradores."}
         </p>
         {isLoading ? (
-          <p role="status">Verificando serviços…</p>
+          <AdminInlineSkeleton />
         ) : isError ? (
           <div
             role="alert"

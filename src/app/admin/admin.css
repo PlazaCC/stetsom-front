@@ -42,3 +42,11 @@
   --sidebar-accent-foreground: var(--cms-primary);
   --sidebar-ring: var(--cms-primary);
 }
+
+.cms [data-slot="skeleton"] {
+  background-color: color-mix(
+    in srgb,
+    var(--muted-foreground) 14%,
+    var(--muted)
+  );
+}

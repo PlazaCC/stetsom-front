@@ -10,6 +10,8 @@ import {
 import { useQueries } from "@tanstack/react-query";
 import type { GetApiAnalyticsSummary200 } from "@/api/stetsom/model";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminDashboardSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
 import { toAnalyticsApiPeriod } from "./analytics/analytics-period";
 import { AdminHomeBanners } from "./_components/admin-home-banners";
@@ -229,9 +231,7 @@ export default function AdminHome() {
   if (dashboard.isLoading) {
     return (
       <AdminPageLayout>
-        <p role="status" className="text-muted-foreground">
-          Carregando painel…
-        </p>
+        <AdminDashboardSkeleton />
       </AdminPageLayout>
     );
   }
@@ -435,9 +435,16 @@ export default function AdminHome() {
               banners.isLoading ||
               scheduledProducts.isLoading ||
               productDetails.some((query) => query.isLoading) ? (
-                <p role="status" className="py-3 text-sm text-muted-foreground">
-                  Carregando programação…
-                </p>
+                <div
+                  role="status"
+                  aria-label="Carregando programação"
+                  className="space-y-3 py-3"
+                >
+                  <span className="sr-only">Carregando programação…</span>
+                  <Skeleton aria-hidden="true" className="h-10 w-full" />
+                  <Skeleton aria-hidden="true" className="h-10 w-full" />
+                  <Skeleton aria-hidden="true" className="h-10 w-full" />
+                </div>
               ) : banners.isError || scheduledProducts.isError ? (
                 <p className="py-3 text-sm text-muted-foreground">
                   Não foi possível carregar a programação.
@@ -566,9 +573,15 @@ function AnalyticsOverview({
           Métricas temporariamente indisponíveis.
         </p>
       ) : analytics.isLoading ? (
-        <p role="status" className="mt-6 text-sm text-muted-foreground">
-          Carregando métricas…
-        </p>
+        <div
+          role="status"
+          aria-label="Carregando métricas"
+          className="mt-6 space-y-3"
+        >
+          <span className="sr-only">Carregando métricas…</span>
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-40 w-full rounded-card" />
+        </div>
       ) : (
         <>
           <div

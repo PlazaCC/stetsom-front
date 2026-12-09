@@ -28,6 +28,10 @@ applyTo: 'src/app/admin/**/*.{ts,tsx}'
 - Antes de entregar, compare tabela, filtros, ações, seções do formulário e rodapé com as referências em larguras de desktop e celular.
 - Páginas de consulta sem alterações não devem exibir um botão de salvar fictício. Quando houver ação de atualizar ou exportar, use o rodapé fixo do layout somente se essa ação precisar permanecer acessível durante a rolagem.
 - Use estados explícitos de carregamento, erro, vazio e sucesso dentro da área de conteúdo, sem substituir o cabeçalho ou o rodapé do shell.
+- Projete cada tela começando pelo celular: uma coluna, controles em largura total e rolagem natural. Acrescente colunas, barras densas e regiões fixas somente nos breakpoints em que o conteúdo couber sem aperto ou rolagem horizontal. Confira larguras estreitas e amplas.
+- Para a navegação entre rotas, use `src/app/admin/loading.tsx` com `AdminRouteLoading`, que escolhe `AdminDashboardSkeleton`, `AdminRouteSkeleton`, `AdminFormSkeleton`, `AdminAssetGridSkeleton` ou `AdminAnalyticsSkeleton` conforme a rota. Para consultas dentro de uma tela, use o skeleton que acompanha a forma do conteúdo ou `AdminInlineSkeleton`. `AdminDataTable` já apresenta linhas skeleton com a quantidade de colunas da tabela.
+- Preserve o shell e o rodapé enquanto os dados carregam. O skeleton deve acompanhar em proporção 1:1 a hierarquia, a quantidade de regiões, as grades, os espaçamentos e os breakpoints do conteúdo que será mostrado. Use o contraste compartilhado de skeleton definido em `admin.css`; não use spinner ou texto “Carregando…” como único estado de tela.
+- Use `AdminEmptyState` em coleções vazias. Explique se não há registros ou se a busca/filtros não encontraram resultados e, quando fizer sentido, ofereça uma única ação clara para criar, limpar filtros ou tentar novamente. Não misture estado vazio com erro ou carregamento.
 - Prefira rotas próprias para áreas administrativas com finalidade e fluxo distintos. Não coloque uma ferramenta ou domínio independente como aba de uma configuração sem relação direta.
 
 ## Relatórios e gráficos administrativos

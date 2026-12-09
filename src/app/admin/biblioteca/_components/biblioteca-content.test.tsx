@@ -273,7 +273,9 @@ describe("BibliotecaContent", () => {
   it("renders loading, session error, active-tab upload rules, and empty states", () => {
     state.isLoading = true;
     const loading = renderContent();
-    expect(screen.getByText("Carregando…")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Carregando arquivos" }),
+    ).toBeInTheDocument();
     loading.unmount();
 
     state.isLoading = false;

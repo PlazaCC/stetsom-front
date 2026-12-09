@@ -306,7 +306,9 @@ describe("TemplateForm", () => {
         templateId="template-1"
       />,
     );
-    expect(screen.getByText("Carregando…")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Carregando formulário" }),
+    ).toBeInTheDocument();
     mocks.loading = false;
     view.rerender(
       <TemplateForm mode="edit" categoryId="category-1" templateId="missing" />,

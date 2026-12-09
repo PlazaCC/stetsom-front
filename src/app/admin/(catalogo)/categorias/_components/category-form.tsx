@@ -16,6 +16,10 @@ import {
   AdminFormSectionContent,
 } from "@/app/admin/_components/crud/admin-form-section";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminEditorFooterSkeleton,
+  AdminFormSkeleton,
+} from "@/app/admin/_components/crud/admin-skeletons";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { LocalizedNameSlugFields } from "@/app/admin/_components/crud/localized-name-slug-fields";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
@@ -140,7 +144,13 @@ export function CategoryForm({ categoryId }: CategoryFormProps) {
     const error = toApiError(detailQuery.error);
     return <LoadErrorState status={error.status} />;
   }
-  if (categoryId && detailQuery.isLoading) return <LoadingState />;
+  if (categoryId && detailQuery.isLoading) {
+    return (
+      <AdminPageLayout footer={<AdminEditorFooterSkeleton />}>
+        <AdminFormSkeleton />
+      </AdminPageLayout>
+    );
+  }
 
   const isSaving = saveMutation.isPending;
   const canSave = Boolean(draft.name.pt.trim());
@@ -267,14 +277,6 @@ function categoryToDraft(category: Category): CategoryDraft {
       ? { library_id: category.all_products_cover_library_id }
       : null,
   };
-}
-
-function LoadingState() {
-  return (
-    <div className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">
-      Carregando categoria...
-    </div>
-  );
 }
 
 function NotFoundState() {

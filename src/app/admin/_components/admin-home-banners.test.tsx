@@ -78,6 +78,53 @@ describe("AdminHomeBanners", () => {
     ).toHaveAttribute("href", "/admin/banners");
   });
 
+  it("offers one action when the locale has no active banners", () => {
+    mocks.getActiveBanners.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: { items: [], total: 0 },
+    });
+    render(<AdminHomeBanners />);
+
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: "Gerenciar banners" }),
+    ).toHaveAttribute("href", "/admin/banners");
+  });
+
+  it("keeps loading while the initial banner query is paused", () => {
+    mocks.getActiveBanners.mockReturnValue({
+      isPending: true,
+      isLoading: false,
+      isError: false,
+      data: undefined,
+      fetchStatus: "paused",
+    });
+    const { rerender } = render(<AdminHomeBanners />);
+
+    expect(
+      screen.getByRole("status", { name: "Carregando banners" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Nenhum banner ativo neste idioma"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Gerenciar banners" }),
+    ).not.toBeInTheDocument();
+
+    mocks.getActiveBanners.mockReturnValue({
+      isPending: false,
+      isLoading: false,
+      isError: false,
+      data: { items: portugueseSlides, total: portugueseSlides.length },
+    });
+    rerender(<AdminHomeBanners />);
+
+    expect(
+      screen.getByRole("img", { name: "Campanha em português" }),
+    ).toHaveAttribute("src", "/banner-1.webp");
+  });
+
   it("advances with the controls and autoplay", () => {
     render(<AdminHomeBanners />);
 

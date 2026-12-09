@@ -1,6 +1,11 @@
 "use client";
 
 import { useGetApiBanners } from "@/api/stetsom";
+import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminEditorFooterSkeleton,
+  AdminFormSkeleton,
+} from "@/app/admin/_components/crud/admin-skeletons";
 import { useParams } from "next/navigation";
 import { BannerFormPage } from "../_components/banner-form-page";
 
@@ -11,9 +16,9 @@ export default function AdminBannerEditPage() {
 
   if (isLoading || !data) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-border border-t-primary" />
-      </div>
+      <AdminPageLayout footer={<AdminEditorFooterSkeleton />}>
+        <AdminFormSkeleton sections={2} />
+      </AdminPageLayout>
     );
   }
 

@@ -16,6 +16,10 @@ import {
   AdminFormSectionContent,
 } from "@/app/admin/_components/crud/admin-form-section";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminEditorFooterSkeleton,
+  AdminFormSkeleton,
+} from "@/app/admin/_components/crud/admin-skeletons";
 import { AdminReorderField } from "@/app/admin/_components/crud/admin-reorder-field";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { LocalizedNameSlugFields } from "@/app/admin/_components/crud/localized-name-slug-fields";
@@ -192,7 +196,13 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
     const error = toApiError(categoriesQuery.error);
     return <LoadErrorState status={error.status} />;
   }
-  if (lineId && categoriesQuery.isLoading) return <LoadingState />;
+  if (lineId && categoriesQuery.isLoading) {
+    return (
+      <AdminPageLayout footer={<AdminEditorFooterSkeleton />}>
+        <AdminFormSkeleton />
+      </AdminPageLayout>
+    );
+  }
   if (lineId && !source)
     return <NotFoundState message="Linha não encontrada." />;
 
@@ -504,14 +514,6 @@ function ProductImageSelect({
           })}
         </div>
       )}
-    </div>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">
-      Carregando linha...
     </div>
   );
 }

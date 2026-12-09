@@ -9,6 +9,7 @@ import {
   AdminLabel,
 } from "@/app/admin/_components/crud/admin-input";
 import { AdminFormField } from "@/app/admin/_components/crud/admin-form-field";
+import { AdminFormSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 
 type Settings = {
   ga4_enabled: boolean;
@@ -32,6 +33,7 @@ const empty: Settings = {
 
 export default function AnalyticsIntegrationsPage() {
   const [settings, setSettings] = useState(empty);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [state, setState] = useState("Carregando configurações…");
   const [checks, setChecks] = useState<ProviderCheck[] | null>(null);
   const [testing, setTesting] = useState(false);
@@ -45,6 +47,7 @@ export default function AnalyticsIntegrationsPage() {
       .then(async (response) => {
         if (!response.ok) throw new Error();
         setSettings((await response.json()) as Settings);
+        setHasLoaded(true);
         setState("");
       })
       .catch(() =>
@@ -53,7 +56,11 @@ export default function AnalyticsIntegrationsPage() {
         ),
       );
   }, []);
+  const canEdit = canManage && hasLoaded;
+  const isSaving = state === "Salvando…";
+
   async function save() {
+    if (!canEdit || isSaving) return;
     setState("Salvando…");
     const response = await fetch("/api/bff/analytics/integrations", {
       method: "PUT",
@@ -76,6 +83,7 @@ export default function AnalyticsIntegrationsPage() {
     );
   }
   async function testProviders() {
+    if (!canEdit) return;
     setTesting(true);
     setChecks(null);
     try {
@@ -104,13 +112,28 @@ export default function AnalyticsIntegrationsPage() {
       setTesting(false);
     }
   }
+  if (state.startsWith("Carregando")) {
+    return (
+      <AdminPageLayout
+        footer={
+          <EditorFooter
+            onPrimary={() => void save()}
+            primaryLabel="Salvar integrações"
+            isPrimaryDisabled={!canEdit || isSaving}
+          />
+        }
+      >
+        <AdminFormSkeleton sections={2} />
+      </AdminPageLayout>
+    );
+  }
   return (
     <AdminPageLayout
       footer={
         <EditorFooter
           onPrimary={() => void save()}
           primaryLabel="Salvar integrações"
-          isPrimaryDisabled={!canManage || state === "Salvando…"}
+          isPrimaryDisabled={!canEdit || isSaving}
         />
       }
     >
@@ -123,7 +146,7 @@ export default function AnalyticsIntegrationsPage() {
           className="space-y-4 pb-4"
         >
           <fieldset
-            disabled={!canManage}
+            disabled={!canEdit}
             className="min-w-0 space-y-4 border-0 p-0"
           >
             <section className="space-y-3 rounded-lg border bg-card p-4">
@@ -137,7 +160,10 @@ export default function AnalyticsIntegrationsPage() {
                       ...current,
                       ga4_measurement_id: "",
                     }));
-                    setSettings({ ...settings, ga4_enabled: e.target.checked });
+                    setSettings({
+                      ...settings,
+                      ga4_enabled: e.target.checked,
+                    });
                   }}
                 />
                 Ativar após consentimento do visitante
@@ -269,7 +295,7 @@ export default function AnalyticsIntegrationsPage() {
                 <button
                   type="button"
                   onClick={() => void testProviders()}
-                  disabled={!canManage || testing}
+                  disabled={!canEdit || testing}
                   className="rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-50"
                 >
                   {testing ? "Testando…" : "Testar configuração"}

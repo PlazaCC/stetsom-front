@@ -495,7 +495,9 @@ describe("LineForm", () => {
   it("shows loading, missing-line, and query-error states", () => {
     api.isLoading = true;
     const loading = renderForm("line-1");
-    expect(screen.getByText("Carregando linha...")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Carregando formulário" }),
+    ).toBeInTheDocument();
     loading.unmount();
 
     api.isLoading = false;

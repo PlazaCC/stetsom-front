@@ -3,6 +3,10 @@
 import { useGetApiAuthMe } from "@/api/stetsom";
 import type { CmsProductDetailPayload } from "@/api/stetsom/model";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminProductWizardFooterSkeleton,
+  AdminProductWizardSkeleton,
+} from "@/app/admin/_components/crud/admin-skeletons";
 import { DraftRestoreBanner } from "@/app/admin/_components/crud/draft-restore-banner";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { ProductWizardStepSuccess } from "@/app/admin/_components/product-wizard-step-success";
@@ -27,13 +31,9 @@ export function ProductWizard({ initial, mode }: ProductWizardProps) {
   const profile = useGetApiAuthMe();
   if (profile.isLoading) {
     return (
-      <div
-        role="status"
-        aria-busy="true"
-        className="p-6 text-sm text-muted-foreground"
-      >
-        Carregando suas preferências…
-      </div>
+      <AdminPageLayout footer={<AdminProductWizardFooterSkeleton />}>
+        <AdminProductWizardSkeleton />
+      </AdminPageLayout>
     );
   }
   return (

@@ -1,13 +1,17 @@
 # SonarQube local
 
-## Agent MCP and analysis freshness
+## First-time MCP setup
 
-Run `pnpm sonar:up` to start or reuse the shared local SonarQube instance. This command starts only SonarQube and PostgreSQL. Both repositories use the existing `stetsom-api` Compose project, network, and data volumes. The frontend uses its own equivalent Compose file when the API checkout is absent.
+1. Run `pnpm sonar:up` from the frontend to start or reuse the shared local SonarQube instance without running a scan.
+2. Sign in to [local SonarQube](http://localhost:9000) with a non-admin account that has Browse access. Open **My Account → Security** and generate a **User Token**. Reuse your existing MCP token if it is still valid.
+3. On Windows, save only the token in `%LOCALAPPDATA%\stetsom-sonar\mcp-token`. On Linux or macOS, use `${XDG_STATE_HOME:-$HOME/.local/state}/stetsom-sonar/mcp-token` with file permissions `600`.
+4. Open a new Codex or Claude Code session in the trusted workspace. The launcher reads the token automatically. Ask for open issues using the key in `sonar-project.properties`.
 
-1. In the local SonarQube dashboard, create a non-admin user for MCP. Give the user Browse access to the two Stetsom projects if those projects require it.
-2. Create a **User Token** under that user's security settings. Give the MCP user only the access needed to read these projects. Save the token in `%LOCALAPPDATA%/stetsom-sonar/mcp-token` on Windows or `${XDG_STATE_HOME:-$HOME/.local/state}/stetsom-sonar/mcp-token` elsewhere. Alternatively, set `STETSOM_SONAR_MCP_TOKEN` in the agent client's environment.
-3. Open the repository as a trusted workspace. Codex reads `.codex/config.toml`. Claude Code and Copilot can use the workspace `.mcp.json`. In Claude Code, approve `sonar-local` when the project server prompt appears. If the editor uses `.vscode/mcp.json`, add `sonar-local` under `servers` with type `stdio`, command `node`, arguments `["scripts/sonar-mcp.mjs"]`, and `cwd` set to the workspace folder. Enable one Sonar entry per client.
-4. Ask for the Quality Gate and open issues for the key in `sonar-project.properties`. The launcher uses the local Docker network and enables only read tools. When MCP is unavailable, read the generated reports under `docs/quality/`.
+Both repositories use the same token file and local SonarQube instance. Set the agent client environment variable STETSOM_SONAR_MCP_TOKEN to override the saved token. The frontend launcher starts an isolated stdio MCP container for the workspace, so the token is passed directly to Docker and never sent to a process bound to a local HTTP port. For VS Code, use a stdio server with command `node`, argument `scripts/sonar-mcp.mjs`, and the workspace as its working directory.
+
+If an HTTP MCP client needs the shared listener on port 8080, run `pnpm sonar:up --with-http-mcp` from the frontend. The API repository provides its own `pnpm sonar:up` for the HTTP setup.
+
+## Analysis freshness
 
 Use `node scripts/sonar-inputs.mjs` to check whether the snapshot corresponds to the working tree. The hook uses `--staged` and warns on a mismatch. After a completed scan, the snapshot records the analysis ID and input fingerprint. A refresh with `--skip-scan` can reuse that fingerprint only for the same analysis ID.
 

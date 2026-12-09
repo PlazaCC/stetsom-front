@@ -127,9 +127,7 @@ describe("FaqItemsField", () => {
       isError: false,
     });
     const { rerender } = render(<FaqItemsField field={field} />);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Carregando perguntas",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando conteúdo");
 
     faqQuery.mockReturnValueOnce({
       data: undefined,

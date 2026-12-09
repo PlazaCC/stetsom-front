@@ -104,7 +104,9 @@ describe("AdminDataTable", () => {
         isLoading
       />,
     );
-    expect(container.querySelector(".animate-spin")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Carregando tabela" }),
+    ).toBeInTheDocument();
     rerender(
       <AdminDataTable
         columns={columns}

@@ -17,6 +17,7 @@ import type {
 } from "@/api/stetsom/model";
 import { useQuery } from "@tanstack/react-query";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminAnalyticsSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import {
   AdminLabel,
   AdminSelect,
@@ -1007,18 +1008,10 @@ export default function AnalyticsPage() {
             Escolha um intervalo válido de até 400 dias para consultar os dados.
           </p>
         ) : query.isLoading ? (
-          <div
-            role="status"
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            {primaryMetrics.map((metric) => (
-              <div
-                key={metric}
-                className="h-32 animate-pulse rounded-card border bg-card"
-              />
-            ))}
-            <span className="sr-only">Carregando métricas…</span>
-          </div>
+          <AdminAnalyticsSkeleton
+            context={context}
+            hasSelectedContent={Boolean(contentId)}
+          />
         ) : query.isError ? (
           <p
             role="alert"
