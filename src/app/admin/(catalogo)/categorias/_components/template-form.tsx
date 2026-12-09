@@ -295,6 +295,7 @@ function TemplateFormInner({
         description={`Atributos técnicos da categoria "${categoryName}", organizados em grupos.`}
         className="h-auto flex-none overflow-visible"
       >
+        <AdminFieldError message={formErrors.formMessage} />
         <form
           onSubmit={(e) => {
             e.preventDefault();

@@ -130,6 +130,37 @@ describe("Analytics provider settings", () => {
     );
   });
 
+  it("accepts a normal Plausible domain with the native field pattern", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(ok(settings));
+    render(<AnalyticsIntegrationsPage />);
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
+
+    const domain = screen.getByPlaceholderText("stetsom.com.br");
+    const pattern = domain.getAttribute("pattern");
+    expect(pattern).toBeTruthy();
+    expect(new RegExp(`^(?:${pattern})$`, "v").test("stetsom.com.br")).toBe(
+      true,
+    );
+    expect(new RegExp(`^(?:${pattern})$`, "v").test("-stetsom.com.br")).toBe(
+      false,
+    );
+  });
+
+  it("accepts GA4 measurement IDs with either prefix case", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(ok(settings));
+    render(<AnalyticsIntegrationsPage />);
+    await screen.findByPlaceholderText("G-XXXXXXXXXX");
+
+    const input = screen.getByPlaceholderText("G-XXXXXXXXXX");
+    const pattern = input.getAttribute("pattern");
+    expect(pattern).toBeTruthy();
+    const matcher = new RegExp(`^(?:${pattern})$`, "v");
+
+    expect(matcher.test("G-ABC12345")).toBe(true);
+    expect(matcher.test("g-ABC12345")).toBe(true);
+    expect(matcher.test("g-1234")).toBe(false);
+  });
+
   it("uses a safe message when the save response has no readable error", async () => {
     const fetchMock = vi.mocked(fetch);
     fetchMock.mockResolvedValueOnce(ok(settings));

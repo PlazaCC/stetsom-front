@@ -68,3 +68,7 @@ package-lock.json
 docs/analises/
 
 graphify-out/.graphify_*
+
+# Rascunhos locais de entregas para stakeholders
+/docs/draft/*
+!/docs/draft/README.md

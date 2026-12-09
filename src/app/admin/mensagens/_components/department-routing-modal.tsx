@@ -169,6 +169,7 @@ export function DepartmentRoutingModal({
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="-mx-4 space-y-4 px-4 py-1">
+            <AdminFieldError message={formErrors.formMessage} />
             {rows.map((row, index) => {
               const labelPath = `contact_departments.${index}.label`;
               const emailPath = `contact_departments.${index}.email`;

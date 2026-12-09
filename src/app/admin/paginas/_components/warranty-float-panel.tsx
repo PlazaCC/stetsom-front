@@ -7,6 +7,7 @@ import type { WarrantyFloatConfig } from "@/api/stetsom/model/warrantyFloatConfi
 import { AdminFormSection } from "@/app/admin/_components/crud/admin-form-section";
 import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAdminToast } from "@/hooks/use-admin-toast";
@@ -103,6 +104,7 @@ export function WarrantyFloatPanel({
 
   return (
     <div className="space-y-4 p-4">
+      <AdminFieldError message={formErrors.formMessage} />
       <AdminFormSection
         title="Botão flutuante de garantia"
         description="Configuração global administrada pela Home e aplicada às rotas selecionadas."

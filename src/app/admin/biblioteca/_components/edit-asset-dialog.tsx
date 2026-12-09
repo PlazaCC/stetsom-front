@@ -19,7 +19,9 @@ import {
 } from "@/app/admin/_components/crud/admin-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { useAdminToast } from "@/hooks/use-admin-toast";
+import { getApiError } from "@/lib/api/error-utils";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -113,7 +115,43 @@ export function EditAssetDialog({
       toast.success("Asset atualizado");
       onSaved();
     },
-    onError: (e) => toast.apiError(e, "Não foi possível salvar o asset"),
+    onError: (error) => {
+      const apiError = getApiError(error);
+      let hasFieldError = false;
+      let hasDataFieldError = false;
+      let hasRedirectPathsError = false;
+      for (const [path, message] of Object.entries(apiError.fields)) {
+        if (path === "alt.pt" || path === "alt.en" || path === "alt.es") {
+          form.setError(path, { type: "server", message });
+          hasFieldError = true;
+          hasDataFieldError = true;
+        } else if (
+          path === "type" ||
+          path === "tags" ||
+          path === "redirect_paths"
+        ) {
+          form.setError(path, { type: "server", message });
+          hasFieldError = true;
+          if (path === "redirect_paths") hasRedirectPathsError = true;
+          else hasDataFieldError = true;
+        }
+      }
+      if (hasDataFieldError) setTab("data");
+      else if (hasRedirectPathsError) setTab("redirects");
+      if (hasDataFieldError && hasRedirectPathsError) {
+        form.setError("root.serverError", {
+          type: "server",
+          message:
+            "Revise os campos indicados nas abas Dados e Redirecionamentos.",
+        });
+      } else if (!hasFieldError) {
+        form.setError("root.serverError", {
+          type: "server",
+          message: apiError.message,
+        });
+      }
+      toast.apiError(error, "Não foi possível salvar o asset");
+    },
   });
 
   const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
@@ -176,17 +214,27 @@ export function EditAssetDialog({
                 </TabsList>
 
                 <DialogBody className="p-4">
+                  <AdminFieldError
+                    message={form.formState.errors.root?.serverError?.message}
+                  />
                   <TabsContent value="data" className="flex flex-col gap-4">
                     {isPdfShelf(asset.type) && (
                       <Field>
                         <AdminLabel htmlFor="asset-type">Categoria</AdminLabel>
-                        <AdminSelect id="asset-type" {...form.register("type")}>
+                        <AdminSelect
+                          id="asset-type"
+                          aria-invalid={Boolean(form.formState.errors.type)}
+                          {...form.register("type")}
+                        >
                           {PDF_SHELF_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>
                               {option.label}
                             </option>
                           ))}
                         </AdminSelect>
+                        <AdminFieldError
+                          message={form.formState.errors.type?.message}
+                        />
                       </Field>
                     )}
 
@@ -218,7 +266,11 @@ export function EditAssetDialog({
                       <Input
                         id="asset-tags"
                         placeholder="hero, amplificador, 2024"
+                        aria-invalid={Boolean(form.formState.errors.tags)}
                         {...form.register("tags")}
+                      />
+                      <AdminFieldError
+                        message={form.formState.errors.tags?.message}
                       />
                     </Field>
                   </TabsContent>
@@ -228,6 +280,9 @@ export function EditAssetDialog({
                   </TabsContent>
 
                   <TabsContent value="redirects">
+                    <AdminFieldError
+                      message={form.formState.errors.redirect_paths?.message}
+                    />
                     <Controller
                       control={form.control}
                       name="redirect_paths"

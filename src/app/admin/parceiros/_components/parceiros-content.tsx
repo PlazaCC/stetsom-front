@@ -129,6 +129,7 @@ interface PartnerLocationFormProps {
   onSave: (data: PostApiPartnerLocationsBody, confirmLocation: boolean) => void;
   isPending: boolean;
   errors: Record<string, string>;
+  formMessage?: string;
   onClearError: (path: string) => void;
 }
 
@@ -172,6 +173,7 @@ function PartnerLocationForm({
   onSave,
   isPending,
   errors,
+  formMessage,
   onClearError,
 }: PartnerLocationFormProps) {
   const { data: countriesResponse } = useGetApiGeocodeCountries();
@@ -312,12 +314,17 @@ function PartnerLocationForm({
 
   function handleSubmit(e: React.FormEvent, confirmLocation = false) {
     e.preventDefault();
+    if (phone.length > 20) {
+      return;
+    }
     if (!validateCoordinates()) return;
     onSave(getFormData(), confirmLocation);
   }
 
   const canSave =
-    Boolean(name.trim() && address.trim() && city.trim()) && !formError;
+    Boolean(name.trim() && address.trim() && city.trim()) &&
+    !formError &&
+    phone.length <= 20;
   const canConfirm = canSave && isValidCoordinate(lat, lng);
   const hasOriginalPosition = isValidCoordinate(location?.lat, location?.lng);
   const locationChangedFromOriginal =
@@ -357,6 +364,14 @@ function PartnerLocationForm({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-4 px-4 py-4 sm:px-6">
+            {formMessage ? (
+              <div
+                role="alert"
+                className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+              >
+                {formMessage}
+              </div>
+            ) : null}
             <AdminFormField
               label="Nome"
               htmlFor="partner-location-name"
@@ -486,28 +501,72 @@ function PartnerLocationForm({
               </div>
             </div>
             <div className="grid gap-3">
-              <div>
-                <AdminLabel>Telefone</AdminLabel>
+              <AdminFormField
+                label="Telefone"
+                htmlFor="partner-location-phone"
+                error={
+                  errors.phone ??
+                  (phone.length > 20
+                    ? "O telefone deve ter no máximo 20 caracteres."
+                    : undefined)
+                }
+                errorId={errorId("phone")}
+              >
                 <Input
+                  id="partner-location-phone"
+                  data-field-path="phone"
+                  aria-invalid={Boolean(errors.phone) || phone.length > 20}
+                  aria-describedby={
+                    errors.phone || phone.length > 20
+                      ? errorId("phone")
+                      : undefined
+                  }
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    onClearError("phone");
+                  }}
                 />
-              </div>
-              <div>
-                <AdminLabel>E-mail</AdminLabel>
+              </AdminFormField>
+              <AdminFormField
+                label="E-mail"
+                htmlFor="partner-location-email"
+                error={errors.email}
+                errorId={errorId("email")}
+              >
                 <Input
+                  id="partner-location-email"
+                  data-field-path="email"
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? errorId("email") : undefined}
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    onClearError("email");
+                  }}
                 />
-              </div>
-              <div>
-                <AdminLabel>Website</AdminLabel>
+              </AdminFormField>
+              <AdminFormField
+                label="Website"
+                htmlFor="partner-location-website"
+                error={errors.website}
+                errorId={errorId("website")}
+              >
                 <Input
+                  id="partner-location-website"
+                  data-field-path="website"
+                  aria-invalid={Boolean(errors.website)}
+                  aria-describedby={
+                    errors.website ? errorId("website") : undefined
+                  }
                   value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
+                  onChange={(e) => {
+                    setWebsite(e.target.value);
+                    onClearError("website");
+                  }}
                 />
-              </div>
+              </AdminFormField>
             </div>
             <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/20 px-4 py-3">
               <div className="min-w-0">
@@ -1257,6 +1316,7 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
           onSave={handleSave}
           isPending={createMutation.isPending || updateMutation.isPending}
           errors={formErrors.errors}
+          formMessage={formErrors.formMessage}
           onClearError={formErrors.clear}
         />
       )}

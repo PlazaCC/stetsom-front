@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { OrvalApiError } from "@/api/stetsom/orval-client";
 
 const mocks = vi.hoisted(() => ({
   config: undefined as unknown,
@@ -266,6 +267,37 @@ describe("ConfigContent", () => {
       expect.any(Error),
       "Não foi possível salvar as configurações.",
     );
+  });
+
+  it("shows API field errors beside their inputs and clears them on edit", async () => {
+    mocks.patch.mockRejectedValue(
+      new OrvalApiError(400, "VALIDATION_ERROR", "Revise os campos.", {
+        unavailable_field: "Revise também as configurações avançadas.",
+        company_email: "Informe um e-mail válido.",
+      }),
+    );
+    render(<ConfigContent activeTab="empresa" />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Salvar configurações" }),
+    );
+
+    expect(
+      await screen.findByText("Informe um e-mail válido."),
+    ).toHaveAttribute("role", "alert");
+    expect(
+      screen.getByText(
+        "unavailable_field: Revise também as configurações avançadas.",
+      ),
+    ).toHaveAttribute("id", "config-unmapped-field-errors");
+    const email = screen.getByRole("textbox", { name: "E-mail" });
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveAttribute("aria-describedby", "company-email-error");
+
+    fireEvent.change(email, { target: { value: "novo@stetsom.com" } });
+    expect(
+      screen.queryByText("Informe um e-mail válido."),
+    ).not.toBeInTheDocument();
   });
 
   it("reorders social links with the arrow controls and saves that order", async () => {

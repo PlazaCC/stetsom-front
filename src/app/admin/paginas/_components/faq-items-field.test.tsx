@@ -232,4 +232,29 @@ describe("FaqItemsField", () => {
     });
     expect(deleteFaq).toHaveBeenCalledWith("faq-1");
   });
+
+  it("keeps FAQ add and edit forms mutually exclusive", () => {
+    faqQuery.mockReturnValue({
+      data: [faq("faq-1", "Como instalar?")],
+      isError: false,
+      isLoading: false,
+    });
+    render(<FaqItemsField field={field} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar pergunta" }));
+    expect(
+      screen.getByRole("button", { name: "Adicionar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Editar" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Adicionar pergunta" }),
+    ).not.toBeInTheDocument();
+  });
 });

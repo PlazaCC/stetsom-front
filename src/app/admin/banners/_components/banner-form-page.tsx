@@ -259,6 +259,7 @@ export function BannerFormPage(props: Props) {
       currentBannerId={initialBanner?.id}
       onReorderChange={initialBanner ? handleReorderChange : undefined}
       errors={formErrors.errors}
+      formMessage={formErrors.formMessage}
       onClearError={formErrors.clear}
     />
   );

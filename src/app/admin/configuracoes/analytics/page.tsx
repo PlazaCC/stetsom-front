@@ -172,12 +172,19 @@ export default function AnalyticsIntegrationsPage() {
                 label="ID de medição"
                 htmlFor="ga4-measurement-id"
                 error={fieldErrors.ga4_measurement_id}
+                errorId="ga4-measurement-id-error"
               >
                 <AdminInput
                   id="ga4-measurement-id"
                   placeholder="G-XXXXXXXXXX"
-                  pattern="G-[A-Za-z0-9]{5,20}"
-                  aria-describedby="ga4-id-help"
+                  pattern="\s*[Gg]-[A-Za-z0-9]{5,20}\s*"
+                  name="ga4_measurement_id"
+                  data-field-path="ga4_measurement_id"
+                  aria-describedby={
+                    fieldErrors.ga4_measurement_id
+                      ? "ga4-id-help ga4-measurement-id-error"
+                      : "ga4-id-help"
+                  }
                   aria-invalid={
                     Boolean(fieldErrors.ga4_measurement_id) || undefined
                   }
@@ -245,11 +252,19 @@ export default function AnalyticsIntegrationsPage() {
                 label="Domínio cadastrado"
                 htmlFor="plausible-domain"
                 error={fieldErrors.plausible_domain}
+                errorId="plausible-domain-error"
               >
                 <AdminInput
                   id="plausible-domain"
                   placeholder="stetsom.com.br"
-                  aria-describedby="plausible-domain-help"
+                  pattern="\s*(?:[a-zA-Z0-9](?:[a-zA-Z0-9\x2d]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}\s*"
+                  name="plausible_domain"
+                  data-field-path="plausible_domain"
+                  aria-describedby={
+                    fieldErrors.plausible_domain
+                      ? "plausible-domain-help plausible-domain-error"
+                      : "plausible-domain-help"
+                  }
                   aria-invalid={
                     Boolean(fieldErrors.plausible_domain) || undefined
                   }

@@ -64,6 +64,39 @@ const deleteMutation = useMutation({ mutationFn: () => deleteApiEntityId(id), on
 
 Both form types accept a `mode: "create" | "edit"` prop.
 
+## Form validation and API errors
+
+- Use `useApiFormErrors` for API mutations that write form data. Keep the editor
+  open and preserve its values when a request fails.
+- Render each API field message beside its control with `AdminFormField` and
+  `AdminFieldError`. Give controls a stable `id` and matching label. Set
+  `name` or `data-field-path` to the API field path and connect errors with
+  `aria-invalid` and `aria-describedby`.
+- Show errors without a matching field in a persistent form-level alert. Use
+  toasts for success and actions that do not have an open form.
+- Clear an error when its field changes. Clear all errors when the editor opens
+  for another record or starts a new creation. Focus the first invalid control
+  after the editor displays the error.
+- Validate values that can be checked from the editor before sending. Keep
+  state-dependent rules, permissions and uniqueness checks on the API.
+- Disable repeated submissions while the mutation is pending. On success,
+  invalidate the relevant query and show one success message.
+- Use the shared `AdminInput`, `AdminTextarea`, `AdminSelect`,
+  `AdminFormField`, `AdminFieldError`, and `I18nInput` primitives. Use
+  `AdminUrlField` for URL values so HTTPS, relative-path and touched-state rules
+  stay consistent. Avoid feature-local copies of labels, invalid styling, and
+  error markup.
+- Match control semantics to the API contract: `type="email"` for email,
+  `type="url"` or `AdminUrlField` for URLs, `type="tel"` with a documented
+  length/format rule for phones, and numeric input modes for numeric values.
+  Use `required`, `min`, `max`, `maxLength`, and `pattern` when they match the
+  API schema. Keep validation messages actionable and preserve accepted
+  international formats where the API permits them.
+- Validate predictable format and length constraints before submit. Do not
+  duplicate server-only rules such as uniqueness, authorization, or stateful
+  relationships in the browser. Add a shared field primitive only when at
+  least two forms can use the same control behavior and accessibility contract.
+
 ## Full-Page Form Structure
 
 ```tsx

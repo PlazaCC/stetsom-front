@@ -327,7 +327,9 @@ export function LegalPageForm({
       }
     >
       <div className="flex min-w-0 flex-col gap-5">
-        <AdminFieldError message={formErrors.get("_form")} />
+        <AdminFieldError
+          message={formErrors.formMessage ?? formErrors.get("_form")}
+        />
         <AdminFormSection raw title="Informações do item">
           <AdminFormSectionContent>
             <div className="flex items-center justify-between gap-4">

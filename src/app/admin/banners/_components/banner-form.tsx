@@ -190,6 +190,7 @@ interface BannerFormProps {
   currentBannerId?: string;
   onReorderChange?: (items: Banner[]) => void;
   errors?: Record<string, string>;
+  formMessage?: string;
   onClearError?: (path?: string) => void;
 }
 
@@ -206,6 +207,7 @@ export function BannerForm({
   currentBannerId,
   onReorderChange,
   errors = {},
+  formMessage,
   onClearError,
 }: BannerFormProps) {
   const profile = useGetApiAuthMe();
@@ -238,6 +240,14 @@ export function BannerForm({
         />
       }
     >
+      {formMessage ? (
+        <div
+          role="alert"
+          className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
+          {formMessage}
+        </div>
+      ) : null}
       <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-5">
           <AdminFormSection title="Informações do banner" raw>

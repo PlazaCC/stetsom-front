@@ -22,6 +22,11 @@ Two Orval targets generate from the same spec. Both are auto-generated.
 - Never call `fetch()` directly for stetsom-api data — use the generated hooks (client) or the generated `server/**` functions (RSC)
 - Hooks: `useGetApi*` for reads; `usePostApi*`, `usePatchApi*`, `useDeleteApi*` for mutations
 - Include locale in React Query `queryKey` for any hook that returns locale-variant data
+- Generated TypeScript types provide compile-time safety; they do not validate
+  form values at runtime and Orval does not generate reusable Zod form schemas
+  in this project. The API's Zod schemas remain the runtime contract. Reflect
+  simple, user-correctable API constraints in the shared CMS controls and keep
+  the API authoritative for every write.
 
 ## Auth Pattern
 
@@ -48,6 +53,12 @@ To check whether a specific endpoint requires auth:
 3. For admin UI route handlers in this repo (e.g. `/api/upload`, `/api/auth/*`), verify the `admin_token` cookie guard at the top of the handler — a handler that omits it is publicly accessible
 
 ## Error Contract
+
+For a CMS form, use `useApiFormErrors` to map `fields` to inline errors and keep
+the API `message` visible when the error has no field path. The hook also focuses
+the first matching control when it can find its `name` or `data-field-path`.
+Keep API schemas as the source of truth for request constraints. Add local
+validation only when the editor can check the same rule before submission.
 
 Errors throw `OrvalApiError` (from `@/api/stetsom/orval-client`). Use `toApiError(err)` to cast unknown throws.
 

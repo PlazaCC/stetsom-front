@@ -560,6 +560,47 @@ describe("PageEditorContent", () => {
     ).toBeEnabled();
   });
 
+  it("keeps API field errors visible when saving a non-social section fails", async () => {
+    mocks.page = { title: { pt: "Home" }, blocks: [block] };
+    mocks.patchBlock.mockRejectedValueOnce(
+      new OrvalApiError(422, "VALIDATION_ERROR", "Revise os dados.", {
+        "data.title": "Informe um título válido.",
+      }),
+    );
+    render(<PageEditorContent pageId="home" />);
+    fireEvent.click(screen.getByRole("button", { name: "Nossa história" }));
+    fireEvent.click(screen.getByRole("button", { name: "Alterar rascunho" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(
+      await screen.findByText("data.title: Informe um título válido."),
+    ).toHaveAttribute("role", "alert");
+    expect(screen.getByTestId("section-editor")).toHaveTextContent("Alterado");
+  });
+
+  it("clears section API errors when navigating to another section", async () => {
+    mocks.page = { title: { pt: "Home" }, blocks: [block] };
+    mocks.patchBlock.mockRejectedValueOnce(
+      new OrvalApiError(422, "VALIDATION_ERROR", "Revise os dados.", {
+        "data.title": "Informe um título válido.",
+      }),
+    );
+    render(<PageEditorContent pageId="home" />);
+    fireEvent.click(screen.getByRole("button", { name: "Nossa história" }));
+    fireEvent.click(screen.getByRole("button", { name: "Alterar rascunho" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(
+      await screen.findByText("data.title: Informe um título válido."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Banners" }));
+
+    expect(
+      screen.queryByText("data.title: Informe um título válido."),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the banners exit action available and saves a dirty floating-button panel", () => {
     render(<PageEditorContent pageId="home" />);
     fireEvent.click(screen.getByRole("button", { name: "Banners" }));

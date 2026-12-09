@@ -21,6 +21,7 @@ import {
   populatedLocales,
 } from "@/app/admin/_components/crud/localized-table-cells";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -114,6 +115,7 @@ function AttributeForm({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-4 py-1">
+            <AdminFieldError message={formErrors.formMessage} />
             <I18nInput
               label="Nome"
               required

@@ -18,6 +18,7 @@ import {
   AdminLabel,
 } from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import {
   AdminEditorFooterSkeleton,
   AdminFormSkeleton,
@@ -40,6 +41,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAdminToast } from "@/hooks/use-admin-toast";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -66,11 +68,24 @@ function ConfigForm({
 }) {
   const [config, setConfig] = useState<CmsConfig>(initialConfig);
   const adminToast = useAdminToast();
+  const formErrors = useApiFormErrors();
+  const companyFieldPaths: (keyof CmsConfig)[] = [
+    "company_name",
+    "company_email",
+    "company_phone",
+    "company_whatsapp",
+    "company_address",
+  ];
+  const unmappedFieldErrors = Object.entries(formErrors.errors)
+    .filter(([path]) => !companyFieldPaths.includes(path as keyof CmsConfig))
+    .map(([path, message]) => `${path}: ${message}`)
+    .join(" ");
   const { mutate: updateConfig, isPending } = useMutation({
     mutationFn: (body: PatchApiConfigBody) => patchApiConfig(body),
   });
 
   function handleChange(key: keyof CmsConfig, value: string) {
+    formErrors.clear(key);
     setConfig((prev) => ({ ...prev, [key]: value }));
   }
 
@@ -78,6 +93,7 @@ function ConfigForm({
     field: LogoField,
     asset: LibraryPickedAsset | null,
   ) {
+    formErrors.clear(field);
     setConfig((prev) => ({
       ...prev,
       [field]: { pt: asset?.file_url ?? "" },
@@ -102,9 +118,14 @@ function ConfigForm({
         : undefined,
     };
     updateConfig(body, {
-      onSuccess: () => toast.success("Configurações salvas com sucesso"),
-      onError: (err) =>
-        adminToast.apiError(err, "Não foi possível salvar as configurações."),
+      onSuccess: () => {
+        formErrors.clear();
+        toast.success("Configurações salvas com sucesso");
+      },
+      onError: (err) => {
+        formErrors.capture(err);
+        adminToast.apiError(err, "Não foi possível salvar as configurações.");
+      },
     });
   }
 
@@ -118,6 +139,11 @@ function ConfigForm({
         />
       }
     >
+      <AdminFieldError message={formErrors.formMessage} />
+      <AdminFieldError
+        id="config-unmapped-field-errors"
+        message={unmappedFieldErrors || undefined}
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -196,8 +222,20 @@ function ConfigForm({
                 <AdminLabel htmlFor="company-name">Nome da empresa</AdminLabel>
                 <Input
                   id="company-name"
+                  name="company_name"
+                  data-field-path="company_name"
+                  aria-invalid={Boolean(formErrors.errors.company_name)}
+                  aria-describedby={
+                    formErrors.errors.company_name
+                      ? "company-name-error"
+                      : undefined
+                  }
                   value={config.company_name}
                   onChange={(e) => handleChange("company_name", e.target.value)}
+                />
+                <AdminFieldError
+                  id="company-name-error"
+                  message={formErrors.errors.company_name}
                 />
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -206,20 +244,44 @@ function ConfigForm({
                   <Input
                     id="company-email"
                     type="email"
+                    name="company_email"
+                    data-field-path="company_email"
+                    aria-invalid={Boolean(formErrors.errors.company_email)}
+                    aria-describedby={
+                      formErrors.errors.company_email
+                        ? "company-email-error"
+                        : undefined
+                    }
                     value={config.company_email}
                     onChange={(e) =>
                       handleChange("company_email", e.target.value)
                     }
+                  />
+                  <AdminFieldError
+                    id="company-email-error"
+                    message={formErrors.errors.company_email}
                   />
                 </div>
                 <div>
                   <AdminLabel htmlFor="company-phone">Telefone</AdminLabel>
                   <Input
                     id="company-phone"
+                    name="company_phone"
+                    data-field-path="company_phone"
+                    aria-invalid={Boolean(formErrors.errors.company_phone)}
+                    aria-describedby={
+                      formErrors.errors.company_phone
+                        ? "company-phone-error"
+                        : undefined
+                    }
                     value={config.company_phone}
                     onChange={(e) =>
                       handleChange("company_phone", e.target.value)
                     }
+                  />
+                  <AdminFieldError
+                    id="company-phone-error"
+                    message={formErrors.errors.company_phone}
                   />
                 </div>
               </div>
@@ -228,11 +290,25 @@ function ConfigForm({
                 <Input
                   id="company-whatsapp"
                   type="tel"
-                  aria-describedby="company-whatsapp-hint"
+                  name="company_whatsapp"
+                  data-field-path="company_whatsapp"
+                  aria-invalid={Boolean(formErrors.errors.company_whatsapp)}
+                  aria-describedby={[
+                    "company-whatsapp-hint",
+                    formErrors.errors.company_whatsapp
+                      ? "company-whatsapp-error"
+                      : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                   value={config.company_whatsapp}
                   onChange={(e) =>
                     handleChange("company_whatsapp", e.target.value)
                   }
+                />
+                <AdminFieldError
+                  id="company-whatsapp-error"
+                  message={formErrors.errors.company_whatsapp}
                 />
                 <p
                   id="company-whatsapp-hint"
@@ -246,10 +322,22 @@ function ConfigForm({
                 <AdminLabel htmlFor="company-address">Endereço</AdminLabel>
                 <Input
                   id="company-address"
+                  name="company_address"
+                  data-field-path="company_address"
+                  aria-invalid={Boolean(formErrors.errors.company_address)}
+                  aria-describedby={
+                    formErrors.errors.company_address
+                      ? "company-address-error"
+                      : undefined
+                  }
                   value={config.company_address}
                   onChange={(e) =>
                     handleChange("company_address", e.target.value)
                   }
+                />
+                <AdminFieldError
+                  id="company-address-error"
+                  message={formErrors.errors.company_address}
                 />
               </div>
             </AdminFormSectionContent>
@@ -271,16 +359,18 @@ function ConfigForm({
               <SortableList
                 items={config.social_links ?? []}
                 getId={(link) => link.id}
-                onReorder={(social_links) =>
-                  setConfig((current) => ({ ...current, social_links }))
-                }
+                onReorder={(social_links) => {
+                  formErrors.clear("social_links");
+                  setConfig((current) => ({ ...current, social_links }));
+                }}
                 append={
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     className="w-fit"
-                    onClick={() =>
+                    onClick={() => {
+                      formErrors.clear("social_links");
                       setConfig((current) => ({
                         ...current,
                         social_links: [
@@ -292,8 +382,8 @@ function ConfigForm({
                             icon: "instagram",
                           },
                         ],
-                      }))
-                    }
+                      }));
+                    }}
                   >
                     <Plus aria-hidden="true" />
                     Adicionar rede social
@@ -301,6 +391,9 @@ function ConfigForm({
                 }
                 renderItem={(link, handle, controls) => {
                   const prefix = `social-link-${link.id}`;
+                  const namePath = `social_links.${controls.index}.name`;
+                  const urlPath = `social_links.${controls.index}.url`;
+                  const iconPath = `social_links.${controls.index}.icon`;
                   return (
                     <div
                       className={`rounded-md border bg-card p-2 sm:p-3 ${controls.isDragging ? "shadow-lg" : ""}`}
@@ -351,14 +444,15 @@ function ConfigForm({
                             aria-label={`Remover ${link.name || "rede social"}`}
                             title={`Remover ${link.name || "rede social"}`}
                             className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:size-8"
-                            onClick={() =>
+                            onClick={() => {
+                              formErrors.clear("social_links");
                               setConfig((current) => ({
                                 ...current,
                                 social_links: current.social_links?.filter(
                                   (item) => item.id !== link.id,
                                 ),
-                              }))
-                            }
+                              }));
+                            }}
                           >
                             <Trash2
                               aria-hidden="true"
@@ -374,9 +468,20 @@ function ConfigForm({
                           </AdminLabel>
                           <Input
                             id={`${prefix}-name`}
+                            name={namePath}
+                            data-field-path={namePath}
+                            aria-invalid={
+                              Boolean(formErrors.errors[namePath]) || undefined
+                            }
+                            aria-describedby={
+                              formErrors.errors[namePath]
+                                ? "config-unmapped-field-errors"
+                                : undefined
+                            }
                             className="h-9"
                             value={link.name}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              formErrors.clear(namePath);
                               setConfig((current) => ({
                                 ...current,
                                 social_links: current.social_links?.map(
@@ -385,8 +490,8 @@ function ConfigForm({
                                       ? { ...item, name: event.target.value }
                                       : item,
                                 ),
-                              }))
-                            }
+                              }));
+                            }}
                             placeholder="TikTok"
                           />
                         </div>
@@ -396,10 +501,21 @@ function ConfigForm({
                           </AdminLabel>
                           <Input
                             id={`${prefix}-url`}
+                            name={urlPath}
+                            data-field-path={urlPath}
+                            aria-invalid={
+                              Boolean(formErrors.errors[urlPath]) || undefined
+                            }
+                            aria-describedby={
+                              formErrors.errors[urlPath]
+                                ? "config-unmapped-field-errors"
+                                : undefined
+                            }
                             type="url"
                             className="h-9"
                             value={link.url}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              formErrors.clear(urlPath);
                               setConfig((current) => ({
                                 ...current,
                                 social_links: current.social_links?.map(
@@ -408,8 +524,8 @@ function ConfigForm({
                                       ? { ...item, url: event.target.value }
                                       : item,
                                 ),
-                              }))
-                            }
+                              }));
+                            }}
                             placeholder="https://tiktok.com/@stetsom"
                           />
                         </div>
@@ -421,6 +537,7 @@ function ConfigForm({
                             value={link.icon}
                             onValueChange={(value) => {
                               if (value === null) return;
+                              formErrors.clear(iconPath);
                               const icon = value;
                               setConfig((current) => ({
                                 ...current,
@@ -435,7 +552,17 @@ function ConfigForm({
                           >
                             <SelectTrigger
                               id={`${prefix}-icon`}
+                              data-field-path={iconPath}
                               aria-label={`Logo de ${link.name || "rede social"}`}
+                              aria-invalid={
+                                Boolean(formErrors.errors[iconPath]) ||
+                                undefined
+                              }
+                              aria-describedby={
+                                formErrors.errors[iconPath]
+                                  ? "config-unmapped-field-errors"
+                                  : undefined
+                              }
                               className="w-full"
                             >
                               <SelectValue placeholder="Escolha" />

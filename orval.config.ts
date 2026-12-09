@@ -78,8 +78,5 @@ export default defineConfig({
         },
       },
     },
-    hooks: {
-      afterAllFilesWrite: "prettier --write ./src/api/stetsom",
-    },
   },
 });

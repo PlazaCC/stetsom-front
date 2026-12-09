@@ -5,6 +5,19 @@ applyTo: 'src/app/admin/**/*.{ts,tsx}'
 
 # Admin Components — Reusable Primitives & Patterns
 
+## Form error feedback
+
+- Use `useApiFormErrors` for CMS forms that save through the API. Render field
+  messages beside the matching control with `AdminFormField` and
+  `AdminFieldError`, including nested field paths.
+- Give each control a stable `id` and matching label. Set `name` or
+  `data-field-path` to the API field path and connect error messages with
+  `aria-invalid` and `aria-describedby`.
+- Show errors without a visible field in a persistent form alert. Keep values
+  and the editor open after failure. Clear only the changed field's error.
+- Use toasts to confirm success and to report failures for actions without an
+  open form. Do not use a toast as the only feedback for a form validation error.
+
 ## Dates and scheduling
 
 - Use the shared DateTimePicker for CMS dates that include a time. It stores ISO 8601 instants and displays them in the authenticated user's IANA time zone.

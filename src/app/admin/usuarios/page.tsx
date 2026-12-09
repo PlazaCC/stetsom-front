@@ -50,6 +50,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, UserRoundPlus } from "lucide-react";
 import { useState } from "react";
 import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 
 const ROLE_LABELS: Record<UserRole, string> = {
   SUPER_ADMIN: "Super Admin",
@@ -87,9 +89,20 @@ interface UserFormProps {
   onClose: () => void;
   onSave: (data: PostApiUsersBody | PatchApiUsersIdBody) => void;
   isPending: boolean;
+  errors: Record<string, string>;
+  formMessage?: string;
+  onClearError: (path: string) => void;
 }
 
-function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
+function UserForm({
+  user,
+  onClose,
+  onSave,
+  isPending,
+  errors,
+  formMessage,
+  onClearError,
+}: UserFormProps) {
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [password, setPassword] = useState("");
@@ -121,14 +134,23 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-4 py-1">
+            {formMessage ? <AdminFieldError message={formMessage} /> : null}
             <div>
               <AdminLabel htmlFor="user-name">Nome</AdminLabel>
               <Input
                 id="user-name"
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                name="name"
+                data-field-path="name"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? "user-name-error" : undefined}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  onClearError("name");
+                }}
               />
+              <AdminFieldError id="user-name-error" message={errors.name} />
             </div>
             {!user && (
               <>
@@ -139,7 +161,20 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    name="email"
+                    data-field-path="email"
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={
+                      errors.email ? "user-email-error" : undefined
+                    }
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      onClearError("email");
+                    }}
+                  />
+                  <AdminFieldError
+                    id="user-email-error"
+                    message={errors.email}
                   />
                 </div>
                 <div>
@@ -149,7 +184,20 @@ function UserForm({ user, onClose, onSave, isPending }: UserFormProps) {
                     type="password"
                     required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    name="password"
+                    data-field-path="password"
+                    aria-invalid={Boolean(errors.password)}
+                    aria-describedby={
+                      errors.password ? "user-password-error" : undefined
+                    }
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      onClearError("password");
+                    }}
+                  />
+                  <AdminFieldError
+                    id="user-password-error"
+                    message={errors.password}
                   />
                 </div>
               </>
@@ -225,6 +273,7 @@ export default function AdminUsuariosPage() {
   const timeZone = useAdminTimeZone();
   const queryClient = useQueryClient();
   const users = useGetApiUsers();
+  const formErrors = useApiFormErrors();
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: getGetApiUsersQueryKey() });
@@ -234,22 +283,26 @@ export default function AdminUsuariosPage() {
   const createMutation = useMutation({
     mutationFn: (body: PostApiUsersBody) => postApiUsers(body),
     onSuccess: invalidate,
+    onError: formErrors.capture,
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, body }: { id: string; body: PatchApiUsersIdBody }) =>
       patchApiUsersId(id, body),
     onSuccess: invalidate,
+    onError: formErrors.capture,
   });
   const [formOpen, setFormOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<AdminUser | undefined>();
   const [toggleTarget, setToggleTarget] = useState<AdminUser | undefined>();
 
   function openCreate() {
+    formErrors.clear();
     setEditingUser(undefined);
     setFormOpen(true);
   }
 
   function openEdit(user: AdminUser) {
+    formErrors.clear();
     setEditingUser(user);
     setFormOpen(true);
   }
@@ -349,6 +402,9 @@ export default function AdminUsuariosPage() {
           onClose={closeForm}
           onSave={handleSave}
           isPending={createMutation.isPending || updateMutation.isPending}
+          errors={formErrors.errors}
+          formMessage={formErrors.formMessage}
+          onClearError={formErrors.clear}
         />
       )}
 

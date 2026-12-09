@@ -50,3 +50,16 @@
     var(--muted)
   );
 }
+
+.cms-toast-host {
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --normal-bg: var(--cms-panel);
+  --normal-text: var(--cms-text);
+  --normal-border: var(--cms-border);
+  --success-bg: #e8f7ef;
+  --success-text: #087443;
+  --success-border: #b9e7ce;
+  --error-bg: #fff0f0;
+  --error-text: #b42318;
+  --error-border: #f2c5c2;
+}

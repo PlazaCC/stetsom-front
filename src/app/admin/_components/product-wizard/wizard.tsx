@@ -233,6 +233,7 @@ function ProductWizardEditor({
             templates={templates}
             compact={device === "desktop"}
             errors={formErrors.errors}
+            formMessage={formErrors.formMessage}
             onClearError={formErrors.clear}
           />
         }

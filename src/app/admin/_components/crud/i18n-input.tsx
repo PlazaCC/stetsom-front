@@ -87,7 +87,11 @@ export function I18nInput({
   }
 
   return (
-    <Field className={className} data-editor-field={editorField}>
+    <Field
+      className={className}
+      data-editor-field={editorField}
+      data-i18n-field-path={fieldPath}
+    >
       <Tabs
         value={active}
         onValueChange={(v) => {

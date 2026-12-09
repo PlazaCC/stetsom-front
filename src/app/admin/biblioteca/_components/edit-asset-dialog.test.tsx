@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryAsset } from "@/api/stetsom/model";
+import { OrvalApiError } from "@/api/stetsom/orval-client";
 
 const mocks = vi.hoisted(() => ({
   patch: vi.fn(),
@@ -218,5 +219,81 @@ describe("EditAssetDialog", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("opens the redirects tab and shows API errors for redirect paths", async () => {
+    mocks.patch.mockRejectedValueOnce(
+      new OrvalApiError(422, "VALIDATION_ERROR", "Revise os dados.", {
+        redirect_paths: "Este caminho já está associado a outro arquivo.",
+      }),
+    );
+    render(
+      <EditAssetDialog asset={asset} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(
+      await screen.findByText(
+        "Este caminho já está associado a outro arquivo.",
+      ),
+    ).toHaveAttribute("role", "alert");
+    expect(
+      screen.getByText("Redirecionamentos do arquivo"),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the data tab and shows API errors for asset fields", async () => {
+    mocks.patch.mockRejectedValueOnce(
+      new OrvalApiError(422, "VALIDATION_ERROR", "Revise os dados.", {
+        "alt.pt": "O texto alternativo é obrigatório.",
+      }),
+    );
+    render(
+      <EditAssetDialog asset={asset} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Redirecionamentos/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(
+      await screen.findByText("O texto alternativo é obrigatório."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Redirecionamentos do arquivo"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps cross-tab API errors discoverable while either tab is open", async () => {
+    mocks.patch.mockRejectedValueOnce(
+      new OrvalApiError(422, "VALIDATION_ERROR", "Revise os dados.", {
+        "alt.pt": "O texto alternativo é obrigatório.",
+        redirect_paths: "Este caminho já está associado a outro arquivo.",
+      }),
+    );
+    render(
+      <EditAssetDialog asset={asset} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(
+      await screen.findByText(
+        "Revise os campos indicados nas abas Dados e Redirecionamentos.",
+      ),
+    ).toHaveAttribute("role", "alert");
+    expect(
+      screen.getByText("O texto alternativo é obrigatório."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Redirecionamentos/ }));
+    expect(
+      screen.getByText("Este caminho já está associado a outro arquivo."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Revise os campos indicados nas abas Dados e Redirecionamentos.",
+      ),
+    ).toBeInTheDocument();
   });
 });

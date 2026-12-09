@@ -46,7 +46,7 @@ type LegalPageField = "policy_page_ids" | "terms_page_ids";
 type LegalPageErrors = Record<
   LegalPageField,
   Partial<Record<I18nLocale, string>>
->;
+> & { contact_email?: string };
 
 const localized = (pt: string, en: string, es: string): I18nString => ({
   pt,
@@ -408,6 +408,7 @@ export default function PrivacySettingsPage() {
   const [pageErrors, setPageErrors] = useState<LegalPageErrors>({
     policy_page_ids: {},
     terms_page_ids: {},
+    contact_email: undefined,
   });
 
   useEffect(() => {
@@ -502,23 +503,36 @@ export default function PrivacySettingsPage() {
           const match = /^(policy_page_ids|terms_page_ids)\.(pt|en|es)$/.exec(
             field,
           );
+          if (field === "contact_email") {
+            errors.contact_email = message;
+            continue;
+          }
           if (!match) continue;
           errors[match[1] as LegalPageField][match[2] as I18nLocale] = message;
         }
         setPageErrors(errors);
-        const hasPageErrors = Object.values(errors).some(
-          (localeErrors) => Object.keys(localeErrors).length > 0,
-        );
+        const hasLegalPageErrors = [
+          errors.policy_page_ids,
+          errors.terms_page_ids,
+        ].some((localeErrors) => Object.keys(localeErrors).length > 0);
         setStatus(
-          hasPageErrors
-            ? "Revise as páginas legais indicadas para cada idioma."
-            : (payload?.error?.message ??
-                "Não foi possível salvar as configurações. Tente novamente."),
+          errors.contact_email && hasLegalPageErrors
+            ? "Revise o e-mail de contato e as páginas legais indicadas."
+            : errors.contact_email
+              ? "Revise o e-mail de contato informado."
+              : hasLegalPageErrors
+                ? "Revise as páginas legais indicadas para cada idioma."
+                : (payload?.error?.message ??
+                  "Não foi possível salvar as configurações. Tente novamente."),
         );
         return;
       }
       const saved = (await response.json()) as Partial<PrivacySettings>;
-      setPageErrors({ policy_page_ids: {}, terms_page_ids: {} });
+      setPageErrors({
+        policy_page_ids: {},
+        terms_page_ids: {},
+        contact_email: undefined,
+      });
       setSettings((current) => ({
         ...current,
         ...saved,
@@ -695,18 +709,33 @@ export default function PrivacySettingsPage() {
           <AdminFormField
             label="E-mail de contato"
             htmlFor="cookie-contact-email"
+            error={pageErrors.contact_email}
+            errorId="cookie-contact-email-error"
           >
             <Input
               id="cookie-contact-email"
               type="email"
+              maxLength={180}
+              aria-invalid={Boolean(pageErrors.contact_email) || undefined}
+              aria-describedby={
+                pageErrors.contact_email
+                  ? "cookie-contact-email-error"
+                  : undefined
+              }
+              name="contact_email"
+              data-field-path="contact_email"
               placeholder="nome@dominio.com.br"
               value={settings.contact_email}
-              onChange={(event) =>
+              onChange={(event) => {
+                setPageErrors((current) => ({
+                  ...current,
+                  contact_email: undefined,
+                }));
                 setSettings({
                   ...settings,
                   contact_email: event.target.value,
-                })
-              }
+                });
+              }}
             />
           </AdminFormField>
           <p className="text-xs text-muted-foreground">

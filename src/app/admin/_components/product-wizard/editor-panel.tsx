@@ -2,6 +2,7 @@
 
 import type { Attribute, AttributeGroup, Template } from "@/api/stetsom/model";
 import { BlockManager } from "@/app/admin/_components/crud/block-manager";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { PRODUCT_BLOCK_REGISTRY } from "@/app/admin/_components/crud/product-block-registry";
 import { cn } from "@/lib/utils";
 import {
@@ -41,6 +42,7 @@ interface EditorPanelProps {
   /** Stacked layout for form sections — true when the panel is narrow. */
   compact?: boolean;
   errors?: Record<string, string>;
+  formMessage?: string;
   onClearError?: (path?: string) => void;
   timeZone?: string;
 }
@@ -65,6 +67,7 @@ export function EditorPanel({
   templates,
   compact = false,
   errors = {},
+  formMessage,
   onClearError,
   timeZone = "America/Sao_Paulo",
 }: EditorPanelProps) {
@@ -113,6 +116,7 @@ export function EditorPanel({
       </nav>
 
       <div className="@container min-h-0 flex-1 overflow-y-auto p-3">
+        <AdminFieldError message={formMessage} />
         {activeSection === "general" && (
           <GeneralEditor
             state={state}

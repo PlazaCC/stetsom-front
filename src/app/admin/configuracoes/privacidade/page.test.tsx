@@ -301,4 +301,50 @@ describe("Privacy settings page", () => {
       ),
     ).toHaveAttribute("role", "alert");
   });
+
+  it("shows a contact email message for contact email validation errors", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        policy_page_ids: {
+          pt: "published-policy",
+          en: "published-policy",
+          es: "published-policy",
+        },
+      }),
+    } as Response);
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        error: {
+          message: "Informe um e-mail válido.",
+          fields: { contact_email: "Informe um e-mail válido." },
+        },
+      }),
+    } as Response);
+
+    render(<PrivacySettingsPage />);
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Carregando configurações…"),
+      ).not.toBeInTheDocument(),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Salvar configurações" }),
+    );
+
+    expect(
+      await screen.findByText("Revise o e-mail de contato informado."),
+    ).toHaveAttribute("role", "status");
+    expect(screen.getByText("Informe um e-mail válido.")).toHaveAttribute(
+      "role",
+      "alert",
+    );
+    expect(
+      screen.queryByText(
+        "Revise as páginas legais indicadas para cada idioma.",
+      ),
+    ).not.toBeInTheDocument();
+  });
 });

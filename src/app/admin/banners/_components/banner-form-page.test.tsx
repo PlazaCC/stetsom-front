@@ -256,7 +256,7 @@ describe("BannerFormPage", () => {
       target: { value: "SCHEDULED" },
     });
     fireEvent.change(screen.getByLabelText("Início"), {
-      target: { value: "2026-12-09T10:00" },
+      target: { value: "2099-12-09T10:00" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Salvar banner" }));
 
@@ -269,7 +269,7 @@ describe("BannerFormPage", () => {
           desktop_image_library_id: "asset-desktop",
           title: { pt: "Oferta", en: "Sale" },
           available_locales: ["pt", "en"],
-          scheduled_at: new Date("2026-12-09T10:00").toISOString(),
+          scheduled_at: new Date("2099-12-09T10:00").toISOString(),
         }),
       ),
     );

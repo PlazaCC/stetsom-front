@@ -34,6 +34,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toApiError } from "@/api/stetsom/orval-client";
 import { useApiFormErrors } from "@/lib/forms/api-form-errors";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { getCategoryFallbackIcon } from "@/lib/category-icons";
 
 interface CategoryFormProps {
@@ -190,6 +191,7 @@ export function CategoryForm({ categoryId }: CategoryFormProps) {
           />
         }
       >
+        <AdminFieldError message={formErrors.formMessage} />
         <div className="flex w-full flex-col gap-5">
           <AdminFormSection
             raw

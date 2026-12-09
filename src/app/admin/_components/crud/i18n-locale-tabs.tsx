@@ -40,6 +40,7 @@ export function I18nLocaleTabs({
             <TabsTrigger
               key={id}
               value={id}
+              data-i18n-locale={id}
               className="flex cursor-pointer gap-1.5"
             >
               <Flag />

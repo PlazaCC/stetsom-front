@@ -25,6 +25,7 @@ import { patchApiConfig } from "@/api/stetsom/endpoints/config/config";
 import type { PageBlock } from "@/api/stetsom/model";
 import { SetRouteLabel } from "@/app/admin/_components/admin-route-meta";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { DraftRestoreBanner } from "@/app/admin/_components/crud/draft-restore-banner";
 import {
@@ -90,6 +91,7 @@ export function PageEditorContent({
   const router = useRouter();
   const toast = useAdminToast();
   const socialFeedFormErrors = useApiFormErrors();
+  const sectionFormErrors = useApiFormErrors();
   const { data: page, isLoading } = useGetApiPagesSlugCms(pageId);
   const { data: publicPage } = useGetApiPagesSlug(
     pageId,
@@ -264,6 +266,7 @@ export function PageEditorContent({
     setSectionDraft(null);
     setShowAddPanel(false);
     setShowSectionErrors(false);
+    sectionFormErrors.clear();
     socialFeedFormErrors.clear();
     setWarrantyFloatSave(null);
     setWarrantyFloatDirty(false);
@@ -296,6 +299,7 @@ export function PageEditorContent({
       data: Record<string, unknown>;
     }) => patchApiPagesSlugBlocksBlockId(pageId, blockId, { data }),
     onSuccess: (savedBlock, { blockId }) => {
+      sectionFormErrors.clear();
       clearLocalDraft(sectionDraftKey(pageId, blockId));
       queryClient.setQueryData<typeof page>(
         getGetApiPagesSlugCmsQueryKey(pageId),
@@ -312,8 +316,10 @@ export function PageEditorContent({
       setSectionFormVersion((version) => version + 1);
       setShowSectionErrors(false);
     },
-    onError: (error) =>
-      toast.apiError(error, "Não foi possível salvar a seção"),
+    onError: (error) => {
+      sectionFormErrors.capture(error);
+      toast.apiError(error, "Não foi possível salvar a seção");
+    },
   });
 
   const saveSocialFeedMutation = useMutation({
@@ -734,7 +740,11 @@ export function PageEditorContent({
                         key={`${pageId}:${selectedBlock.block_id}:${selection}:${sectionFormVersion}`}
                         fields={selectedFields}
                         data={sectionDraft ?? selectedSectionData ?? {}}
-                        onChange={setSectionDraft}
+                        onChange={(data) => {
+                          if (isSocialSection) socialFeedFormErrors.clear();
+                          else sectionFormErrors.clear();
+                          setSectionDraft(data);
+                        }}
                         showErrors={showSectionErrors}
                         serverErrors={
                           isSocialSection
@@ -746,6 +756,22 @@ export function PageEditorContent({
                         }
                         onClearServerError={socialFeedFormErrors.clear}
                       />
+                      <AdminFieldError
+                        message={
+                          isSocialSection
+                            ? socialFeedFormErrors.formMessage
+                            : sectionFormErrors.formMessage
+                        }
+                      />
+                      {!isSocialSection &&
+                        Object.entries(sectionFormErrors.errors).map(
+                          ([path, message]) => (
+                            <AdminFieldError
+                              key={path}
+                              message={`${path}: ${message}`}
+                            />
+                          ),
+                        )}
                     </>
                   ) : (
                     <p className="text-sm text-muted-foreground">
