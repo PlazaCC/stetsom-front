@@ -36,7 +36,7 @@ See the [README](./README.md#deploy) for current deployment status and [Develop 
 flowchart LR
     Dev(["Developer"])
     Repo["Stetsom Front\nGitHub: develop + main"]
-    VercelDev["Vercel — Development\nmock data"]
+    VercelDev["Vercel — Development\ndedicated develop API"]
     VercelProd["Vercel — Production"]
 
     Dev -->|"commit, release PR"| Repo
@@ -56,7 +56,7 @@ git commit -m "feat: add new section to home page"
 git push origin develop
 ```
 
-Pushing to `develop` deploys the development environment. The full CI suite runs when a pull request targets `develop` or `main`.
+Pushing to `develop` deploys the development environment. CI runs typecheck, lint and build when a pull request targets `develop` or `main`.
 
 ## Release
 

@@ -23,8 +23,7 @@ The current site is
 [stetsom-develop.vercel.app](https://stetsom-develop.vercel.app). It is
 protected by Vercel Authentication.
 
-The API temporarily uses an HTTP Elastic IP. Replace `CMS_API_BASE_URL` with an
-HTTPS hostname when DNS access is available; no code change is required.
+Read the current `CMS_API_BASE_URL` from the Vercel Preview configuration for `develop`. If the environment still uses the temporary HTTP endpoint, switch the variable to the approved HTTPS hostname once DNS and TLS are ready. This does not require a code change.
 
 ## Pull Request Preview
 

@@ -85,12 +85,19 @@ Session Replay and Profiling are intentionally not enabled anywhere in this proj
 
 ---
 
+## Analytics and privacy
+
+See [Analytics and privacy operations](ANALYTICS-OPERATIONS.md) for consent, integrations and production checks.
+
+---
+
 ## Auth Flow
 
 ```
 1. POST /api/auth/login  { email, password }
    → stetsom-api returns { accessToken, refreshToken }
-   → BFF stores accessToken as HttpOnly cookie "admin_token"
+   → BFF stores accessToken and refreshToken in HttpOnly cookies
+     "admin_token" and "admin_refresh_token"
 
 2. Protected browser requests
    → orvalClient calls /api/bff/*
@@ -98,11 +105,12 @@ Session Replay and Profiling are intentionally not enabled anywhere in this proj
    → stetsom-api validates and enforces roles
 
 3. Token refresh
-   → POST /api/auth/refresh  { refreshToken }
-   → new accessToken replaces the cookie
+   → Browser calls POST /api/auth/refresh
+   → Frontend reads "admin_refresh_token" and sends { refreshToken } to the API
+   → Frontend replaces the "admin_token" cookie
 ```
 
-`admin_token` is HttpOnly and cannot be read by JavaScript. All cookie operations are server-side.
+Both cookies are HttpOnly and cannot be read by JavaScript. All cookie operations are server-side.
 
 ---
 
