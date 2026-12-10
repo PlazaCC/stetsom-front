@@ -19,7 +19,8 @@
     "mock:validate": "node scripts/validate-mock-data.mjs",
     "sonar": "node scripts/sonar.mjs",
     "sonar:up": "node scripts/sonar.mjs --up",
-    "sonar:check": "node scripts/sonar.mjs --check"
+    "sonar:check": "node scripts/sonar.mjs --check",
+    "sonar:password": "node scripts/sonar.mjs --password"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

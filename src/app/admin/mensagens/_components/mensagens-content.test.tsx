@@ -4,6 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   messages: [] as never[],
+  departmentSummary: [] as {
+    department: string;
+    total: number;
+    unread: number;
+  }[],
+  messageQuery: {} as Record<string, unknown>,
+  total: undefined as number | undefined,
   config: {
     data: undefined as unknown,
     isPending: false,
@@ -18,10 +25,25 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/api/stetsom", () => ({
   useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
   getGetApiMessagesQueryKey: () => ["messages"],
+  getGetApiMessagesDepartmentSummaryQueryKey: () => ["department-summary"],
   patchApiMessagesId: mocks.patch,
-  useGetApiMessages: () => ({
-    data: { items: mocks.messages },
+  useGetApiMessages: (params: Record<string, unknown>) => {
+    mocks.messageQuery = params;
+    return {
+      data: {
+        items: mocks.messages,
+        total: mocks.total ?? mocks.messages.length,
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    };
+  },
+  useGetApiMessagesDepartmentSummary: () => ({
+    data: mocks.departmentSummary,
     isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
   }),
   useGetApiConfig: () => mocks.config,
 }));
@@ -75,6 +97,8 @@ vi.mock("@/app/admin/_components/crud/admin-data-table", () => ({
     data,
     action,
     toolbar,
+    pagination,
+    error,
     emptyTitle,
     emptyDescription,
   }: {
@@ -82,26 +106,32 @@ vi.mock("@/app/admin/_components/crud/admin-data-table", () => ({
     data: never[];
     action: React.ReactNode;
     toolbar?: React.ReactNode;
+    pagination?: { onPageChange: (page: number) => void };
+    error?: React.ReactNode;
     emptyTitle: string;
     emptyDescription: string;
   }) => (
     <section>
       {action}
       {toolbar}
-      {data.length ? (
-        data.map((row, index) => (
-          <article key={index}>
-            {columns.map((column) => (
-              <div key={column.key}>{column.render?.(row)}</div>
-            ))}
-          </article>
-        ))
-      ) : (
-        <div>
-          <h2>{emptyTitle}</h2>
-          <p>{emptyDescription}</p>
-        </div>
+      {pagination && (
+        <button onClick={() => pagination.onPageChange(2)}>Página 2</button>
       )}
+      {error ??
+        (data.length ? (
+          data.map((row, index) => (
+            <article key={index}>
+              {columns.map((column) => (
+                <div key={column.key}>{column.render?.(row)}</div>
+              ))}
+            </article>
+          ))
+        ) : (
+          <div>
+            <h2>{emptyTitle}</h2>
+            <p>{emptyDescription}</p>
+          </div>
+        ))}
     </section>
   ),
 }));
@@ -152,8 +182,22 @@ const message = (patch: Record<string, unknown> = {}) => ({
 });
 
 describe("MensagensContent", () => {
+  it("returns to a valid page when a refresh shrinks the result set", () => {
+    mocks.total = 21;
+    const view = render(<MensagensContent activeTab="contatos" />);
+    fireEvent.click(screen.getByRole("button", { name: "Página 2" }));
+    expect(mocks.messageQuery.offset).toBe(20);
+
+    mocks.total = 20;
+    view.rerender(<MensagensContent activeTab="contatos" />);
+    expect(mocks.messageQuery.offset).toBe(0);
+  });
+
   beforeEach(() => {
     mocks.messages = [message()] as never[];
+    mocks.departmentSummary = [{ department: "vendas", total: 1, unread: 1 }];
+    mocks.messageQuery = {};
+    mocks.total = undefined;
     mocks.config = {
       data: {
         contact_departments: [{ slug: "vendas", label: { pt: "Vendas" } }],
@@ -169,8 +213,10 @@ describe("MensagensContent", () => {
 
   it("opens unread contact details, marks the message read and provides a reply link", async () => {
     render(<MensagensContent activeTab="contatos" />);
-    expect(screen.getByText("1")).toBeInTheDocument();
-    expect(screen.getByText("Vendas")).toBeInTheDocument();
+    expect(screen.getByText(/1 não lidas/)).toBeInTheDocument();
+    expect(
+      screen.getByText("Vendas", { selector: "span" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ver mensagem" }));
     expect(screen.getByRole("dialog", { name: "Mensagem" })).toHaveTextContent(
       "Gostaria de mais informações",
@@ -191,10 +237,18 @@ describe("MensagensContent", () => {
       message({ id: "msg-2", is_read: true }),
       message({ id: "msg-3", department: "suporte", is_read: true }),
     ] as never[];
+    mocks.departmentSummary = [
+      { department: "vendas", total: 2, unread: 1 },
+      { department: "suporte", total: 1, unread: 0 },
+    ];
     render(<MensagensContent activeTab="departamentos" />);
-    expect(screen.getByText("Vendas")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.queryByText("suporte")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Vendas", { selector: "span" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2", { selector: "span" })).toBeInTheDocument();
+    expect(
+      screen.getByText("suporte", { selector: "span" }),
+    ).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "Configurar encaminhamento" }),
     );
@@ -222,7 +276,11 @@ describe("MensagensContent", () => {
       "Não foi possível carregar os departamentos.",
     );
     fireEvent.click(screen.getByRole("button", { name: "Ver mensagem" }));
-    await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.getByText("1 resultados · 1 não lidas"),
+      ).toBeInTheDocument(),
+    );
   });
 
   it("opens routing after fetching configuration and closes the message drawer", async () => {
@@ -246,5 +304,66 @@ describe("MensagensContent", () => {
     expect(
       screen.queryByRole("dialog", { name: "Mensagem" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("sends search, department and read filters to the paginated messages query", () => {
+    render(<MensagensContent activeTab="contatos" />);
+
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Buscar mensagens" }),
+      {
+        target: { value: "rádio" },
+      },
+    );
+    fireEvent.change(screen.getByLabelText("Filtrar por departamento"), {
+      target: { value: "vendas" },
+    });
+    fireEvent.change(screen.getByLabelText("Filtrar por leitura"), {
+      target: { value: "unread" },
+    });
+
+    expect(mocks.messageQuery).toMatchObject({
+      limit: 20,
+      offset: 0,
+      search: "rádio",
+      department: "vendas",
+      is_read: false,
+    });
+  });
+
+  it("searches and filters departments using complete aggregate counts", () => {
+    mocks.config = {
+      ...mocks.config,
+      data: {
+        contact_departments: [
+          { slug: "vendas", label: { pt: "Vendas" } },
+          { slug: "suporte", label: { pt: "Suporte" } },
+        ],
+      },
+    };
+    mocks.departmentSummary = [
+      { department: "vendas", total: 4, unread: 2 },
+      { department: "suporte", total: 1, unread: 0 },
+    ];
+    render(<MensagensContent activeTab="departamentos" />);
+
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Buscar departamentos" }),
+      {
+        target: { value: "suporte" },
+      },
+    );
+    expect(screen.getByText("Suporte")).toBeInTheDocument();
+    expect(screen.queryByText("Vendas")).not.toBeInTheDocument();
+
+    fireEvent.change(
+      screen.getByLabelText("Filtrar departamentos por atividade"),
+      {
+        target: { value: "unread" },
+      },
+    );
+    expect(
+      screen.getByText("Nenhum departamento encontrado"),
+    ).toBeInTheDocument();
   });
 });

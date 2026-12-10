@@ -10,6 +10,10 @@ import {
 import { AdminFormField } from "@/app/admin/_components/crud/admin-form-field";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { AdminFormSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
+import {
+  AdminFormSection,
+  AdminFormSectionContent,
+} from "@/app/admin/_components/crud/admin-form-section";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import {
@@ -400,6 +404,8 @@ export default function PrivacySettingsPage() {
     useGetApiLegalPages();
   const [settings, setSettings] = useState<PrivacySettings>(empty);
   const [status, setStatus] = useState("Carregando configurações…");
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [previewLocale, setPreviewLocale] = useState<keyof I18nString>("pt");
   const [previewView, setPreviewView] = useState<"notice" | "preferences">(
@@ -436,18 +442,20 @@ export default function PrivacySettingsPage() {
           content: { ...empty.content, ...value.content },
         });
         setStatus("");
+        setHasLoaded(true);
       })
       .catch(() =>
         setStatus(
           "Não foi possível carregar as configurações. Verifique sua sessão e tente novamente.",
         ),
       );
-  }, []);
+  }, [loadAttempt]);
 
   async function save() {
     const missingPolicyLocales = (["pt", "en", "es"] as const).filter(
       (locale) => !settings.policy_page_ids[locale],
     );
+    if (!hasLoaded || saving) return;
     if (missingPolicyLocales.length > 0) {
       setStatus(
         "Selecione uma página de Política de Privacidade em cada idioma.",
@@ -634,7 +642,42 @@ export default function PrivacySettingsPage() {
           />
         }
       >
-        <AdminFormSkeleton sections={3} />
+        <AdminFormSkeleton sections={5} />
+      </AdminPageLayout>
+    );
+  }
+  if (!hasLoaded) {
+    return (
+      <AdminPageLayout
+        footer={
+          <EditorFooter
+            onPrimary={() => void save()}
+            primaryLabel="Salvar configurações"
+            isPrimaryDisabled
+          />
+        }
+      >
+        <div
+          role="alert"
+          className="max-w-xl rounded-lg border border-destructive/40 bg-card p-4"
+        >
+          <h2 className="font-medium">
+            Não foi possível carregar as configurações
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tente novamente antes de editar ou salvar.
+          </p>
+          <button
+            type="button"
+            className="mt-3 rounded-md border px-3 py-2 text-sm hover:bg-muted"
+            onClick={() => {
+              setStatus("Carregando configurações…");
+              setLoadAttempt((attempt) => attempt + 1);
+            }}
+          >
+            Tentar novamente
+          </button>
+        </div>
       </AdminPageLayout>
     );
   }
@@ -644,391 +687,403 @@ export default function PrivacySettingsPage() {
         <EditorFooter
           onPrimary={() => void save()}
           primaryLabel="Salvar configurações"
-          isPrimaryDisabled={saving || Boolean(status.startsWith("Carregando"))}
+          isPrimaryDisabled={saving || !hasLoaded}
         />
       }
     >
-      <main className="mx-auto max-w-4xl space-y-5">
-        <section className="space-y-4 rounded-card border border-border bg-card p-4 lg:p-6">
-          <div>
-            <h2 className="font-semibold">Documentos e contato</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Selecione as páginas legais por idioma e informe o canal de
-              contato.
-            </p>
-          </div>
-          <LocalizedLegalPageSelect
-            id="privacy-policy-page"
-            label="Política de Privacidade"
-            required
-            value={settings.policy_page_ids}
-            pages={publishedPages}
-            loading={isLoadingPages}
-            errors={pageErrors.policy_page_ids}
-            onChange={(locale, pageId) => {
-              setSettings((current) => ({
-                ...current,
-                policy_page_ids: {
-                  ...current.policy_page_ids,
-                  [locale]: pageId,
-                },
-              }));
-              setPageErrors((current) => ({
-                ...current,
-                policy_page_ids: {
-                  ...current.policy_page_ids,
-                  [locale]: undefined,
-                },
-              }));
-            }}
-          />
-          <LocalizedLegalPageSelect
-            id="privacy-terms-page"
-            label="Termos de uso"
-            value={settings.terms_page_ids}
-            pages={publishedPages}
-            loading={isLoadingPages}
-            errors={pageErrors.terms_page_ids}
-            onChange={(locale, pageId) => {
-              setSettings((current) => ({
-                ...current,
-                terms_page_ids: {
-                  ...current.terms_page_ids,
-                  [locale]: pageId,
-                },
-              }));
-              setPageErrors((current) => ({
-                ...current,
-                terms_page_ids: {
-                  ...current.terms_page_ids,
-                  [locale]: undefined,
-                },
-              }));
-            }}
-          />
-          <AdminFormField
-            label="E-mail de contato"
-            htmlFor="cookie-contact-email"
-            error={pageErrors.contact_email}
-            errorId="cookie-contact-email-error"
-          >
-            <Input
-              id="cookie-contact-email"
-              type="email"
-              maxLength={180}
-              aria-invalid={Boolean(pageErrors.contact_email) || undefined}
-              aria-describedby={
-                pageErrors.contact_email
-                  ? "cookie-contact-email-error"
-                  : undefined
-              }
-              name="contact_email"
-              data-field-path="contact_email"
-              placeholder="nome@dominio.com.br"
-              value={settings.contact_email}
-              onChange={(event) => {
+      <main className="space-y-5">
+        <AdminFormSection className="w-full" raw>
+          <AdminFormSectionContent className="gap-4">
+            <div>
+              <h2 className="font-semibold">Documentos e contato</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Selecione as páginas legais por idioma e informe o canal de
+                contato.
+              </p>
+            </div>
+            <LocalizedLegalPageSelect
+              id="privacy-policy-page"
+              label="Política de Privacidade"
+              required
+              value={settings.policy_page_ids}
+              pages={publishedPages}
+              loading={isLoadingPages}
+              errors={pageErrors.policy_page_ids}
+              onChange={(locale, pageId) => {
+                setSettings((current) => ({
+                  ...current,
+                  policy_page_ids: {
+                    ...current.policy_page_ids,
+                    [locale]: pageId,
+                  },
+                }));
                 setPageErrors((current) => ({
                   ...current,
-                  contact_email: undefined,
+                  policy_page_ids: {
+                    ...current.policy_page_ids,
+                    [locale]: undefined,
+                  },
                 }));
-                setSettings({
-                  ...settings,
-                  contact_email: event.target.value,
-                });
               }}
             />
-          </AdminFormField>
-          <p className="text-xs text-muted-foreground">
-            Não encontrou uma página?{" "}
-            <Link
-              className="text-primary underline"
-              href="/admin/paginas-legais"
+            <LocalizedLegalPageSelect
+              id="privacy-terms-page"
+              label="Termos de uso"
+              value={settings.terms_page_ids}
+              pages={publishedPages}
+              loading={isLoadingPages}
+              errors={pageErrors.terms_page_ids}
+              onChange={(locale, pageId) => {
+                setSettings((current) => ({
+                  ...current,
+                  terms_page_ids: {
+                    ...current.terms_page_ids,
+                    [locale]: pageId,
+                  },
+                }));
+                setPageErrors((current) => ({
+                  ...current,
+                  terms_page_ids: {
+                    ...current.terms_page_ids,
+                    [locale]: undefined,
+                  },
+                }));
+              }}
+            />
+            <AdminFormField
+              label="E-mail de contato"
+              htmlFor="cookie-contact-email"
+              error={pageErrors.contact_email}
+              errorId="cookie-contact-email-error"
             >
-              Cadastre em Páginas legais
-            </Link>
-            .
-          </p>
-        </section>
-
-        <section className="space-y-4 rounded-card border border-border bg-card p-4 lg:p-6">
-          <div>
-            <h2 className="font-semibold">Finalidade da medição</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Explique por que a medição opcional é feita. Esse texto aparece
-              nas preferências de cookies.
+              <Input
+                id="cookie-contact-email"
+                type="email"
+                maxLength={180}
+                aria-invalid={Boolean(pageErrors.contact_email) || undefined}
+                aria-describedby={
+                  pageErrors.contact_email
+                    ? "cookie-contact-email-error"
+                    : undefined
+                }
+                name="contact_email"
+                data-field-path="contact_email"
+                placeholder="nome@dominio.com.br"
+                value={settings.contact_email}
+                onChange={(event) => {
+                  setPageErrors((current) => ({
+                    ...current,
+                    contact_email: undefined,
+                  }));
+                  setSettings({
+                    ...settings,
+                    contact_email: event.target.value,
+                  });
+                }}
+              />
+            </AdminFormField>
+            <p className="text-xs text-muted-foreground">
+              Não encontrou uma página?{" "}
+              <Link
+                className="text-primary underline"
+                href="/admin/paginas-legais"
+              >
+                Cadastre em Páginas legais
+              </Link>
+              .
             </p>
-          </div>
-          <I18nInput
-            label="Finalidade"
-            value={settings.analytics_purpose}
-            required
-            placeholder={{
-              pt: "Ex.: Entender quais páginas e recursos são mais usados.",
-              en: "E.g. Understand which pages and features are used most.",
-              es: "P. ej., Entender qué páginas y funciones se usan más.",
-            }}
-            onChange={(value) =>
-              setSettings({ ...settings, analytics_purpose: value })
-            }
-          />
-        </section>
+          </AdminFormSectionContent>
+        </AdminFormSection>
 
-        <section className="space-y-5 rounded-card border border-border bg-card p-4 lg:p-6">
-          <div>
-            <h2 className="font-semibold">Aviso inicial</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Mensagem e ações exibidas na primeira visita, antes de qualquer
-              medição opcional.
-            </p>
-          </div>
-          <div className="space-y-4">
-            {renderCopyField("title")}
-            {renderCopyField("description")}
-          </div>
-          <div className="space-y-3 border-t pt-4">
+        <AdminFormSection className="w-full" raw>
+          <AdminFormSectionContent className="gap-4">
             <div>
-              <h3 className="text-sm font-semibold">Botões do aviso</h3>
+              <h2 className="font-semibold">Finalidade da medição</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Aceitar e recusar devem ter o mesmo destaque visual.
+                Explique por que a medição opcional é feita. Esse texto aparece
+                nas preferências de cookies.
               </p>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {renderCopyField("accept_all")}
-              {renderCopyField("reject_optional")}
-              {renderCopyField("customize")}
-            </div>
-          </div>
-        </section>
+            <I18nInput
+              label="Finalidade"
+              value={settings.analytics_purpose}
+              required
+              placeholder={{
+                pt: "Ex.: Entender quais páginas e recursos são mais usados.",
+                en: "E.g. Understand which pages and features are used most.",
+                es: "P. ej., Entender qué páginas y funciones se usan más.",
+              }}
+              onChange={(value) =>
+                setSettings({ ...settings, analytics_purpose: value })
+              }
+            />
+          </AdminFormSectionContent>
+        </AdminFormSection>
 
-        <section className="space-y-5 rounded-card border border-border bg-card p-4 lg:p-6">
-          <div>
-            <h2 className="font-semibold">Preferências de cookies</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Textos das categorias e ações exibidos ao revisar a escolha.
-            </p>
-          </div>
-          <div className="space-y-4">
-            {renderCopyField("preferences_title")}
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="space-y-4 rounded-lg border p-4">
-                <h3 className="text-sm font-semibold">Cookies necessários</h3>
-                {renderCopyField("necessary_title")}
-                {renderCopyField("necessary_description")}
+        <AdminFormSection className="w-full" raw>
+          <AdminFormSectionContent className="gap-5">
+            <div>
+              <h2 className="font-semibold">Aviso inicial</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Mensagem e ações exibidas na primeira visita, antes de qualquer
+                medição opcional.
+              </p>
+            </div>
+            <div className="space-y-4">
+              {renderCopyField("title")}
+              {renderCopyField("description")}
+            </div>
+            <div className="space-y-3 border-t pt-4">
+              <div>
+                <h3 className="text-sm font-semibold">Botões do aviso</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Aceitar e recusar devem ter o mesmo destaque visual.
+                </p>
               </div>
-              <div className="space-y-4 rounded-lg border p-4">
-                <h3 className="text-sm font-semibold">Medição do site</h3>
-                {renderCopyField("analytics_title")}
-                {renderCopyField("analytics_description")}
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderCopyField("accept_all")}
+                {renderCopyField("reject_optional")}
+                {renderCopyField("customize")}
               </div>
             </div>
-          </div>
-          <div className="space-y-3 border-t pt-4">
-            <h3 className="text-sm font-semibold">Ação e links</h3>
-            <div className="grid gap-4 md:grid-cols-2">
-              {renderCopyField("save_preferences")}
-              {renderCopyField("policy_link_label")}
-              {renderCopyField("terms_link_label")}
-            </div>
-          </div>
-        </section>
+          </AdminFormSectionContent>
+        </AdminFormSection>
 
-        <section className="space-y-4 rounded-card border border-border bg-card p-4 lg:p-6">
-          <div>
-            <h2 className="font-semibold">Prévia do consentimento</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Confira o aviso e a modal antes de publicar as alterações.
-            </p>
-          </div>
-          <details className="rounded-md border p-3">
-            <summary className="cursor-pointer text-sm font-medium">
-              Pré-visualizar aviso e preferências
-            </summary>
-            <div className="mt-3 space-y-3 border-t pt-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <AdminLabel variant="control" className="cursor-pointer">
-                  Idioma da prévia
-                  <AdminSelect
-                    value={previewLocale}
-                    onChange={(event) =>
-                      setPreviewLocale(event.target.value as keyof I18nString)
-                    }
-                    className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  >
-                    <option value="pt">Português</option>
-                    <option value="en">English</option>
-                    <option value="es">Español</option>
-                  </AdminSelect>
-                </AdminLabel>
-                <div
-                  className="inline-flex rounded-lg border bg-muted p-1"
-                  aria-label="Tela da prévia"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={previewView === "notice"}
-                    onClick={() => setPreviewView("notice")}
-                    className="min-h-9 rounded-md px-3 text-sm aria-pressed:bg-background aria-pressed:font-medium aria-pressed:shadow-sm"
-                  >
-                    Aviso inicial
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={previewView === "preferences"}
-                    onClick={() => setPreviewView("preferences")}
-                    className="min-h-9 rounded-md px-3 text-sm aria-pressed:bg-background aria-pressed:font-medium aria-pressed:shadow-sm"
-                  >
-                    Preferências
-                  </button>
+        <AdminFormSection className="w-full" raw>
+          <AdminFormSectionContent className="gap-5">
+            <div>
+              <h2 className="font-semibold">Preferências de cookies</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Textos das categorias e ações exibidos ao revisar a escolha.
+              </p>
+            </div>
+            <div className="space-y-4">
+              {renderCopyField("preferences_title")}
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="space-y-4 rounded-lg border p-4">
+                  <h3 className="text-sm font-semibold">Cookies necessários</h3>
+                  {renderCopyField("necessary_title")}
+                  {renderCopyField("necessary_description")}
+                </div>
+                <div className="space-y-4 rounded-lg border p-4">
+                  <h3 className="text-sm font-semibold">Medição do site</h3>
+                  {renderCopyField("analytics_title")}
+                  {renderCopyField("analytics_description")}
                 </div>
               </div>
-              {previewView === "notice" ? (
-                <div className="flex min-h-72 items-end justify-center rounded-xl bg-slate-950/75 p-4 sm:min-h-80 sm:p-6">
-                  <section
-                    aria-label="Prévia do aviso inicial de cookies"
-                    className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
+            </div>
+            <div className="space-y-3 border-t pt-4">
+              <h3 className="text-sm font-semibold">Ação e links</h3>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderCopyField("save_preferences")}
+                {renderCopyField("policy_link_label")}
+                {renderCopyField("terms_link_label")}
+              </div>
+            </div>
+          </AdminFormSectionContent>
+        </AdminFormSection>
+
+        <AdminFormSection className="w-full" raw>
+          <AdminFormSectionContent className="gap-4">
+            <div>
+              <h2 className="font-semibold">Prévia do consentimento</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Confira o aviso e a modal antes de publicar as alterações.
+              </p>
+            </div>
+            <details className="rounded-md border p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                Pré-visualizar aviso e preferências
+              </summary>
+              <div className="mt-3 space-y-3 border-t pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <AdminLabel variant="control" className="cursor-pointer">
+                    Idioma da prévia
+                    <AdminSelect
+                      value={previewLocale}
+                      onChange={(event) =>
+                        setPreviewLocale(event.target.value as keyof I18nString)
+                      }
+                      className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="pt">Português</option>
+                      <option value="en">English</option>
+                      <option value="es">Español</option>
+                    </AdminSelect>
+                  </AdminLabel>
+                  <div
+                    className="inline-flex rounded-lg border bg-muted p-1"
+                    aria-label="Tela da prévia"
                   >
-                    <div className="space-y-2 p-4 sm:p-5">
-                      <h3 className="text-lg font-semibold">
-                        {settings.content.title[previewLocale]}
-                      </h3>
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        {settings.content.description[previewLocale]}
-                      </p>
-                    </div>
-                    <div className="grid gap-2 border-t p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-center sm:p-4">
-                      <button
-                        type="button"
-                        disabled
-                        className="min-h-11 rounded-lg border border-brand bg-brand px-4 text-sm font-semibold text-white opacity-100"
-                      >
-                        {settings.content.accept_all[previewLocale]}
-                      </button>
-                      <button
-                        type="button"
-                        disabled
-                        className="min-h-11 rounded-lg border border-brand bg-brand px-4 text-sm font-semibold text-white opacity-100"
-                      >
-                        {settings.content.reject_optional[previewLocale]}
-                      </button>
-                      <button
-                        type="button"
-                        disabled
-                        className="min-h-11 rounded-lg border border-border bg-muted px-4 text-sm font-medium opacity-100"
-                      >
-                        {settings.content.customize[previewLocale]}
-                      </button>
-                    </div>
-                    <div className="border-t px-4 py-3 text-center text-sm sm:px-5">
-                      <LegalLinksPreview
-                        links={privacyContactLinks}
-                        emptyLabel="Nenhum documento selecionado neste idioma."
-                      />
-                    </div>
-                  </section>
+                    <button
+                      type="button"
+                      aria-pressed={previewView === "notice"}
+                      onClick={() => setPreviewView("notice")}
+                      className="min-h-9 rounded-md px-3 text-sm aria-pressed:bg-background aria-pressed:font-medium aria-pressed:shadow-sm"
+                    >
+                      Aviso inicial
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={previewView === "preferences"}
+                      onClick={() => setPreviewView("preferences")}
+                      className="min-h-9 rounded-md px-3 text-sm aria-pressed:bg-background aria-pressed:font-medium aria-pressed:shadow-sm"
+                    >
+                      Preferências
+                    </button>
+                  </div>
                 </div>
-              ) : (
-                <div className="flex min-h-[27rem] items-center justify-center rounded-xl bg-slate-950/75 p-3 sm:p-6">
-                  <section
-                    aria-label="Prévia da modal de preferências de cookies"
-                    className="flex max-h-[min(37.5rem,80vh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
-                  >
-                    <header className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
-                      <h3 className="font-semibold">
-                        {settings.content.preferences_title[previewLocale]}
-                      </h3>
-                      <span
-                        aria-hidden="true"
-                        className="flex size-10 items-center justify-center rounded-md bg-muted text-xl"
-                      >
-                        ×
-                      </span>
-                    </header>
-                    <div className="min-h-0 space-y-3 overflow-y-auto p-4 sm:p-5">
-                      {(policyHref || termsHref || settings.contact_email) && (
-                        <div className="rounded-lg border p-3">
-                          <h4 className="text-sm font-semibold">
-                            Documentos legais
-                          </h4>
-                          <div className="mt-2">
-                            <LegalLinksPreview links={privacyContactLinks} />
+                {previewView === "notice" ? (
+                  <div className="flex min-h-72 items-end justify-center rounded-xl bg-slate-950/75 p-4 sm:min-h-80 sm:p-6">
+                    <section
+                      aria-label="Prévia do aviso inicial de cookies"
+                      className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
+                    >
+                      <div className="space-y-2 p-4 sm:p-5">
+                        <h3 className="text-lg font-semibold">
+                          {settings.content.title[previewLocale]}
+                        </h3>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {settings.content.description[previewLocale]}
+                        </p>
+                      </div>
+                      <div className="grid gap-2 border-t p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-center sm:p-4">
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-11 rounded-lg border border-brand bg-brand px-4 text-sm font-semibold text-white opacity-100"
+                        >
+                          {settings.content.accept_all[previewLocale]}
+                        </button>
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-11 rounded-lg border border-brand bg-brand px-4 text-sm font-semibold text-white opacity-100"
+                        >
+                          {settings.content.reject_optional[previewLocale]}
+                        </button>
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-11 rounded-lg border border-border bg-muted px-4 text-sm font-medium opacity-100"
+                        >
+                          {settings.content.customize[previewLocale]}
+                        </button>
+                      </div>
+                      <div className="border-t px-4 py-3 text-center text-sm sm:px-5">
+                        <LegalLinksPreview
+                          links={privacyContactLinks}
+                          emptyLabel="Nenhum documento selecionado neste idioma."
+                        />
+                      </div>
+                    </section>
+                  </div>
+                ) : (
+                  <div className="flex min-h-[27rem] items-center justify-center rounded-xl bg-slate-950/75 p-3 sm:p-6">
+                    <section
+                      aria-label="Prévia da modal de preferências de cookies"
+                      className="flex max-h-[min(37.5rem,80vh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
+                    >
+                      <header className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
+                        <h3 className="font-semibold">
+                          {settings.content.preferences_title[previewLocale]}
+                        </h3>
+                        <span
+                          aria-hidden="true"
+                          className="flex size-10 items-center justify-center rounded-md bg-muted text-xl"
+                        >
+                          ×
+                        </span>
+                      </header>
+                      <div className="min-h-0 space-y-3 overflow-y-auto p-4 sm:p-5">
+                        {(policyHref ||
+                          termsHref ||
+                          settings.contact_email) && (
+                          <div className="rounded-lg border p-3">
+                            <h4 className="text-sm font-semibold">
+                              Documentos legais
+                            </h4>
+                            <div className="mt-2">
+                              <LegalLinksPreview links={privacyContactLinks} />
+                            </div>
                           </div>
+                        )}
+                        <div className="rounded-lg border bg-muted p-3">
+                          <div className="flex min-h-11 items-center justify-between gap-3">
+                            <span className="text-sm font-semibold">
+                              {settings.content.necessary_title[previewLocale]}
+                            </span>
+                            <span
+                              aria-label="Sempre ativo"
+                              className="flex h-7 w-14 items-center justify-end rounded-full bg-slate-300 p-1"
+                            >
+                              <span className="size-5 rounded-full bg-white shadow-sm" />
+                            </span>
+                          </div>
+                          <p className="border-t pt-3 text-sm text-muted-foreground">
+                            {
+                              settings.content.necessary_description[
+                                previewLocale
+                              ]
+                            }
+                          </p>
                         </div>
-                      )}
-                      <div className="rounded-lg border bg-muted p-3">
-                        <div className="flex min-h-11 items-center justify-between gap-3">
-                          <span className="text-sm font-semibold">
-                            {settings.content.necessary_title[previewLocale]}
-                          </span>
-                          <span
-                            aria-label="Sempre ativo"
-                            className="flex h-7 w-14 items-center justify-end rounded-full bg-slate-300 p-1"
-                          >
-                            <span className="size-5 rounded-full bg-white shadow-sm" />
-                          </span>
+                        <div className="rounded-lg border bg-muted p-3">
+                          <div className="flex min-h-11 items-center justify-between gap-3">
+                            <span className="text-sm font-semibold">
+                              {settings.content.analytics_title[previewLocale]}
+                            </span>
+                            <span
+                              aria-label="Opcional"
+                              className="flex h-7 w-14 items-center justify-start rounded-full bg-slate-500 p-1"
+                            >
+                              <span className="size-5 rounded-full bg-white shadow-sm" />
+                            </span>
+                          </div>
+                          <p className="border-t pt-3 text-sm text-muted-foreground">
+                            {
+                              settings.content.analytics_description[
+                                previewLocale
+                              ]
+                            }{" "}
+                            {settings.analytics_purpose[previewLocale]}
+                          </p>
                         </div>
-                        <p className="border-t pt-3 text-sm text-muted-foreground">
-                          {
-                            settings.content.necessary_description[
-                              previewLocale
-                            ]
-                          }
-                        </p>
                       </div>
-                      <div className="rounded-lg border bg-muted p-3">
-                        <div className="flex min-h-11 items-center justify-between gap-3">
-                          <span className="text-sm font-semibold">
-                            {settings.content.analytics_title[previewLocale]}
-                          </span>
-                          <span
-                            aria-label="Opcional"
-                            className="flex h-7 w-14 items-center justify-start rounded-full bg-slate-500 p-1"
-                          >
-                            <span className="size-5 rounded-full bg-white shadow-sm" />
-                          </span>
-                        </div>
-                        <p className="border-t pt-3 text-sm text-muted-foreground">
-                          {
-                            settings.content.analytics_description[
-                              previewLocale
-                            ]
-                          }{" "}
-                          {settings.analytics_purpose[previewLocale]}
-                        </p>
-                      </div>
-                    </div>
-                    <footer className="flex flex-wrap items-center gap-2 border-t p-4 sm:px-5">
-                      <button
-                        type="button"
-                        disabled
-                        className="min-h-11 rounded-lg border border-brand bg-brand px-4 text-sm font-semibold text-white opacity-100"
-                      >
-                        {settings.content.accept_all[previewLocale]}
-                      </button>
-                      <button
-                        type="button"
-                        disabled
-                        className="min-h-11 rounded-lg border border-brand bg-brand px-4 text-sm font-semibold text-white opacity-100"
-                      >
-                        {settings.content.reject_optional[previewLocale]}
-                      </button>
-                      <button
-                        type="button"
-                        disabled
-                        className="min-h-11 rounded-lg border border-border bg-muted px-4 text-sm font-medium opacity-100 sm:ml-auto"
-                      >
-                        {settings.content.save_preferences[previewLocale]}
-                      </button>
-                    </footer>
-                  </section>
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Prévia ilustrativa; alterações só ficam públicas depois de
-                salvar.
-              </p>
-            </div>
-          </details>
-        </section>
+                      <footer className="flex flex-wrap items-center gap-2 border-t p-4 sm:px-5">
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-11 rounded-lg border border-brand bg-brand px-4 text-sm font-semibold text-white opacity-100"
+                        >
+                          {settings.content.accept_all[previewLocale]}
+                        </button>
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-11 rounded-lg border border-brand bg-brand px-4 text-sm font-semibold text-white opacity-100"
+                        >
+                          {settings.content.reject_optional[previewLocale]}
+                        </button>
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-11 rounded-lg border border-border bg-muted px-4 text-sm font-medium opacity-100 sm:ml-auto"
+                        >
+                          {settings.content.save_preferences[previewLocale]}
+                        </button>
+                      </footer>
+                    </section>
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Prévia ilustrativa; alterações só ficam públicas depois de
+                  salvar.
+                </p>
+              </div>
+            </details>
+          </AdminFormSectionContent>
+        </AdminFormSection>
         {status && (
           <p role="status" className="text-sm text-muted-foreground">
             {status}

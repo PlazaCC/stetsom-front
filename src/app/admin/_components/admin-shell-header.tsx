@@ -1,17 +1,12 @@
 "use client";
 
-import { AdminTabs } from "@/app/admin/_components/crud/admin-tabs";
 import { AdminWizardTabs } from "@/app/admin/_components/crud/admin-wizard-tabs";
 import {
   useHeaderStepTabs,
   useHeaderToolbar,
   useRouteLabels,
 } from "@/app/admin/_components/admin-route-meta";
-import {
-  buildBreadcrumb,
-  resolveRoute,
-  resolveTabs,
-} from "@/lib/cms/resolve-route";
+import { buildBreadcrumb, resolveRoute } from "@/lib/cms/resolve-route";
 import { cn } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -24,8 +19,8 @@ interface AdminShellHeaderProps {
 
 /**
  * Single, config-driven header for the admin shell. Reads the current pathname,
- * resolves its static data from `@/lib/cms/config` and renders the breadcrumb,
- * page title and (inherited) tab bar. Pages no longer render their own title.
+ * resolves its static data from `@/lib/cms/config` and renders the breadcrumb
+ * and page title. Page-specific workflow steps can add wizard tabs.
  */
 export function AdminShellHeader({ className }: AdminShellHeaderProps) {
   const pathname = usePathname();
@@ -38,9 +33,6 @@ export function AdminShellHeader({ className }: AdminShellHeaderProps) {
   if (!route) return null;
 
   const crumbs = buildBreadcrumb(pathname, labels);
-  // A page can contribute stateful step tabs; they take precedence over the
-  // route-based navigation tabs from config.
-  const tabs = stepTabs ? undefined : resolveTabs(pathname);
   const Icon = route.icon;
   // A runtime override (e.g. product name) wins over the static label.
   const title = labels[pathname] ?? route.label;
@@ -97,8 +89,6 @@ export function AdminShellHeader({ className }: AdminShellHeaderProps) {
           onSelect={stepTabs.onSelect}
           className="px-5 lg:px-5"
         />
-      ) : tabs && tabs.length > 0 ? (
-        <AdminTabs items={tabs} className="border-b-0 px-5" />
       ) : null}
     </div>
   );

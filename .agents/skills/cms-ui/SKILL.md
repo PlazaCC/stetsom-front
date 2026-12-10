@@ -69,7 +69,7 @@ Common ones **not yet installed** (add on demand): `sheet`, `alert-dialog`, `pop
 
 | Need | Use |
 |---|---|
-| Modal edit/create form | `dialog` |
+| Short form for one simple operation | `dialog` (only a few fields, no multi-section flow) |
 | Destructive confirm | `AdminConfirmDialog` (`admin/_components/crud`) — already built |
 | Side drawer | `sheet` (install) |
 | Sectioned form / labelled input | `field` (`Field`, `FieldLabel`, `FieldError`, `FieldDescription`) |
@@ -77,7 +77,7 @@ Common ones **not yet installed** (add on demand): `sheet`, `alert-dialog`, `pop
 | Small fixed set of options | `select` or `radio-group` |
 | On/off | `switch` |
 | Segmented single choice (grid/table toggle) | `toggle-group` (single-select; see note) |
-| In-page sub-navigation | `tabs` |
+| Local view or workflow state inside one page | `tabs` (never sibling route navigation) |
 | Multilingual text (`I18nString`) | `I18nInput` (`admin/_components/crud`) — already built |
 | Tabular data | `table` (raw) or a `@tanstack/react-table` data table |
 | Loading placeholder | `skeleton` + a progress bar |
@@ -103,10 +103,22 @@ Common ones **not yet installed** (add on demand): `sheet`, `alert-dialog`, `pop
 Dialogs are portalled and own their own scroll — a `max-h-[85vh]` + inner
 `overflow-y-auto` is fine here and does not violate the shell scroll rule.
 
+Do not use a modal for a complex create/edit flow. Forms with multiple sections,
+maps, uploads, or steps belong on dedicated CMS pages using `AdminPageLayout`,
+`AdminFormSection`, and `EditorFooter`. Use the sidebar to move between CMS
+areas and sibling routes, and breadcrumbs for hierarchy and return context.
+
 ### Tabs (Base UI)
 
 Controlled with `value` + `onValueChange(value: string)`. `TabsContent` accepts
 `keepMounted={false}` to mount only the active panel.
+
+Tabs are for focused in-page contexts such as wizard steps, locale panels, or
+mutually exclusive views of the same content. Do not use them to navigate
+between CMS pages. Put sibling routes in a sidebar group and rely on the
+breadcrumb for hierarchy and return context. Keep at most one sidebar group
+expanded; opening another closes the previous one, and route changes open only
+the group containing the current route.
 
 ### Toggle group (Base UI)
 

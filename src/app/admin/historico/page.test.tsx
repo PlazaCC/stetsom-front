@@ -158,12 +158,9 @@ describe("AdminHistoricoPage", () => {
       },
       isLoading: false,
     };
-    render(<AdminHistoricoPage />);
+    const { container } = render(<AdminHistoricoPage />);
 
-    expect(screen.getByRole("img", { name: "Ana" })).toHaveAttribute(
-      "src",
-      "/ana.webp",
-    );
+    expect(container.querySelector('img[src="/ana.webp"]')).toBeInTheDocument();
     expect(screen.getByText("B")).toBeInTheDocument();
     expect(screen.getByText("Atualizou o produto")).toBeInTheDocument();
     expect(screen.getByText("Criou a categoria")).toBeInTheDocument();

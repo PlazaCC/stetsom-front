@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { PartnerLocation } from "@/api/stetsom/model";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ParceirosContent } from "./parceiros-content";
@@ -24,7 +25,9 @@ const mocks = vi.hoisted(() => ({
   apiError: vi.fn(),
   capture: vi.fn(),
   clear: vi.fn(),
+  push: vi.fn(),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 vi.mock("@/api/stetsom", () => ({
   deleteApiPartnerLocationsId: mocks.remove,
@@ -39,6 +42,7 @@ vi.mock("@/api/stetsom", () => ({
   useGetApiPartnerLocationsAdmin: () => ({
     data: mocks.locations,
     isLoading: false,
+    isSuccess: true,
   }),
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -87,8 +91,20 @@ vi.mock("next/dynamic", () => ({
     ),
 }));
 vi.mock("@/app/admin/_components/crud/admin-page-layout", () => ({
-  AdminPageLayout: ({ children }: { children: React.ReactNode }) => (
-    <main>{children}</main>
+  AdminPageLayout: ({
+    children,
+    header,
+    footer,
+  }: {
+    children: React.ReactNode;
+    header?: React.ReactNode;
+    footer?: React.ReactNode;
+  }) => (
+    <main>
+      {header}
+      {children}
+      {footer}
+    </main>
   ),
 }));
 vi.mock("@/app/admin/_components/crud/admin-confirm-dialog", () => ({
@@ -356,14 +372,105 @@ beforeEach(() => {
 });
 
 describe("ParceirosContent", () => {
-  it("creates a representative with paired map coordinates and confirms the location", async () => {
-    render(<ParceirosContent activeType="REPRESENTATIVE" />);
+  it("renders representative creation as a dedicated page instead of a dialog", () => {
+    render(
+      <ParceirosContent activeType="REPRESENTATIVE" editorMode="create" />,
+    );
+
     expect(
-      screen.getByText("Nenhum representante cadastrado"),
+      screen.getByRole("heading", { name: "Novo Representante", level: 1 }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Novo representante" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeInTheDocument();
+  });
+
+  it("loads a representative edit route directly as a dedicated page", () => {
+    mocks.locations = [location("direct-edit", { name: "Rede Direta" })];
+    render(
+      <ParceirosContent activeType="REPRESENTATIVE" editorMode="direct-edit" />,
+    );
+
     expect(
-      screen.getByRole("heading", { name: "Novo Representante" }),
+      screen.getByRole("heading", { name: "Editar Representante", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue(
+      "Rede Direta",
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("renders service center creation and direct editing as dedicated pages", () => {
+    const { unmount } = render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="create" />,
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: "Nova Assistência Técnica",
+        level: 1,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    unmount();
+
+    mocks.locations = [
+      location("direct-center", {
+        type: "SERVICE_CENTER",
+        name: "Oficina Direta",
+      }),
+    ];
+    render(
+      <ParceirosContent
+        activeType="SERVICE_CENTER"
+        editorMode="direct-center"
+      />,
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: "Editar Assistência Técnica",
+        level: 1,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue(
+      "Oficina Direta",
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("retries only location confirmation after a representative was created", async () => {
+    mocks.confirmLocation.mockRejectedValueOnce(new Error("location failed"));
+    render(
+      <ParceirosContent activeType="REPRESENTATIVE" editorMode="create" />,
+    );
+    fireEvent.change(document.getElementById("partner-location-name")!, {
+      target: { value: "Rede ABC" },
+    });
+    fireEvent.change(document.getElementById("partner-location-address")!, {
+      target: { value: "Rua A, 12" },
+    });
+    fireEvent.change(document.getElementById("partner-location-city")!, {
+      target: { value: "São Paulo" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("-23.5505"), {
+      target: { value: "-23.55, -46.63" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar e confirmar" }));
+
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.apiError).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.stringContaining("Os dados foram salvos"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Salvar e confirmar" }));
+    await waitFor(() => expect(mocks.confirmLocation).toHaveBeenCalledTimes(2));
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates a representative with paired map coordinates and confirms the location", async () => {
+    render(
+      <ParceirosContent activeType="REPRESENTATIVE" editorMode="create" />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Novo Representante", level: 1 }),
     ).toBeInTheDocument();
 
     fireEvent.change(document.getElementById("partner-location-name")!, {
@@ -404,6 +511,37 @@ describe("ParceirosContent", () => {
     expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["partners"] });
   });
 
+  it("saves as pending when Enter submits the editor", async () => {
+    const user = userEvent.setup();
+    render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="create" />,
+    );
+    fireEvent.change(document.getElementById("partner-location-name")!, {
+      target: { value: "Oficina ABC" },
+    });
+    fireEvent.change(document.getElementById("partner-location-address")!, {
+      target: { value: "Rua A, 12" },
+    });
+    const city = document.getElementById("partner-location-city")!;
+    fireEvent.change(city, { target: { value: "São Paulo" } });
+    city.focus();
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.confirmLocation).not.toHaveBeenCalled();
+  });
+
+  it("shows the correct entity when an assistance record is absent", () => {
+    render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="missing" />,
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: "Assistência técnica não encontrada",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("requires coordinate pairs and applies a GeoNames suggestion before confirmation", async () => {
     mocks.preview.mockResolvedValue({
       status: "FOUND",
@@ -412,8 +550,9 @@ describe("ParceirosContent", () => {
       lat: -23.55,
       lng: -46.63,
     });
-    render(<ParceirosContent activeType="SERVICE_CENTER" />);
-    fireEvent.click(screen.getByRole("button", { name: "Nova assistência" }));
+    render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="create" />,
+    );
     fireEvent.change(document.getElementById("partner-location-name")!, {
       target: { value: "Oficina ABC" },
     });
@@ -463,8 +602,9 @@ describe("ParceirosContent", () => {
 
   it("keeps the form usable when the location preview service fails", async () => {
     mocks.preview.mockRejectedValue(new Error("service unavailable"));
-    render(<ParceirosContent activeType="SERVICE_CENTER" />);
-    fireEvent.click(screen.getByRole("button", { name: "Nova assistência" }));
+    render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="create" />,
+    );
     fireEvent.change(document.getElementById("partner-location-name")!, {
       target: { value: "Oficina Curitiba" },
     });
@@ -486,8 +626,9 @@ describe("ParceirosContent", () => {
   });
 
   it("validates coordinate ranges and explains insufficient search data", async () => {
-    render(<ParceirosContent activeType="SERVICE_CENTER" />);
-    fireEvent.click(screen.getByRole("button", { name: "Nova assistência" }));
+    render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="create" />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Buscar localidade" }));
     expect(
@@ -535,8 +676,9 @@ describe("ParceirosContent", () => {
 
   it("preserves valid editor data and reports an API error when creating a partner fails", async () => {
     mocks.create.mockRejectedValueOnce(new Error("service unavailable"));
-    render(<ParceirosContent activeType="REPRESENTATIVE" />);
-    fireEvent.click(screen.getByRole("button", { name: "Novo representante" }));
+    render(
+      <ParceirosContent activeType="REPRESENTATIVE" editorMode="create" />,
+    );
     fireEvent.change(document.getElementById("partner-location-name")!, {
       target: { value: "Rede ABC" },
     });
@@ -592,8 +734,9 @@ describe("ParceirosContent", () => {
         lng: -46.6,
       }),
     ];
-    render(<ParceirosContent activeType="SERVICE_CENTER" />);
-    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="map-partner" />,
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Marcar ponto no mapa" }),
     );
@@ -718,10 +861,9 @@ describe("ParceirosContent", () => {
     mocks.remove.mockResolvedValue({});
     render(<ParceirosContent activeType="SERVICE_CENTER" />);
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
-    expect(
-      screen.getByRole("heading", { name: "Editar Assistência Técnica" }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(mocks.push).toHaveBeenCalledWith(
+      "/admin/parceiros/assistencias/partner-1",
+    );
 
     fireEvent.click(
       screen.getByRole("button", { name: "Ações para Parceiro partner-1" }),
@@ -825,8 +967,9 @@ describe("ParceirosContent", () => {
       { code: "BR", name: "Brasil" },
       { code: "US", name: "Estados Unidos" },
     ];
-    render(<ParceirosContent activeType="SERVICE_CENTER" />);
-    fireEvent.click(screen.getByRole("button", { name: "Nova assistência" }));
+    render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="create" />,
+    );
     fireEvent.change(document.getElementById("partner-location-name")!, {
       target: { value: "Stetsom Miami" },
     });
@@ -951,8 +1094,9 @@ describe("ParceirosContent", () => {
   });
 
   it("clears a pasted coordinate pair before saving the location as pending", async () => {
-    render(<ParceirosContent activeType="SERVICE_CENTER" />);
-    fireEvent.click(screen.getByRole("button", { name: "Nova assistência" }));
+    render(
+      <ParceirosContent activeType="SERVICE_CENTER" editorMode="create" />,
+    );
     fireEvent.change(document.getElementById("partner-location-name")!, {
       target: { value: "Oficina sem ponto confirmado" },
     });

@@ -1,7 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGetApiAuthMe } from "@/api/stetsom";
+import type { GetHealthDetails200 } from "@/api/stetsom/model";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
@@ -12,7 +13,7 @@ import {
   Clock3,
   Settings2,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef } from "react";
 import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
 
 type CheckStatus =
@@ -21,22 +22,7 @@ type CheckStatus =
   | "failed"
   | "stale"
   | "not_configured";
-type Health = {
-  _mock?: boolean;
-  checkedAt: string;
-  durationMs: number;
-  checks: {
-    name: string;
-    status: CheckStatus;
-    message: string;
-    details: string;
-    suggestion?: string;
-    environmentVariables?: string[];
-    documentationUrl?: string;
-    checkedAt: string | null;
-    durationMs: number | null;
-  }[];
-};
+type Health = GetHealthDetails200 & { _mock?: boolean };
 
 const statusLabels: Record<CheckStatus, string> = {
   configured: "Configurado",
@@ -70,11 +56,16 @@ export default function HealthPage() {
   const profile = useGetApiAuthMe();
   const canViewDetails =
     profile.data?.role === "ADMIN" || profile.data?.role === "SUPER_ADMIN";
-  const [refreshVersion, setRefreshVersion] = useState(0);
+  const queryClient = useQueryClient();
+  const forceRefresh = useRef(false);
   const query = useQuery({
-    queryKey: ["admin-health", refreshVersion],
+    queryKey: ["admin-health"],
     queryFn: async () => {
-      const response = await fetch("/api/bff/health/details?refresh=true");
+      const refresh = forceRefresh.current;
+      forceRefresh.current = false;
+      const response = await fetch(
+        `/api/bff/health/details?refresh=${refresh}`,
+      );
       if (!response.ok) throw new Error("Falha na verificação");
       return response.json() as Promise<Health>;
     },
@@ -82,7 +73,7 @@ export default function HealthPage() {
     staleTime: 30_000,
   });
   const summary = useQuery({
-    queryKey: ["admin-health-summary", refreshVersion],
+    queryKey: ["admin-health-summary"],
     queryFn: async () => {
       const response = await fetch("/api/bff/health/summary");
       if (!response.ok) throw new Error("Falha no resumo do sistema");
@@ -93,25 +84,40 @@ export default function HealthPage() {
         attentionCount: number;
       }>;
     },
-    enabled: canViewDetails ? Boolean(query.data) : true,
+    enabled: !canViewDetails,
     staleTime: 30_000,
   });
-  const attentionCount =
-    summary.data?.attentionCount ??
-    query.data?.checks.filter(
-      (item) => item.status === "failed" || item.status === "stale",
-    ).length ??
-    0;
+  const attentionCount = canViewDetails
+    ? (query.data?.attentionCount ??
+      query.data?.checks.filter((item) => item.requiresAttention).length ??
+      0)
+    : (summary.data?.attentionCount ?? 0);
 
   const isLoading = canViewDetails ? query.isLoading : summary.isLoading;
-  const isError = canViewDetails ? query.isError : summary.isError;
-  const checkedAt = summary.data?.checkedAt ?? query.data?.checkedAt;
+  const isError = canViewDetails
+    ? query.isError && !query.data
+    : summary.isError && !summary.data;
+  const checkedAt = canViewDetails
+    ? query.data?.checkedAt
+    : summary.data?.checkedAt;
+  const refresh = () => {
+    if (canViewDetails) {
+      forceRefresh.current = true;
+      void query
+        .refetch()
+        .then(() =>
+          queryClient.invalidateQueries({ queryKey: ["admin-health-summary"] }),
+        );
+    } else {
+      void summary.refetch();
+    }
+  };
 
   return (
     <AdminPageLayout
       footer={
         <EditorFooter
-          onPrimary={() => setRefreshVersion((version) => version + 1)}
+          onPrimary={refresh}
           primaryLabel={
             canViewDetails ? "Verificar novamente" : "Atualizar resumo"
           }
@@ -144,6 +150,22 @@ export default function HealthPage() {
         ) : (
           (summary.data || (canViewDetails && query.data)) && (
             <>
+              {((canViewDetails && query.isError && query.data) ||
+                (!canViewDetails && summary.isError && summary.data)) && (
+                <p
+                  role="alert"
+                  className="rounded-md border border-amber-300 bg-card p-3 text-sm text-amber-900"
+                >
+                  A atualização falhou. Exibindo o último resultado válido de{" "}
+                  {formatAdminInstant(
+                    (canViewDetails
+                      ? query.data?.checkedAt
+                      : summary.data?.checkedAt) ?? "",
+                    timeZone,
+                  )}
+                  .
+                </p>
+              )}
               <section
                 aria-live="polite"
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
@@ -177,68 +199,75 @@ export default function HealthPage() {
               </section>
               {canViewDetails && query.data && (
                 <ul className="space-y-3">
-                  {query.data.checks.map((check) => (
-                    <li
-                      key={check.name}
-                      className="rounded-lg border bg-card p-4"
-                    >
-                      <div className="flex items-start gap-3">
-                        <StatusIcon status={check.status} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="font-medium">{check.name}</h2>
-                            <span className="text-sm font-medium">
-                              {statusLabels[check.status]}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-sm text-muted-foreground">
-                            {check.message}
-                          </p>
-                          {check.suggestion && (
-                            <p className="mt-2 text-sm">
-                              Próxima ação: {check.suggestion}
-                            </p>
-                          )}
-                          <details className="mt-3 border-t pt-3">
-                            <summary className="cursor-pointer text-sm text-cms-primary">
-                              Ver detalhes técnicos
-                            </summary>
-                            <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-                              <p>{check.details}</p>
-                              {check.environmentVariables && (
-                                <p>
-                                  Variáveis relacionadas:{" "}
-                                  {check.environmentVariables.join(", ")}
-                                </p>
-                              )}
-                              {check.checkedAt && (
-                                <p>
-                                  Horário:{" "}
-                                  {formatAdminInstant(
-                                    check.checkedAt,
-                                    timeZone,
-                                  )}
-                                </p>
-                              )}
-                              {check.durationMs !== null && (
-                                <p>Duração: {check.durationMs} ms</p>
-                              )}
-                              {check.documentationUrl && (
-                                <a
-                                  className="inline-block text-cms-primary underline underline-offset-2"
-                                  href={check.documentationUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  Consultar documentação técnica
-                                </a>
-                              )}
+                  {query.data.checks
+                    .slice()
+                    .sort(
+                      (a, b) =>
+                        Number(b.requiresAttention) -
+                        Number(a.requiresAttention),
+                    )
+                    .map((check) => (
+                      <li
+                        key={check.id}
+                        className="rounded-lg border bg-card p-4"
+                      >
+                        <div className="flex items-start gap-3">
+                          <StatusIcon status={check.status} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h2 className="font-medium">{check.name}</h2>
+                              <span className="text-sm font-medium">
+                                {statusLabels[check.status]}
+                              </span>
                             </div>
-                          </details>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              {check.message}
+                            </p>
+                            {check.suggestion && (
+                              <p className="mt-2 text-sm">
+                                Próxima ação: {check.suggestion}
+                              </p>
+                            )}
+                            <details className="mt-3 border-t pt-3">
+                              <summary className="cursor-pointer text-sm text-cms-primary">
+                                Ver detalhes técnicos
+                              </summary>
+                              <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                                <p>{check.details}</p>
+                                {check.environmentVariables && (
+                                  <p>
+                                    Variáveis relacionadas:{" "}
+                                    {check.environmentVariables.join(", ")}
+                                  </p>
+                                )}
+                                {check.checkedAt && (
+                                  <p>
+                                    Horário:{" "}
+                                    {formatAdminInstant(
+                                      check.checkedAt,
+                                      timeZone,
+                                    )}
+                                  </p>
+                                )}
+                                {check.durationMs !== null && (
+                                  <p>Duração: {check.durationMs} ms</p>
+                                )}
+                                {check.documentationUrl && (
+                                  <a
+                                    className="inline-block text-cms-primary underline underline-offset-2"
+                                    href={check.documentationUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    Consultar documentação técnica
+                                  </a>
+                                )}
+                              </div>
+                            </details>
+                          </div>
                         </div>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    ))}
                 </ul>
               )}
               <p className="flex items-start gap-2 text-xs text-muted-foreground">

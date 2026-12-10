@@ -8,6 +8,7 @@
 import type { GetHealthDetails200ChecksItemStatus } from "./getHealthDetails200ChecksItemStatus";
 
 export type GetHealthDetails200ChecksItem = {
+  id: string;
   name: string;
   status: GetHealthDetails200ChecksItemStatus;
   message: string;
@@ -26,4 +27,5 @@ export type GetHealthDetails200ChecksItem = {
    * @nullable
    */
   durationMs: number | null;
+  requiresAttention: boolean;
 };

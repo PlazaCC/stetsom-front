@@ -1,4 +1,4 @@
-import { TemplateForm } from "@/app/admin/(catalogo)/categorias/_components/template-form";
+import { redirect } from "next/navigation";
 
 interface PageProps {
   params: Promise<{ id: string; templateId: string }>;
@@ -7,6 +7,6 @@ interface PageProps {
 export default async function AdminCategoriaTemplateEditPage({
   params,
 }: PageProps) {
-  const { id, templateId } = await params;
-  return <TemplateForm mode="edit" categoryId={id} templateId={templateId} />;
+  const { templateId } = await params;
+  redirect(`/admin/templates/${templateId}`);
 }

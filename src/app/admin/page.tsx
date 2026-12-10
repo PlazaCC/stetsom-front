@@ -17,18 +17,13 @@ import { toAnalyticsApiPeriod } from "./analytics/analytics-period";
 import { AdminHomeBanners } from "./_components/admin-home-banners";
 import { AdminHomeAlerts } from "./_components/admin-home-alerts";
 import { AdminHomeStatCard } from "./_components/admin-home-stat-card";
+import { ActivityIcon } from "./_components/activity-icon";
 import {
-  Activity,
   ArrowRight,
   type LucideIcon,
-  Download,
-  LogIn,
-  LogOut,
   Mail,
   Package,
-  Pencil,
   Plus,
-  Trash2,
   Upload,
   Image as ImageIcon,
 } from "lucide-react";
@@ -41,46 +36,6 @@ const QUICK_ICONS: Record<string, LucideIcon> = {
   upload: Upload,
   mail: Mail,
 };
-
-const ACTIVITY_STYLE: Record<string, { icon: LucideIcon; className: string }> =
-  {
-    CREATE: {
-      icon: Plus,
-      className:
-        "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
-    },
-    UPDATE: {
-      icon: Pencil,
-      className:
-        "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
-    },
-    DELETE: {
-      icon: Trash2,
-      className:
-        "bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
-    },
-    PUBLISH: {
-      icon: Upload,
-      className:
-        "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
-    },
-    LOGIN: {
-      icon: LogIn,
-      className:
-        "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
-    },
-    LOGOUT: { icon: LogOut, className: "bg-muted text-muted-foreground" },
-    DOWNLOAD: {
-      icon: Download,
-      className:
-        "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
-    },
-    EXPORT: {
-      icon: Download,
-      className:
-        "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
-    },
-  };
 
 type DashboardActivity = {
   id: string;
@@ -97,22 +52,13 @@ function ActivityItem({
   entry: DashboardActivity;
   timeZone: string;
 }) {
-  const visual = ACTIVITY_STYLE[entry.action] ?? {
-    icon: Activity,
-    className: "bg-muted text-muted-foreground",
-  };
-  const ActivityIcon = visual.icon;
   const actionText = entry.title
     ? `${entry.title.charAt(0).toLocaleLowerCase("pt-BR")}${entry.title.slice(1)}`
     : "realizou uma ação";
 
   return (
     <li className="flex items-start gap-3 py-3 first:pt-2">
-      <span
-        className={`flex size-9 shrink-0 items-center justify-center rounded-full ${visual.className}`}
-      >
-        <ActivityIcon aria-hidden="true" className="size-4" />
-      </span>
+      <ActivityIcon action={entry.action} />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm leading-5 text-foreground">
           <span className="font-semibold">{entry.user_name || "Usuário"}</span>{" "}

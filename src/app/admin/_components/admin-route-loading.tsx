@@ -19,6 +19,9 @@ import {
 
 function isEditorRoute(pathname: string) {
   if (pathname.startsWith("/admin/configuracoes/")) return true;
+  if (pathname === "/admin/templates/novo") return true;
+  if (pathname === "/admin/parceiros/representantes/novo") return true;
+  if (pathname === "/admin/parceiros/assistencias/novo") return true;
   if (/\/novo$/.test(pathname)) return true;
   if (/^\/admin\/paginas\/[^/]+$/.test(pathname)) return true;
 
@@ -26,7 +29,9 @@ function isEditorRoute(pathname: string) {
     /^\/admin\/banners\/[^/]+$/,
     /^\/admin\/paginas-legais\/[^/]+$/,
     /^\/admin\/categorias\/[^/]+$/,
-    /^\/admin\/categorias\/[^/]+\/templates\/[^/]+$/,
+    /^\/admin\/templates\/[^/]+$/,
+    /^\/admin\/parceiros\/representantes\/[^/]+$/,
+    /^\/admin\/parceiros\/assistencias\/[^/]+$/,
     /^\/admin\/linhas\/[^/]+$/,
   ].some((pattern) => pattern.test(pathname));
 }

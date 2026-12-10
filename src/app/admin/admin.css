@@ -1,17 +1,14 @@
 /*
  * CMS-scoped theme overrides (Mantine-inspired, faithful to Figma).
- * Applied via className="cms" on the admin layout root.
+ * Applied via className="cms" on CMS surfaces; the shell geometry is isolated
+ * in .cms-shell so a portalled dialog can reuse the theme without becoming a
+ * fixed, clipped application root.
  * Remaps shadcn tokens so bg-background, bg-card, text-primary, ring-ring,
  * text-muted-foreground, etc. resolve to CMS values inside the admin —
  * components inherit the blue accent + correct grays + Geist without per-file edits.
  * Does NOT affect the public site.
  */
 .cms {
-  position: fixed;
-  inset: 0;
-  min-height: 0;
-  /* Keep programmatic scrolling inside the panels that own it. */
-  overflow: clip;
   font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
   /* Surfaces */
@@ -41,6 +38,14 @@
   --sidebar-accent: var(--cms-primary-subtle);
   --sidebar-accent-foreground: var(--cms-primary);
   --sidebar-ring: var(--cms-primary);
+}
+
+.cms-shell {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  /* Keep programmatic scrolling inside the panels that own it. */
+  overflow: clip;
 }
 
 .cms [data-slot="skeleton"] {

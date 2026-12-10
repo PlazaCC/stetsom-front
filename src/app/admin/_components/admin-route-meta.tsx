@@ -15,9 +15,8 @@ import {
 type RouteLabels = Record<string, string>;
 
 /**
- * Stateful tab bar contributed by a page (e.g. the product wizard steps).
- * Unlike the route-based tabs in `config`, these switch in-page state instead
- * of navigating, so the page owns the active index and the select handler.
+ * Stateful wizard steps contributed by a page. These are workflow controls,
+ * not navigation between sibling CMS routes.
  */
 export interface HeaderStepTabs {
   steps: string[];

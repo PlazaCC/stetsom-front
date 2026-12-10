@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ useQuery: vi.fn(), role: "ADMIN" }));
 
-vi.mock("@tanstack/react-query", () => ({ useQuery: mocks.useQuery }));
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: mocks.useQuery,
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
 vi.mock("@/api/stetsom", () => ({
   useGetApiAuthMe: () => ({
     data: { role: mocks.role, time_zone: "America/Sao_Paulo" },
@@ -150,6 +153,7 @@ describe("Health admin page", () => {
       isError: true,
       isFetching: false,
       data: undefined,
+      refetch: vi.fn().mockResolvedValue({}),
     });
 
     render(<HealthPage />);
@@ -161,7 +165,7 @@ describe("Health admin page", () => {
       screen.getByRole("button", { name: "Verificar novamente" }),
     );
     expect(mocks.useQuery).toHaveBeenCalledWith(
-      expect.objectContaining({ queryKey: ["admin-health", 1] }),
+      expect.objectContaining({ queryKey: ["admin-health"] }),
     );
   });
 
@@ -195,13 +199,13 @@ describe("Health admin page", () => {
     expect(screen.queryByText("Ver detalhes técnicos")).toBeNull();
     expect(mocks.useQuery).toHaveBeenCalledWith(
       expect.objectContaining({
-        queryKey: ["admin-health", 0],
+        queryKey: ["admin-health"],
         enabled: false,
       }),
     );
     expect(mocks.useQuery).toHaveBeenCalledWith(
       expect.objectContaining({
-        queryKey: ["admin-health-summary", 0],
+        queryKey: ["admin-health-summary"],
         enabled: true,
       }),
     );

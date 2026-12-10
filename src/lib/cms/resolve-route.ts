@@ -1,4 +1,4 @@
-import { config, type AppRouteStaticData, type RouteTab } from "./config";
+import { config, type AppRouteStaticData } from "./config";
 
 const ROUTE_PATTERNS = Object.keys(config);
 
@@ -79,19 +79,4 @@ export function buildBreadcrumb(
   }
 
   return crumbs;
-}
-
-/**
- * Resolve the tab bar for a pathname by walking up the hierarchy until a route
- * declares `tabs`. Lets descendant routes (e.g. `/admin/produtos/novo`) inherit
- * their area's tabs without redeclaring them.
- */
-export function resolveTabs(pathname: string): RouteTab[] | undefined {
-  const segments = segmentsOf(pathname);
-  for (let depth = segments.length; depth >= 1; depth--) {
-    const href = `/${segments.slice(0, depth).join("/")}`;
-    const data = resolveRoute(href);
-    if (data?.tabs) return data.tabs;
-  }
-  return undefined;
 }

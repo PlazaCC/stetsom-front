@@ -24,20 +24,8 @@ import {
 } from "lucide-react";
 
 /**
- * A single tab inside a route's tab bar. Shape is compatible with
- * `AdminTabItem` consumed by `AdminTabs`.
- */
-export type RouteTab = {
-  href: string;
-  label: string;
-  icon?: LucideIcon;
-  /** Match exactly instead of prefix (default: false). */
-  exact?: boolean;
-};
-
-/**
  * Per-route static data. Drives the shell header: page title, breadcrumb and
- * tab bar. Kept section-agnostic so the same shape can later describe public
+ * shared route context. Kept section-agnostic so the same shape can later describe public
  * and dashboard areas, not only the admin/CMS.
  */
 export type AppRouteStaticData = {
@@ -47,8 +35,6 @@ export type AppRouteStaticData = {
   description?: string;
   /** Icon rendered beside the title. */
   icon?: LucideIcon;
-  /** Tab bar for this area. Descendants that omit it inherit the nearest ancestor's. */
-  tabs?: RouteTab[];
   /** Breadcrumb label for this segment when it should differ from `label`. */
   breadcrumbLabel?: string;
   /** Omit this segment from the derived breadcrumb. */
@@ -114,12 +100,12 @@ export const config: Record<string, AppRouteStaticData> = {
     icon: Layers,
     section: "admin",
   },
-  "/admin/categorias/[id]/templates/novo": {
+  "/admin/templates/novo": {
     label: "Novo template",
     icon: LayoutTemplate,
     section: "admin",
   },
-  "/admin/categorias/[id]/templates/[templateId]": {
+  "/admin/templates/[templateId]": {
     label: "Editar template",
     icon: LayoutTemplate,
     section: "admin",
@@ -246,32 +232,38 @@ export const config: Record<string, AppRouteStaticData> = {
     label: "Parceiros",
     icon: Building2,
     section: "admin",
-    tabs: [
-      {
-        href: "/admin/parceiros/representantes",
-        label: "Representantes",
-        icon: Building2,
-        exact: true,
-      },
-      {
-        href: "/admin/parceiros/assistencias",
-        label: "Assist. Técnicas",
-        icon: Wrench,
-        exact: true,
-      },
-    ],
   },
   "/admin/parceiros/representantes": {
-    label: "Parceiros",
+    label: "Representantes",
     icon: Building2,
     section: "admin",
     hideInBreadcrumb: true,
   },
+  "/admin/parceiros/representantes/novo": {
+    label: "Novo representante",
+    icon: Building2,
+    section: "admin",
+  },
+  "/admin/parceiros/representantes/[id]": {
+    label: "Editar representante",
+    icon: Building2,
+    section: "admin",
+  },
   "/admin/parceiros/assistencias": {
-    label: "Parceiros",
+    label: "Assistências técnicas",
     icon: Building2,
     section: "admin",
     hideInBreadcrumb: true,
+  },
+  "/admin/parceiros/assistencias/novo": {
+    label: "Nova assistência técnica",
+    icon: Wrench,
+    section: "admin",
+  },
+  "/admin/parceiros/assistencias/[id]": {
+    label: "Editar assistência técnica",
+    icon: Wrench,
+    section: "admin",
   },
   "/admin/usuarios": { label: "Usuários", icon: Users, section: "admin" },
   "/admin/historico": { label: "Histórico", icon: Clock, section: "admin" },
@@ -279,20 +271,6 @@ export const config: Record<string, AppRouteStaticData> = {
     label: "Central de contato",
     icon: Mail,
     section: "admin",
-    tabs: [
-      {
-        href: "/admin/mensagens/contatos",
-        label: "Contatos",
-        icon: Mail,
-        exact: true,
-      },
-      {
-        href: "/admin/mensagens/departamentos",
-        label: "Departamentos",
-        icon: Building2,
-        exact: true,
-      },
-    ],
   },
   "/admin/mensagens/contatos": {
     label: "Central de contato",

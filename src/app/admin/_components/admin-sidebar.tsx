@@ -37,7 +37,7 @@ function NavLink({
       onClick={onClose}
       className={cn(
         "flex items-center gap-2 rounded-md py-2 text-sm font-medium transition-colors",
-        indented ? "pr-2 pl-9" : "px-2",
+        indented ? "pr-2 pl-6" : "px-2",
         active
           ? "bg-cms-primary-subtle text-cms-primary"
           : "text-foreground/70 hover:bg-muted hover:text-foreground",
@@ -49,19 +49,27 @@ function NavLink({
   );
 }
 
-function NavGroup({ node, onClose }: { node: NavNode; onClose?: () => void }) {
+function NavGroup({
+  node,
+  onClose,
+  open,
+  onToggle,
+}: {
+  node: NavNode;
+  onClose?: () => void;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const pathname = usePathname();
   const Icon = node.icon;
   const childActive = node.children!.some((c) =>
     isItemActive(pathname, c.href, c.exact),
   );
-  const [open, setOpen] = useState(childActive);
-
   return (
     <li>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={onToggle}
         aria-expanded={open}
         className={cn(
           "flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium transition-colors",
@@ -95,15 +103,25 @@ function NavGroup({ node, onClose }: { node: NavNode; onClose?: () => void }) {
 function NavItems({
   items,
   onClose,
+  openGroupHref,
+  onToggleGroup,
 }: {
   items: NavNode[];
   onClose?: () => void;
+  openGroupHref: string | null;
+  onToggleGroup: (href: string) => void;
 }) {
   return (
     <ul className="space-y-0.5">
       {items.map((item) =>
         item.children ? (
-          <NavGroup key={item.href} node={item} onClose={onClose} />
+          <NavGroup
+            key={item.href}
+            node={item}
+            onClose={onClose}
+            open={openGroupHref === item.href}
+            onToggle={() => onToggleGroup(item.href)}
+          />
         ) : (
           <li key={item.href}>
             <NavLink item={item} onClose={onClose} />
@@ -122,8 +140,29 @@ export function AdminSidebar({
   onClose?: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const currentUser = useGetApiAuthMe();
   const navigation = getAuthorizedNavigation(currentUser.data?.role);
+  const allNodes = [...navigation.main, ...navigation.bottom];
+  const activeGroupHref =
+    allNodes.find((node) =>
+      node.children?.some((child) =>
+        isItemActive(pathname, child.href, child.exact),
+      ),
+    )?.href ?? null;
+  const [groupOverride, setGroupOverride] = useState<{
+    pathname: string;
+    href: string | null;
+  } | null>(null);
+  const openGroupHref =
+    groupOverride?.pathname === pathname ? groupOverride.href : activeGroupHref;
+
+  function toggleGroup(href: string) {
+    setGroupOverride({
+      pathname,
+      href: openGroupHref === href ? null : href,
+    });
+  }
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -163,11 +202,21 @@ export function AdminSidebar({
           <p className="mb-2 px-2 text-xs font-medium text-foreground/50">
             Funções
           </p>
-          <NavItems items={navigation.main} onClose={onClose} />
+          <NavItems
+            items={navigation.main}
+            onClose={onClose}
+            openGroupHref={openGroupHref}
+            onToggleGroup={toggleGroup}
+          />
         </nav>
 
         <div className="border-t border-border px-2 py-2">
-          <NavItems items={navigation.bottom} onClose={onClose} />
+          <NavItems
+            items={navigation.bottom}
+            onClose={onClose}
+            openGroupHref={openGroupHref}
+            onToggleGroup={toggleGroup}
+          />
           <Link
             href="/"
             target="_blank"

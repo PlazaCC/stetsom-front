@@ -66,9 +66,7 @@ export default function AdminTemplatesPage() {
         <AdminRowActions>
           <TemplateDownloadAction template={t} />
           <TemplateDuplicateAction template={t} />
-          <AdminRowAction
-            href={`/admin/categorias/${t.category_id}/templates/${t.id}`}
-          >
+          <AdminRowAction href={`/admin/templates/${t.id}`}>
             Editar
           </AdminRowAction>
         </AdminRowActions>
@@ -86,8 +84,8 @@ export default function AdminTemplatesPage() {
         emptyTitle="Nenhum template cadastrado"
         emptyDescription="Crie um template para padronizar os dados técnicos de uma categoria."
         emptyIcon={LayoutTemplate}
-        emptyAction={<TemplateCreateAction categories={categories} />}
-        action={<TemplateCreateAction categories={categories} />}
+        emptyAction={<TemplateCreateAction />}
+        action={<TemplateCreateAction />}
       />
     </AdminPageLayout>
   );

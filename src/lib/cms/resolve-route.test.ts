@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBreadcrumb, resolveRoute, resolveTabs } from "./resolve-route";
+import { buildBreadcrumb, resolveRoute } from "./resolve-route";
 
 describe("CMS route metadata", () => {
   it("resolves exact routes before dynamic route patterns", () => {
@@ -26,13 +26,5 @@ describe("CMS route metadata", () => {
         isCurrent: true,
       },
     ]);
-  });
-
-  it("returns tabs inherited from the nearest configured parent", () => {
-    expect(resolveTabs("/admin/mensagens/contatos")).toEqual(
-      resolveTabs("/admin/mensagens"),
-    );
-    expect(resolveTabs("/admin/mensagens/contatos")).toHaveLength(2);
-    expect(resolveTabs("/rota-desconhecida")).toBeUndefined();
   });
 });

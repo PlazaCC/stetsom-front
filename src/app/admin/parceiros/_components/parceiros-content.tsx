@@ -27,6 +27,11 @@ import { AdminConfirmDialog } from "@/app/admin/_components/crud/admin-confirm-d
 import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { AdminFormField } from "@/app/admin/_components/crud/admin-form-field";
 import {
+  AdminFormSection,
+  AdminFormSectionContent,
+} from "@/app/admin/_components/crud/admin-form-section";
+import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
+import {
   AdminDataTable,
   type AdminTableColumn,
 } from "@/app/admin/_components/crud/admin-data-table";
@@ -43,14 +48,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -58,6 +55,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminFormSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import {
   AdminRowAction,
   AdminRowActions,
@@ -73,7 +71,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   CheckCheck,
-  CheckCircle2,
   Ellipsis,
   ExternalLink,
   FileUp,
@@ -83,7 +80,7 @@ import {
   Plus,
   Wrench,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ImportPartnersDialog } from "./import-partners-dialog";
 import { formatCoordinate, parseCoordinates } from "./partner-coordinates";
 import {
@@ -91,6 +88,7 @@ import {
   getPartnerLocationMapStatus,
 } from "./partner-location-status";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 
 const LocationMapPicker = dynamic(
   () =>
@@ -177,6 +175,7 @@ function PartnerLocationForm({
   onClearError,
 }: PartnerLocationFormProps) {
   const { data: countriesResponse } = useGetApiGeocodeCountries();
+  const formRef = useRef<HTMLFormElement>(null);
   const countries = countriesResponse?.countries ?? [];
   const isRepresentative = type === "REPRESENTATIVE";
   const [name, setName] = useState(location?.name ?? "");
@@ -314,6 +313,11 @@ function PartnerLocationForm({
 
   function handleSubmit(e: React.FormEvent, confirmLocation = false) {
     e.preventDefault();
+    save(confirmLocation);
+  }
+
+  function save(confirmLocation: boolean) {
+    if (!formRef.current?.reportValidity()) return;
     if (phone.length > 20) {
       return;
     }
@@ -356,399 +360,424 @@ function PartnerLocationForm({
       ? "Editar Assistência Técnica"
       : "Nova Assistência Técnica";
 
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <DialogBody className="space-y-4 px-4 py-4 sm:px-6">
-            {formMessage ? (
-              <div
-                role="alert"
-                className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-              >
-                {formMessage}
-              </div>
-            ) : null}
-            <AdminFormField
-              label="Nome"
-              htmlFor="partner-location-name"
+  const fieldsContent = (
+    <>
+      {formMessage ? (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
+          {formMessage}
+        </div>
+      ) : null}
+      <h3 className="border-b border-border pb-2 text-sm font-semibold">
+        Dados principais
+      </h3>
+      <AdminFormField
+        label="Nome"
+        htmlFor="partner-location-name"
+        required
+        error={errors.name}
+        errorId={errorId("name")}
+      >
+        <Input
+          id="partner-location-name"
+          required
+          value={name}
+          {...inputErrorProps("name")}
+          onChange={(e) => {
+            setName(e.target.value);
+            onClearError("name");
+          }}
+        />
+      </AdminFormField>
+      <h3 className="border-b border-border pt-2 pb-2 text-sm font-semibold">
+        Endereço
+      </h3>
+      <AdminFormField
+        label="Endereço"
+        htmlFor="partner-location-address"
+        required
+        error={errors.address}
+        errorId={errorId("address")}
+      >
+        <Input
+          id="partner-location-address"
+          required
+          value={address}
+          {...inputErrorProps("address")}
+          onChange={(e) => {
+            setAddress(e.target.value);
+            onClearError("address");
+          }}
+        />
+      </AdminFormField>
+      <AdminFormField
+        label="País"
+        htmlFor="partner-location-country-code"
+        required
+        error={errors.country_code}
+        errorId={errorId("country_code")}
+      >
+        <AdminSelect
+          id="partner-location-country-code"
+          value={countryCode}
+          {...inputErrorProps("country_code")}
+          onChange={(event) => {
+            setCountryCode(event.target.value);
+            onClearError("country_code");
+          }}
+          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+        >
+          {countries.map((country) => (
+            <option key={country.code} value={country.code}>
+              {country.name}
+            </option>
+          ))}
+        </AdminSelect>
+      </AdminFormField>
+      <div className="grid grid-cols-3 gap-3">
+        <div className="col-span-2">
+          <AdminFormField
+            label="Cidade"
+            htmlFor="partner-location-city"
+            required
+            error={errors.city}
+            errorId={errorId("city")}
+          >
+            <Input
+              id="partner-location-city"
               required
-              error={errors.name}
-              errorId={errorId("name")}
+              value={city}
+              {...inputErrorProps("city")}
+              onChange={(e) => {
+                setCity(e.target.value);
+                onClearError("city");
+              }}
+            />
+          </AdminFormField>
+        </div>
+        <div>
+          <AdminLabel>Estado / província</AdminLabel>
+          <Input
+            maxLength={100}
+            value={state}
+            onChange={(e) => setState(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <AdminLabel>Código postal ou localidade</AdminLabel>
+          <div className="flex gap-2">
+            <Input
+              value={zip}
+              onChange={(e) => setZip(e.target.value)}
+              placeholder="Cidade, região ou código postal"
+              className="min-w-0 flex-1"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void loadPreview()}
+              disabled={isPreviewLoading}
+              className="shrink-0"
             >
-              <Input
-                id="partner-location-name"
-                required
-                value={name}
-                {...inputErrorProps("name")}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  onClearError("name");
-                }}
-              />
-            </AdminFormField>
-            <AdminFormField
-              label="Endereço"
-              htmlFor="partner-location-address"
-              required
-              error={errors.address}
-              errorId={errorId("address")}
-            >
-              <Input
-                id="partner-location-address"
-                required
-                value={address}
-                {...inputErrorProps("address")}
-                onChange={(e) => {
-                  setAddress(e.target.value);
-                  onClearError("address");
-                }}
-              />
-            </AdminFormField>
-            <AdminFormField
-              label="País"
-              htmlFor="partner-location-country-code"
-              required
-              error={errors.country_code}
-              errorId={errorId("country_code")}
-            >
-              <AdminSelect
-                id="partner-location-country-code"
-                value={countryCode}
-                {...inputErrorProps("country_code")}
-                onChange={(event) => {
-                  setCountryCode(event.target.value);
-                  onClearError("country_code");
-                }}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              >
-                {countries.map((country) => (
-                  <option key={country.code} value={country.code}>
-                    {country.name}
-                  </option>
-                ))}
-              </AdminSelect>
-            </AdminFormField>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2">
-                <AdminFormField
-                  label="Cidade"
-                  htmlFor="partner-location-city"
-                  required
-                  error={errors.city}
-                  errorId={errorId("city")}
-                >
-                  <Input
-                    id="partner-location-city"
-                    required
-                    value={city}
-                    {...inputErrorProps("city")}
-                    onChange={(e) => {
-                      setCity(e.target.value);
-                      onClearError("city");
-                    }}
-                  />
-                </AdminFormField>
-              </div>
+              {isPreviewLoading ? "Buscando…" : "Buscar localidade"}
+            </Button>
+          </div>
+        </div>
+        <div className="sm:col-span-2">
+          <AdminLabel>
+            {isRepresentative ? "Região" : "Especialidade"}
+          </AdminLabel>
+          {isRepresentative ? (
+            <Input value={region} onChange={(e) => setRegion(e.target.value)} />
+          ) : (
+            <Input
+              value={specialty}
+              onChange={(e) => setSpecialty(e.target.value)}
+            />
+          )}
+        </div>
+      </div>
+      <h3 className="border-b border-border pt-2 pb-2 text-sm font-semibold">
+        Contato
+      </h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <AdminFormField
+          label="Telefone"
+          htmlFor="partner-location-phone"
+          error={
+            errors.phone ??
+            (phone.length > 20
+              ? "O telefone deve ter no máximo 20 caracteres."
+              : undefined)
+          }
+          errorId={errorId("phone")}
+        >
+          <Input
+            id="partner-location-phone"
+            data-field-path="phone"
+            aria-invalid={Boolean(errors.phone) || phone.length > 20}
+            aria-describedby={
+              errors.phone || phone.length > 20 ? errorId("phone") : undefined
+            }
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              onClearError("phone");
+            }}
+          />
+        </AdminFormField>
+        <AdminFormField
+          label="E-mail"
+          htmlFor="partner-location-email"
+          error={errors.email}
+          errorId={errorId("email")}
+        >
+          <Input
+            id="partner-location-email"
+            data-field-path="email"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? errorId("email") : undefined}
+            type="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              onClearError("email");
+            }}
+          />
+        </AdminFormField>
+        <AdminFormField
+          label="Website"
+          htmlFor="partner-location-website"
+          error={errors.website}
+          errorId={errorId("website")}
+        >
+          <Input
+            id="partner-location-website"
+            data-field-path="website"
+            aria-invalid={Boolean(errors.website)}
+            aria-describedby={errors.website ? errorId("website") : undefined}
+            value={website}
+            onChange={(e) => {
+              setWebsite(e.target.value);
+              onClearError("website");
+            }}
+          />
+        </AdminFormField>
+      </div>
+      <h3 className="border-b border-border pt-2 pb-2 text-sm font-semibold">
+        Visibilidade e localização
+      </h3>
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/20 px-4 py-3">
+        <div className="min-w-0">
+          <AdminLabel className="mb-0">Visível no localizador</AdminLabel>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {isActive
+              ? "Ativo. Coordenadas aproximadas aparecem identificadas no localizador público."
+              : "Inativo. Fica oculto do localizador público."}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <StatusBadge status={isActive ? "ACTIVE" : "INACTIVE"} />
+          <Switch
+            checked={isActive}
+            onCheckedChange={setIsActive}
+            aria-label="Alternar visibilidade no localizador"
+          />
+        </div>
+      </div>
+      <div className="rounded-lg border border-border bg-muted/20 p-4">
+        <div className="mb-3 flex items-center gap-1.5">
+          <MapPin className="size-3.5 text-muted-foreground" />
+          <AdminLabel className="mb-0">Coordenadas do mapa</AdminLabel>
+        </div>
+        <div className="grid gap-4">
+          <LocationMapPicker
+            lat={lat}
+            lng={lng}
+            onLocationRequest={(nextLat, nextLng) =>
+              setRequestedMapPosition({ lat: nextLat, lng: nextLng })
+            }
+          />
+          {preview?.status === "FOUND" && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs">
               <div>
-                <AdminLabel>Estado / província</AdminLabel>
-                <Input
-                  maxLength={100}
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <AdminLabel>Código postal ou localidade</AdminLabel>
-                <div className="flex gap-2">
-                  <Input
-                    value={zip}
-                    onChange={(e) => setZip(e.target.value)}
-                    placeholder="Cidade, região ou código postal"
-                    className="min-w-0 flex-1"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => void loadPreview()}
-                    disabled={isPreviewLoading}
-                    className="shrink-0"
-                  >
-                    {isPreviewLoading ? "Buscando…" : "Buscar localidade"}
-                  </Button>
-                </div>
-              </div>
-              <div className="sm:col-span-2">
-                <AdminLabel>
-                  {isRepresentative ? "Região" : "Especialidade"}
-                </AdminLabel>
-                {isRepresentative ? (
-                  <Input
-                    value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                  />
-                ) : (
-                  <Input
-                    value={specialty}
-                    onChange={(e) => setSpecialty(e.target.value)}
-                  />
-                )}
-              </div>
-            </div>
-            <div className="grid gap-3">
-              <AdminFormField
-                label="Telefone"
-                htmlFor="partner-location-phone"
-                error={
-                  errors.phone ??
-                  (phone.length > 20
-                    ? "O telefone deve ter no máximo 20 caracteres."
-                    : undefined)
-                }
-                errorId={errorId("phone")}
-              >
-                <Input
-                  id="partner-location-phone"
-                  data-field-path="phone"
-                  aria-invalid={Boolean(errors.phone) || phone.length > 20}
-                  aria-describedby={
-                    errors.phone || phone.length > 20
-                      ? errorId("phone")
-                      : undefined
-                  }
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    onClearError("phone");
-                  }}
-                />
-              </AdminFormField>
-              <AdminFormField
-                label="E-mail"
-                htmlFor="partner-location-email"
-                error={errors.email}
-                errorId={errorId("email")}
-              >
-                <Input
-                  id="partner-location-email"
-                  data-field-path="email"
-                  aria-invalid={Boolean(errors.email)}
-                  aria-describedby={errors.email ? errorId("email") : undefined}
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    onClearError("email");
-                  }}
-                />
-              </AdminFormField>
-              <AdminFormField
-                label="Website"
-                htmlFor="partner-location-website"
-                error={errors.website}
-                errorId={errorId("website")}
-              >
-                <Input
-                  id="partner-location-website"
-                  data-field-path="website"
-                  aria-invalid={Boolean(errors.website)}
-                  aria-describedby={
-                    errors.website ? errorId("website") : undefined
-                  }
-                  value={website}
-                  onChange={(e) => {
-                    setWebsite(e.target.value);
-                    onClearError("website");
-                  }}
-                />
-              </AdminFormField>
-            </div>
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/20 px-4 py-3">
-              <div className="min-w-0">
-                <AdminLabel className="mb-0">Visível no localizador</AdminLabel>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {isActive
-                    ? "Ativo. Coordenadas aproximadas aparecem identificadas no localizador público."
-                    : "Inativo. Fica oculto do localizador público."}
+                <p className="font-semibold text-foreground">
+                  Sugestão GeoNames · {preview.display_name}
+                </p>
+                <p className="mt-0.5 text-muted-foreground">
+                  Posição aproximada por{" "}
+                  {preview.precision === "POSTAL_CODE" ? "CEP" : "cidade"}.
+                  Revise antes de publicar.
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <StatusBadge status={isActive ? "ACTIVE" : "INACTIVE"} />
-                <Switch
-                  checked={isActive}
-                  onCheckedChange={setIsActive}
-                  aria-label="Alternar visibilidade no localizador"
-                />
-              </div>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/20 p-4">
-              <div className="mb-3 flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-muted-foreground" />
-                <AdminLabel className="mb-0">Coordenadas do mapa</AdminLabel>
-              </div>
-              <div className="grid gap-4">
-                <LocationMapPicker
-                  lat={lat}
-                  lng={lng}
-                  onLocationRequest={(nextLat, nextLng) =>
-                    setRequestedMapPosition({ lat: nextLat, lng: nextLng })
-                  }
-                />
-                {preview?.status === "FOUND" && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs">
-                    <div>
-                      <p className="font-semibold text-foreground">
-                        Sugestão GeoNames · {preview.display_name}
-                      </p>
-                      <p className="mt-0.5 text-muted-foreground">
-                        Posição aproximada por{" "}
-                        {preview.precision === "POSTAL_CODE" ? "CEP" : "cidade"}
-                        . Revise antes de publicar.
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setLat(preview.lat);
-                        setLng(preview.lng);
-                      }}
-                    >
-                      Usar sugestão
-                    </Button>
-                  </div>
-                )}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <AdminLabel>Latitude</AdminLabel>
-                    <Input
-                      type="text"
-                      inputMode="decimal"
-                      value={lat === null ? "" : formatCoordinate(lat)}
-                      {...inputErrorProps("lat")}
-                      onChange={(e) => applyCoordinates(e.target.value, "lat")}
-                      onPaste={(event) => {
-                        const pasted = event.clipboardData.getData("text");
-                        if (parseCoordinates(pasted).length >= 2) {
-                          event.preventDefault();
-                          applyCoordinates(pasted, "lat");
-                        }
-                      }}
-                      placeholder="-23.5505"
-                    />
-                  </div>
-                  <div>
-                    <AdminLabel>Longitude</AdminLabel>
-                    <Input
-                      type="text"
-                      inputMode="decimal"
-                      value={lng === null ? "" : formatCoordinate(lng)}
-                      {...inputErrorProps("lng")}
-                      onChange={(e) => applyCoordinates(e.target.value, "lng")}
-                      onPaste={(event) => {
-                        const pasted = event.clipboardData.getData("text");
-                        if (parseCoordinates(pasted).length >= 2) {
-                          event.preventDefault();
-                          applyCoordinates(pasted, "lng");
-                        }
-                      }}
-                      placeholder="-46.6333"
-                    />
-                  </div>
-                </div>
-                {locationChangedFromOriginal && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                    <span>
-                      Coordenadas alteradas em relação ao cadastro original.
-                    </span>
-                    <button
-                      type="button"
-                      className="font-semibold underline underline-offset-4 hover:no-underline"
-                      onClick={() => {
-                        setLat(location?.lat ?? null);
-                        setLng(location?.lng ?? null);
-                        setFormError(null);
-                      }}
-                    >
-                      Reverter coordenadas
-                    </button>
-                  </div>
-                )}
-                <AdminFieldError
-                  id={errorId("lat")}
-                  message={errors.lat ?? errors.lng ?? formError}
-                />
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-3">
-                {mapsUrl ? (
-                  <a
-                    href={mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    <ExternalLink className="size-3.5" />
-                    Abrir endereço no Google Maps
-                  </a>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Preencha o endereço para abrir no Google Maps e conferir as
-                    coordenadas.
-                  </p>
-                )}
-              </div>
-              <div className="mt-3 space-y-2">
-                {preview && preview.status !== "FOUND" && (
-                  <p className="text-xs text-muted-foreground">
-                    {preview.reason}
-                  </p>
-                )}
-                <div className="rounded-md bg-background/70 p-2.5 text-xs text-muted-foreground">
-                  <p className="font-medium text-foreground">
-                    Como copiar coordenadas exatas
-                  </p>
-                  <ol className="mt-1 list-decimal space-y-0.5 pl-4">
-                    <li>Abra o endereço no Google Maps.</li>
-                    <li>Clique com o botão direito no ponto correto.</li>
-                    <li>
-                      Cole o par em qualquer campo: os valores serão separados e
-                      normalizados automaticamente.
-                    </li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-          </DialogBody>
-          <DialogFooter className="gap-2 sm:gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={isPending || !canSave}
-            >
-              {isPending ? "Salvando..." : "Salvar como pendente"}
-            </Button>
-            {canConfirm && (
               <Button
                 type="button"
-                disabled={isPending}
-                onClick={(event) => handleSubmit(event, true)}
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setLat(preview.lat);
+                  setLng(preview.lng);
+                }}
               >
-                <CheckCircle2 className="size-4" />
-                Salvar e confirmar
+                Usar sugestão
               </Button>
-            )}
-          </DialogFooter>
+            </div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <AdminLabel>Latitude</AdminLabel>
+              <Input
+                type="text"
+                inputMode="decimal"
+                value={lat === null ? "" : formatCoordinate(lat)}
+                {...inputErrorProps("lat")}
+                onChange={(e) => applyCoordinates(e.target.value, "lat")}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData.getData("text");
+                  if (parseCoordinates(pasted).length >= 2) {
+                    event.preventDefault();
+                    applyCoordinates(pasted, "lat");
+                  }
+                }}
+                placeholder="-23.5505"
+              />
+            </div>
+            <div>
+              <AdminLabel>Longitude</AdminLabel>
+              <Input
+                type="text"
+                inputMode="decimal"
+                value={lng === null ? "" : formatCoordinate(lng)}
+                {...inputErrorProps("lng")}
+                onChange={(e) => applyCoordinates(e.target.value, "lng")}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData.getData("text");
+                  if (parseCoordinates(pasted).length >= 2) {
+                    event.preventDefault();
+                    applyCoordinates(pasted, "lng");
+                  }
+                }}
+                placeholder="-46.6333"
+              />
+            </div>
+          </div>
+          {locationChangedFromOriginal && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <span>
+                Coordenadas alteradas em relação ao cadastro original.
+              </span>
+              <button
+                type="button"
+                className="font-semibold underline underline-offset-4 hover:no-underline"
+                onClick={() => {
+                  setLat(location?.lat ?? null);
+                  setLng(location?.lng ?? null);
+                  setFormError(null);
+                }}
+              >
+                Reverter coordenadas
+              </button>
+            </div>
+          )}
+          <AdminFieldError
+            id={errorId("lat")}
+            message={errors.lat ?? errors.lng ?? formError}
+          />
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-3">
+          {mapsUrl ? (
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline"
+            >
+              <ExternalLink className="size-3.5" />
+              Abrir endereço no Google Maps
+            </a>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Preencha o endereço para abrir no Google Maps e conferir as
+              coordenadas.
+            </p>
+          )}
+        </div>
+        <div className="mt-3 space-y-2">
+          {preview && preview.status !== "FOUND" && (
+            <p className="text-xs text-muted-foreground">{preview.reason}</p>
+          )}
+          <div className="rounded-md bg-background/70 p-2.5 text-xs text-muted-foreground">
+            <p className="font-medium text-foreground">
+              Como copiar coordenadas exatas
+            </p>
+            <ol className="mt-1 list-decimal space-y-0.5 pl-4">
+              <li>Abra o endereço no Google Maps.</li>
+              <li>Clique com o botão direito no ponto correto.</li>
+              <li>
+                Cole o par em qualquer campo: os valores serão separados e
+                normalizados automaticamente.
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      <AdminPageLayout
+        footer={
+          <EditorFooter
+            onBack={onClose}
+            onPrimary={() => save(canConfirm)}
+            primaryLabel={
+              canConfirm ? "Salvar e confirmar" : "Salvar como pendente"
+            }
+            isPrimaryDisabled={isPending || !canSave}
+            isPrimaryLoading={isPending}
+            secondaryAction={
+              canConfirm
+                ? {
+                    key: "save-pending",
+                    label: "Salvar como pendente",
+                    onClick: () => save(false),
+                    disabled: !canSave,
+                  }
+                : undefined
+            }
+          />
+        }
+      >
+        <div className="mx-auto mb-5 w-full max-w-6xl">
+          <p className="text-xs font-medium text-muted-foreground">
+            {isRepresentative ? "Representantes" : "Assistências técnicas"}
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">{title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Cadastre os dados de contato e confira a localização antes de
+            publicar no localizador.
+          </p>
+        </div>
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit}
+          className="mx-auto w-full max-w-6xl pb-4"
+        >
+          <button type="submit" hidden disabled={isPending || !canSave}>
+            Salvar como pendente
+          </button>
+          <AdminFormSection className="w-full" raw>
+            <AdminFormSectionContent className="gap-5">
+              {fieldsContent}
+            </AdminFormSectionContent>
+          </AdminFormSection>
         </form>
-      </DialogContent>
+      </AdminPageLayout>
       <AdminConfirmDialog
         open={requestedMapPosition !== null}
         title="Alterar ponto no mapa?"
@@ -767,7 +796,7 @@ function PartnerLocationForm({
         }}
         onCancel={() => setRequestedMapPosition(null)}
       />
-    </Dialog>
+    </>
   );
 }
 
@@ -775,17 +804,27 @@ function PartnerLocationForm({
 
 interface ParceirosContentProps {
   activeType: PartnerLocationType;
+  editorMode?: "create" | string;
 }
 
-export function ParceirosContent({ activeType }: ParceirosContentProps) {
+export function ParceirosContent({
+  activeType,
+  editorMode,
+}: ParceirosContentProps) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const toast = useAdminToast();
   const formErrors = useApiFormErrors();
   const tab = TAB_CONFIG[activeType];
 
-  const { data: locations = [], isLoading } = useGetApiPartnerLocationsAdmin({
+  const locationsQuery = useGetApiPartnerLocationsAdmin({
     type: activeType,
   });
+  const locations = useMemo(
+    () => locationsQuery.data ?? [],
+    [locationsQuery.data],
+  );
+  const isLoading = locationsQuery.isLoading;
 
   const [query, setQuery] = useState("");
   const [stateFilter, setStateFilter] = useState("");
@@ -796,6 +835,10 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
     total: number;
   } | null>(null);
   const [page, setPage] = useState(1);
+  const partnerBasePath =
+    activeType === "REPRESENTATIVE"
+      ? "/admin/parceiros/representantes"
+      : "/admin/parceiros/assistencias";
 
   const states = useMemo(
     () =>
@@ -837,9 +880,19 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
     filtered.length > 0 &&
     filtered.every((location) => selectedIds.includes(location.id));
 
-  const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [editing, setEditing] = useState<PartnerLocation | undefined>();
+  const [editingState, setEditing] = useState<PartnerLocation | undefined>();
+  const editing =
+    editingState ??
+    (editorMode && editorMode !== "create"
+      ? locations.find((location) => location.id === editorMode)
+      : undefined);
+  const [pendingLocationConfirmation, setPendingLocationConfirmation] =
+    useState<{
+      id: string;
+      lat: number;
+      lng: number;
+    } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<
     PartnerLocation | undefined
   >();
@@ -852,6 +905,47 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
       queryKey: getGetApiPartnerLocationsAdminQueryKey(),
     });
   }
+
+  const confirmPendingLocationMutation = useMutation({
+    mutationFn: async ({
+      body,
+      confirmLocation,
+    }: {
+      body: PatchApiPartnerLocationsIdBody;
+      confirmLocation: boolean;
+    }) => {
+      if (!pendingLocationConfirmation)
+        throw new Error("Localização pendente ausente.");
+      const saved = await patchApiPartnerLocationsId(
+        pendingLocationConfirmation.id,
+        body,
+      );
+      if (confirmLocation && body.lat != null && body.lng != null) {
+        await putApiPartnerLocationsIdLocation(saved.id, {
+          lat: body.lat,
+          lng: body.lng,
+        });
+      }
+      return saved;
+    },
+    onSuccess: (_saved, { confirmLocation }) => {
+      setPendingLocationConfirmation(null);
+      invalidate();
+      closeForm();
+      toast.success(
+        confirmLocation
+          ? "Dados salvos e localização confirmada."
+          : _saved.location_verified
+            ? "Dados salvos. A localização permanece confirmada."
+            : "Dados salvos como pendentes.",
+      );
+    },
+    onError: (error) =>
+      toast.apiError(
+        error,
+        "Os dados já foram salvos. Tente confirmar a localização novamente.",
+      ),
+  });
 
   const createMutation = useMutation({
     mutationFn: async ({
@@ -869,14 +963,29 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
         body.lng !== null &&
         body.lng !== undefined
       ) {
-        await putApiPartnerLocationsIdLocation(saved.id, {
+        setPendingLocationConfirmation({
+          id: saved.id,
           lat: body.lat,
           lng: body.lng,
         });
+        try {
+          await putApiPartnerLocationsIdLocation(saved.id, {
+            lat: body.lat,
+            lng: body.lng,
+          });
+        } catch (error) {
+          throw Object.assign(
+            error instanceof Error
+              ? error
+              : new Error("Falha ao confirmar localização."),
+            { savedLocation: saved },
+          );
+        }
       }
       return saved;
     },
     onSuccess: () => {
+      setPendingLocationConfirmation(null);
       invalidate();
       closeForm();
       toast.success(
@@ -885,7 +994,19 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
     },
     onError: (error) => {
       formErrors.capture(error);
-      toast.apiError(error, `Não foi possível criar ${tab.noun}.`);
+      const savedLocation =
+        error instanceof Error && "savedLocation" in error
+          ? (error as Error & { savedLocation?: PartnerLocation }).savedLocation
+          : undefined;
+      if (savedLocation) {
+        setEditing(savedLocation);
+        toast.apiError(
+          error,
+          "Os dados foram salvos. A localização permanece pendente e pode ser confirmada ao tentar salvar novamente.",
+        );
+      } else {
+        toast.apiError(error, `Não foi possível criar ${tab.noun}.`);
+      }
     },
   });
 
@@ -1006,27 +1127,31 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
   });
 
   function openCreate() {
-    formErrors.clear();
-    setEditing(undefined);
-    setFormOpen(true);
+    router.push(`${partnerBasePath}/novo`);
   }
 
   function openEdit(location: PartnerLocation) {
-    formErrors.clear();
-    setEditing(location);
-    setFormOpen(true);
+    router.push(`${partnerBasePath}/${location.id}`);
   }
 
   function closeForm() {
-    setFormOpen(false);
-    setEditing(undefined);
-    formErrors.clear();
+    if (editorMode) {
+      router.push(partnerBasePath);
+      return;
+    }
   }
 
   function handleSave(
     data: PostApiPartnerLocationsBody,
     confirmLocation: boolean,
   ) {
+    if (pendingLocationConfirmation) {
+      confirmPendingLocationMutation.mutate({
+        body: data,
+        confirmLocation,
+      });
+      return;
+    }
     if (editing) {
       updateMutation.mutate({ id: editing.id, body: data, confirmLocation });
     } else {
@@ -1220,6 +1345,92 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
     query.trim() || stateFilter || mapStatusFilter,
   );
 
+  if (editorMode) {
+    if (editorMode !== "create" && !editing) {
+      if (locationsQuery.isError) {
+        return (
+          <AdminPageLayout>
+            <div
+              role="alert"
+              className="mx-auto max-w-xl rounded-lg border border-destructive/40 bg-card p-5"
+            >
+              <h1 className="font-semibold">
+                Não foi possível carregar{" "}
+                {activeType === "REPRESENTATIVE"
+                  ? "o representante"
+                  : "a assistência técnica"}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Verifique sua sessão e tente carregar os dados novamente.
+              </p>
+              <div className="mt-4 flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void locationsQuery.refetch()}
+                >
+                  Tentar novamente
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => router.push(partnerBasePath)}
+                >
+                  Voltar à lista
+                </Button>
+              </div>
+            </div>
+          </AdminPageLayout>
+        );
+      }
+      if (!isLoading && locationsQuery.isSuccess) {
+        return (
+          <AdminPageLayout>
+            <div className="mx-auto max-w-xl rounded-lg border bg-card p-5">
+              <h1 className="font-semibold">
+                {activeType === "REPRESENTATIVE"
+                  ? "Representante não encontrado"
+                  : "Assistência técnica não encontrada"}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                O registro pode ter sido removido ou você não tem acesso a ele.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-4"
+                onClick={() => router.push(partnerBasePath)}
+              >
+                Voltar à lista
+              </Button>
+            </div>
+          </AdminPageLayout>
+        );
+      }
+      return (
+        <AdminPageLayout>
+          <AdminFormSkeleton sections={4} />
+        </AdminPageLayout>
+      );
+    }
+    return (
+      <PartnerLocationForm
+        type={activeType}
+        location={editing}
+        onClose={closeForm}
+        onSave={handleSave}
+        isPending={
+          createMutation.isPending ||
+          updateMutation.isPending ||
+          confirmPendingLocationMutation.isPending
+        }
+        errors={formErrors.errors}
+        formMessage={formErrors.formMessage}
+        onClearError={formErrors.clear}
+      />
+    );
+  }
+
   return (
     <>
       <AdminPageLayout>
@@ -1307,19 +1518,6 @@ export function ParceirosContent({ activeType }: ParceirosContentProps) {
           }}
         />
       </AdminPageLayout>
-
-      {formOpen && (
-        <PartnerLocationForm
-          type={editing?.type ?? activeType}
-          location={editing}
-          onClose={closeForm}
-          onSave={handleSave}
-          isPending={createMutation.isPending || updateMutation.isPending}
-          errors={formErrors.errors}
-          formMessage={formErrors.formMessage}
-          onClearError={formErrors.clear}
-        />
-      )}
 
       {importOpen && (
         <ImportPartnersDialog

@@ -17,4 +17,14 @@ export type GetApiMessagesParams = {
    * @maximum 9007199254740991
    */
   offset?: number;
+  /**
+   * @maxLength 120
+   */
+  search?: string;
+  /**
+   * @minLength 1
+   * @maxLength 80
+   */
+  department?: string;
+  is_read?: boolean;
 };

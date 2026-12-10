@@ -45,6 +45,7 @@ function parseArguments(argv) {
   const options = { skipScan: false, skipStart: false, check: false };
   for (const argument of argv) {
     if (argument === "--check") options.check = true;
+    else if (argument === "--password") options.password = true;
     else if (argument === "--skip-scan") options.skipScan = true;
     else if (argument === "--skip-start") options.skipStart = true;
     else if (argument === "--up") options.up = true;
@@ -737,6 +738,20 @@ async function getProjectReport(project, credentials, analysis) {
 
 async function main() {
   const options = parseArguments(process.argv.slice(2));
+  if (options.password) {
+    const path = existsSync(credentialsPath) ? credentialsPath : legacyCredentialsPath;
+    let password;
+    try {
+      ({ password } = JSON.parse(readFileSync(path, "utf8")));
+    } catch {
+      throw new Error("Could not read local SonarQube credentials. Run pnpm sonar to initialize them.");
+    }
+    if (typeof password !== "string" || !password) {
+      throw new Error("The local SonarQube credentials file has no admin password.");
+    }
+    console.log(password);
+    return;
+  }
   if (options.check) {
     runLightweightCheck();
     return;

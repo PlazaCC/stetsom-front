@@ -9,11 +9,41 @@ type MockHandler = (
 ) => unknown | null;
 
 const HANDLERS: Record<string, MockHandler> = {
+  messages: messagesHandler,
   products: productsHandler,
   "products--admin": adminProductsHandler,
   "pages--home": sharedSocialFeedPageHandler,
   "pages--about": sharedSocialFeedPageHandler,
 };
+
+function messagesHandler(data: unknown, params: URLSearchParams) {
+  const payload = data as {
+    items?: {
+      name: string;
+      email: string;
+      subject: string;
+      message: string;
+      department: string;
+      is_read: boolean;
+    }[];
+    total?: number;
+  };
+  const search = params.get("search")?.trim().toLocaleLowerCase("pt-BR");
+  const department = params.get("department");
+  const isRead = params.get("is_read");
+  const items = (payload.items ?? []).filter(
+    (item) =>
+      (!department || item.department === department) &&
+      (isRead === null || item.is_read === (isRead === "true")) &&
+      (!search ||
+        [item.name, item.email, item.subject, item.message].some((value) =>
+          value.toLocaleLowerCase("pt-BR").includes(search),
+        )),
+  );
+  const limit = Math.min(Number(params.get("limit")) || 20, 200);
+  const offset = Math.max(Number(params.get("offset")) || 0, 0);
+  return { items: items.slice(offset, offset + limit), total: items.length };
+}
 
 function sharedSocialFeedPageHandler(
   data: unknown,
@@ -49,22 +79,27 @@ function getMockHealthDetails() {
     durationMs: 8,
     checks: [
       {
+        id: "cms-api",
         name: "Comunicação CMS → API",
         status: "verified",
         message: "O CMS conseguiu consultar a API.",
         details: "Resultado demonstrativo do modo de desenvolvimento.",
         checkedAt,
         durationMs: 2,
+        requiresAttention: false,
       },
       {
+        id: "database",
         name: "Banco de dados",
         status: "verified",
         message: "O banco de dados respondeu ao teste.",
         details: "Resultado demonstrativo do modo de desenvolvimento.",
         checkedAt,
         durationMs: 4,
+        requiresAttention: false,
       },
       {
+        id: "storage",
         name: "Armazenamento de arquivos",
         status: "configured",
         message: "O armazenamento está configurado.",
@@ -72,9 +107,32 @@ function getMockHealthDetails() {
           "A disponibilidade real não é verificada no modo de demonstração.",
         checkedAt: null,
         durationMs: null,
+        requiresAttention: false,
       },
     ],
+    attentionCount: 0,
   };
+}
+
+function getMockDepartmentSummary() {
+  const messages = loadMockData(["messages"]) as {
+    items?: { department: string; is_read: boolean }[];
+  } | null;
+  const summaries = new Map<
+    string,
+    { department: string; total: number; unread: number }
+  >();
+  for (const message of messages?.items ?? []) {
+    const summary = summaries.get(message.department) ?? {
+      department: message.department,
+      total: 0,
+      unread: 0,
+    };
+    summary.total += 1;
+    if (!message.is_read) summary.unread += 1;
+    summaries.set(message.department, summary);
+  }
+  return [...summaries.values()];
 }
 
 function readFixture(key: string) {
@@ -87,6 +145,7 @@ export function handleMockRequest(
 ): unknown | null {
   const key = segments.join("--");
   if (key === "health--details") return getMockHealthDetails();
+  if (key === "messages--department-summary") return getMockDepartmentSummary();
   if (key === "health--summary") {
     return {
       _mock: true,

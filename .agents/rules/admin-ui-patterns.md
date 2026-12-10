@@ -8,6 +8,9 @@ applyTo: 'src/app/admin/**/*.tsx, src/components/ui/**/*.tsx'
 ## Settings Pages and Shell Metadata
 
 - Configuration pages are reached through the admin submenu. Do not repeat that navigation with route tabs.
+- Use sidebar groups for sibling CMS routes and breadcrumbs for hierarchy and return context. Tabs are reserved for in-page state such as wizard steps, locale selection, or alternate views of the same content.
+- Keep only one sidebar group expanded; opening another group collapses the previous one, and navigation opens only the group containing the current route.
+- Give every sidebar group and every route item its own page-relevant Lucide icon in `src/app/admin/_components/admin-navigation.ts`. Keep the icon decorative (the visible label remains the accessible name), use a consistent `size-4 shrink-0`, and do not leave iconless submenu links.
 - Give each settings route its own concise title and a matching icon in `src/lib/cms/config.ts`; the shell uses this metadata for the page heading and breadcrumb.
 - Keep settings breadcrumbs consistent: `Dashboard > Configurações > Página atual`. The `/admin/configuracoes` root keeps `Dashboard > Configurações`.
 - Add a one-line header description only when it adds context beyond the title. Remove duplicate introductory copy from the page body, and avoid repeating the page title in its first section heading.

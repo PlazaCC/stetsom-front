@@ -16,4 +16,9 @@ export type GetHealthDetails200 = {
    */
   durationMs: number;
   checks: GetHealthDetails200ChecksItem[];
+  /**
+   * @minimum 0
+   * @maximum 9007199254740991
+   */
+  attentionCount: number;
 };

@@ -17,17 +17,6 @@ vi.mock("./admin-route-meta", () => ({
   useHeaderStepTabs: () => state.stepTabs,
   useHeaderToolbar: () => null,
 }));
-vi.mock("./crud/admin-tabs", () => ({
-  AdminTabs: ({ items }: { items: { href: string; label: string }[] }) => (
-    <nav aria-label="Navegação de produtos">
-      {items.map((item) => (
-        <a key={item.href} href={item.href}>
-          {item.label}
-        </a>
-      ))}
-    </nav>
-  ),
-}));
 vi.mock("./crud/admin-wizard-tabs", () => ({
   AdminWizardTabs: ({
     tabs,
@@ -78,15 +67,16 @@ describe("AdminShellHeader", () => {
     );
   });
 
-  it("shows route tabs when the active route config provides them", () => {
+  it("uses the breadcrumb instead of route tabs for sibling pages", () => {
     state.pathname = "/admin/mensagens/contatos";
     render(<AdminShellHeader />);
     expect(
-      screen.getByRole("navigation", { name: "Navegação de produtos" }),
+      screen.getByRole("navigation", { name: "Breadcrumb" }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /Navegação/ })).toBeNull();
   });
 
-  it("prefers stateful wizard tabs over route tabs and forwards step selection", () => {
+  it("shows stateful wizard tabs and forwards step selection", () => {
     state.pathname = "/admin/mensagens/contatos";
     const onSelect = vi.fn();
     state.stepTabs = { steps: ["Geral", "Mídia"], activeIndex: 0, onSelect };
@@ -95,9 +85,6 @@ describe("AdminShellHeader", () => {
     expect(
       screen.getByRole("navigation", { name: "Etapas do editor" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("navigation", { name: "Navegação de produtos" }),
-    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mídia" }));
     expect(onSelect).toHaveBeenCalledWith(1);
   });

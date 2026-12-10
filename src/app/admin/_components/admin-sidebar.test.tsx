@@ -67,6 +67,48 @@ describe("AdminSidebar", () => {
     );
   });
 
+  it("uses one sidebar group for partner destinations and keeps it open on editor routes", () => {
+    state.pathname = "/admin/parceiros/assistencias/novo";
+    render(<AdminSidebar />);
+
+    expect(screen.getByRole("button", { name: "Parceiros" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(
+      screen.getByRole("link", { name: "Assist. Técnicas" }),
+    ).toHaveAttribute("href", "/admin/parceiros/assistencias");
+    expect(
+      screen.getByRole("link", { name: "Representantes" }),
+    ).toHaveAttribute("href", "/admin/parceiros/representantes");
+    expect(
+      screen.queryByRole("link", { name: "Contatos" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("closes the previous group when another opens and follows route navigation", () => {
+    const { rerender } = render(<AdminSidebar />);
+    fireEvent.click(screen.getByRole("button", { name: "Configurações" }));
+
+    expect(
+      screen.getByRole("button", { name: "Configurações" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Catálogo" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    state.pathname = "/admin/parceiros/representantes";
+    rerender(<AdminSidebar />);
+    expect(screen.getByRole("button", { name: "Parceiros" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: "Configurações" }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("hides admin-only routes from editors using the API role", () => {
     state.role = "EDITOR";
     render(<AdminSidebar />);
@@ -82,7 +124,7 @@ describe("AdminSidebar", () => {
       screen.queryByRole("link", { name: "Usuários" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Parceiros" }),
+      screen.queryByRole("button", { name: "Parceiros" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Integrações de Analytics" }),
@@ -90,6 +132,24 @@ describe("AdminSidebar", () => {
     expect(
       screen.queryByRole("link", { name: "Privacidade e cookies" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("places users before system health at the end of settings navigation", () => {
+    state.role = "SUPER_ADMIN";
+    state.pathname = "/admin/saude";
+    render(<AdminSidebar />);
+
+    const links = screen.getAllByRole("link");
+    const userIndex = links.findIndex(
+      (link) => link.textContent === "Usuários",
+    );
+    const healthIndex = links.findIndex(
+      (link) => link.textContent === "Saúde do sistema",
+    );
+
+    expect(userIndex).toBeGreaterThan(-1);
+    expect(healthIndex).toBeGreaterThan(userIndex);
+    expect(links[healthIndex]).toHaveAttribute("href", "/admin/saude");
   });
 
   it("closes mobile navigation from the scrim and links and logs out", async () => {

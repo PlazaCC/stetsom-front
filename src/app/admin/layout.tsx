@@ -8,7 +8,7 @@ export default function AdminLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <QueryProvider>
-      <div className="cms">
+      <div className="cms cms-shell">
         <AdminShell>{children}</AdminShell>
         <Toaster />
       </div>

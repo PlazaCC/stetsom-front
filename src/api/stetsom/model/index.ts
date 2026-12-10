@@ -197,6 +197,7 @@ export * from "./getApiLegalPagesPublicParams";
 export * from "./getApiLegalPagesPublicSlugParams";
 export * from "./getApiLibraryParams";
 export * from "./getApiLibraryType";
+export * from "./getApiMessagesDepartmentSummary200Item";
 export * from "./getApiMessagesParams";
 export * from "./getApiPagesSlug200";
 export * from "./getApiPagesSlug200BlocksItem";

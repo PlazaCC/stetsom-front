@@ -19,7 +19,7 @@ describe("AdminRouteLoading", () => {
 
   it.each([
     "/admin/categorias/123",
-    "/admin/categorias/123/templates/456",
+    "/admin/templates/456",
     "/admin/linhas/123",
   ])("shows the editor for %s", (pathname) => {
     vi.mocked(usePathname).mockReturnValue(pathname);

@@ -21,6 +21,7 @@ import type {
 import type {
   ApiErrorPayload,
   ContactMessagesPayload,
+  GetApiMessagesDepartmentSummary200Item,
   GetApiMessagesParams,
   PatchApiMessagesId200,
 } from "../../model";
@@ -154,6 +155,152 @@ export function useGetApiMessages<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getGetApiMessagesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Summarize messages by department
+ */
+export const getApiMessagesDepartmentSummary = (signal?: AbortSignal) => {
+  return orvalClient<GetApiMessagesDepartmentSummary200Item[]>({
+    url: `/api/messages/department-summary`,
+    method: "GET",
+    signal,
+  });
+};
+
+export const getGetApiMessagesDepartmentSummaryQueryKey = () => {
+  return [`/api/messages/department-summary`] as const;
+};
+
+export const getGetApiMessagesDepartmentSummaryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+  TError = ApiErrorPayload,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+      TError,
+      TData
+    >
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetApiMessagesDepartmentSummaryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>
+  > = ({ signal }) => getApiMessagesDepartmentSummary(signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiMessagesDepartmentSummaryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>
+>;
+export type GetApiMessagesDepartmentSummaryQueryError = ApiErrorPayload;
+
+export function useGetApiMessagesDepartmentSummary<
+  TData = Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+  TError = ApiErrorPayload,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetApiMessagesDepartmentSummary<
+  TData = Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetApiMessagesDepartmentSummary<
+  TData = Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Summarize messages by department
+ */
+
+export function useGetApiMessagesDepartmentSummary<
+  TData = Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiMessagesDepartmentSummary>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetApiMessagesDepartmentSummaryQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

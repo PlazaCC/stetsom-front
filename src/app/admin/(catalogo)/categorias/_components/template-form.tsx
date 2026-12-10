@@ -16,7 +16,10 @@ import type {
   TemplateGroupInput,
 } from "@/api/stetsom/model";
 import { AdminFormSection } from "@/app/admin/_components/crud/admin-form-section";
-import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import {
+  AdminLabel,
+  AdminSelect,
+} from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import {
   AdminEditorFooterSkeleton,
@@ -39,6 +42,7 @@ import {
 } from "@/components/ui/select";
 import { useAdminToast } from "@/hooks/use-admin-toast";
 import { useApiFormErrors } from "@/lib/forms/api-form-errors";
+import { AdminFormField } from "@/app/admin/_components/crud/admin-form-field";
 import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, X } from "lucide-react";
@@ -93,7 +97,7 @@ export function TemplateForm({
 
   return (
     <TemplateFormInner
-      categoryId={categoryId}
+      categoryId={template?.category_id ?? categoryId}
       templateId={templateId}
       isEdit={isEdit}
       initialName={template?.name ?? { pt: "" }}
@@ -135,15 +139,16 @@ function TemplateFormInner({
   const { data: allAttributes = [] } = useGetApiAttributes();
   const { data: allGroups = [] } = useGetApiAttributeGroups();
   const { data: categories = [] } = useGetApiCategoriesAdmin();
+  const [selectedCategoryId, setSelectedCategoryId] = useState(categoryId);
   const categoryName =
-    categories.find((c) => c.id === categoryId)?.name.pt ?? "Categoria";
+    categories.find((c) => c.id === selectedCategoryId)?.name.pt ?? "Categoria";
 
   const [name, setName] = useState<I18nString>(initialName);
   const [groups, setGroups] = useState<EditorGroup[]>(initialGroups);
   const [isDirty, setIsDirty] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const backHref = `/admin/categorias/${categoryId}`;
+  const backHref = "/admin/templates";
 
   // An attribute sits in exactly one group, so the pickers only offer the
   // attributes and groups not placed yet.
@@ -202,7 +207,11 @@ function TemplateFormInner({
 
   const createMutation = useMutation({
     mutationFn: (payload: TemplateGroupInput[]) =>
-      postApiTemplates({ name, category_id: categoryId, groups: payload }),
+      postApiTemplates({
+        name,
+        category_id: selectedCategoryId,
+        groups: payload,
+      }),
     onSuccess: () => completeSave("Template criado"),
     onError: (error) =>
       reportSaveError(error, "Não foi possível criar o template"),
@@ -210,7 +219,11 @@ function TemplateFormInner({
 
   const updateMutation = useMutation({
     mutationFn: (payload: TemplateGroupInput[]) =>
-      patchApiTemplatesId(templateId as string, { name, groups: payload }),
+      patchApiTemplatesId(templateId as string, {
+        name,
+        category_id: selectedCategoryId,
+        groups: payload,
+      }),
     onSuccess: () => completeSave("Template salvo"),
     onError: (error) =>
       reportSaveError(error, "Não foi possível salvar o template"),
@@ -231,6 +244,7 @@ function TemplateFormInner({
   }
 
   function handleSave() {
+    if (!selectedCategoryId || isPending) return;
     const empty = groups.find((g) => g.attribute_ids.length === 0);
     if (empty) {
       toast.error(
@@ -266,6 +280,7 @@ function TemplateFormInner({
   }
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const categoryError = formErrors.get("category_id");
 
   return (
     <AdminPageLayout
@@ -287,6 +302,7 @@ function TemplateFormInner({
           onPrimary={handleSave}
           primaryLabel={isPending ? "Salvando..." : "Salvar"}
           isPrimaryLoading={isPending}
+          isPrimaryDisabled={!selectedCategoryId}
         />
       }
     >
@@ -303,12 +319,36 @@ function TemplateFormInner({
           }}
           className="space-y-4"
         >
-          <div>
-            <AdminLabel>Categoria</AdminLabel>
-            <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground">
-              {categoryName}
-            </p>
-          </div>
+          <AdminFormField
+            label="Categoria"
+            required
+            htmlFor="template-category"
+            error={categoryError}
+            errorId="template-category-error"
+          >
+            <AdminSelect
+              id="template-category"
+              name="category_id"
+              required
+              aria-invalid={Boolean(categoryError)}
+              aria-describedby={
+                categoryError ? "template-category-error" : undefined
+              }
+              value={selectedCategoryId}
+              onChange={(event) => {
+                setSelectedCategoryId(event.target.value);
+                formErrors.clear("category_id");
+                setIsDirty(true);
+              }}
+            >
+              <option value="">Selecione uma categoria</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name.pt}
+                </option>
+              ))}
+            </AdminSelect>
+          </AdminFormField>
           <I18nInput
             label="Nome"
             required

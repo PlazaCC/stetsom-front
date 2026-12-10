@@ -2,7 +2,9 @@ import {
   Archive,
   BarChart2,
   Activity,
+  Building,
   Building2,
+  Cookie,
   Clock,
   FileText,
   Home,
@@ -12,11 +14,14 @@ import {
   Layers,
   ListChecks,
   Mail,
+  Palette,
   Package,
   Scale,
   Settings,
+  Share2,
   Tags,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,7 +30,7 @@ export type AdminRole = "EDITOR" | "ADMIN" | "SUPER_ADMIN";
 export interface NavLeaf {
   href: string;
   label: string;
-  icon?: LucideIcon;
+  icon: LucideIcon;
   exact?: boolean;
   dashboardShortcut?: boolean;
   roles?: readonly AdminRole[];
@@ -115,25 +120,25 @@ export const MAIN_NAV: NavNode[] = [
     href: "/admin/parceiros",
     label: "Parceiros",
     icon: Building2,
-    dashboardShortcut: true,
     roles: ["ADMIN", "SUPER_ADMIN"],
+    children: [
+      {
+        href: "/admin/parceiros/representantes",
+        label: "Representantes",
+        icon: Building2,
+        dashboardShortcut: true,
+      },
+      {
+        href: "/admin/parceiros/assistencias",
+        label: "Assist. Técnicas",
+        icon: Wrench,
+        dashboardShortcut: true,
+      },
+    ],
   },
 ];
 
 export const BOTTOM_NAV: NavNode[] = [
-  {
-    href: "/admin/saude",
-    label: "Saúde do sistema",
-    icon: Activity,
-    roles: ["ADMIN", "SUPER_ADMIN"],
-  },
-  {
-    href: "/admin/usuarios",
-    label: "Usuários",
-    icon: Users,
-    dashboardShortcut: true,
-    roles: ["SUPER_ADMIN"],
-  },
   {
     href: "/admin/historico",
     label: "Histórico",
@@ -144,7 +149,19 @@ export const BOTTOM_NAV: NavNode[] = [
     href: "/admin/mensagens",
     label: "Central de contato",
     icon: Mail,
-    dashboardShortcut: true,
+    children: [
+      {
+        href: "/admin/mensagens/contatos",
+        label: "Contatos",
+        icon: Mail,
+        dashboardShortcut: true,
+      },
+      {
+        href: "/admin/mensagens/departamentos",
+        label: "Departamentos",
+        icon: Building2,
+      },
+    ],
   },
   {
     href: "/admin/configuracoes",
@@ -154,28 +171,46 @@ export const BOTTOM_NAV: NavNode[] = [
       {
         href: "/admin/configuracoes/identidade-visual",
         label: "Identidade visual",
+        icon: Palette,
         dashboardShortcut: true,
       },
       {
         href: "/admin/configuracoes/empresa",
         label: "Empresa",
+        icon: Building,
         dashboardShortcut: true,
       },
       {
         href: "/admin/configuracoes/redes-sociais",
         label: "Redes sociais",
+        icon: Share2,
         dashboardShortcut: true,
       },
       {
         href: "/admin/configuracoes/analytics",
         label: "Integrações de Analytics",
+        icon: BarChart2,
         dashboardShortcut: true,
         roles: ["ADMIN", "SUPER_ADMIN"],
       },
       {
         href: "/admin/configuracoes/privacidade",
         label: "Privacidade e cookies",
+        icon: Cookie,
         dashboardShortcut: true,
+        roles: ["ADMIN", "SUPER_ADMIN"],
+      },
+      {
+        href: "/admin/usuarios",
+        label: "Usuários",
+        icon: Users,
+        dashboardShortcut: true,
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        href: "/admin/saude",
+        label: "Saúde do sistema",
+        icon: Activity,
         roles: ["ADMIN", "SUPER_ADMIN"],
       },
     ],

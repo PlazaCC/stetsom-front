@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   apiError: vi.fn(),
   capture: vi.fn(),
   clear: vi.fn(),
+  categoryError: undefined as string | undefined,
 }));
 
 vi.mock("@/api/stetsom", () => ({
@@ -68,7 +69,8 @@ vi.mock("@/lib/forms/api-form-errors", () => ({
     errors: {},
     capture: mocks.capture,
     clear: mocks.clear,
-    get: () => undefined,
+    get: (field: string) =>
+      field === "category_id" ? mocks.categoryError : undefined,
   }),
 }));
 vi.mock("@/app/admin/_components/crud/admin-page-layout", () => ({
@@ -106,24 +108,29 @@ vi.mock("@/app/admin/_components/crud/admin-input", () => ({
   AdminLabel: ({ children }: { children: React.ReactNode }) => (
     <span>{children}</span>
   ),
+  AdminSelect: (props: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+    <select {...props} />
+  ),
 }));
 vi.mock("@/app/admin/_components/crud/editor-footer", () => ({
   EditorFooter: ({
     onBack,
     onPrimary,
     primaryLabel,
+    isPrimaryDisabled,
     deleteAction,
   }: {
     onBack: () => void;
     onPrimary: () => void;
     primaryLabel: string;
+    isPrimaryDisabled?: boolean;
     deleteAction?: { label: string; onConfirm: () => void };
   }) => (
     <footer>
       <button type="button" onClick={onBack}>
         Voltar
       </button>
-      <button type="button" onClick={onPrimary}>
+      <button type="button" onClick={onPrimary} disabled={isPrimaryDisabled}>
         {primaryLabel}
       </button>
       {deleteAction && (
@@ -268,6 +275,7 @@ const template: Template = {
 };
 
 beforeEach(() => {
+  mocks.categoryError = undefined;
   mocks.templates = [];
   mocks.loading = false;
   mocks.attributes = [
@@ -297,6 +305,28 @@ beforeEach(() => {
 });
 
 describe("TemplateForm", () => {
+  it("associates a rejected category change with the selector", () => {
+    mocks.categoryError = "Este template tem produtos vinculados.";
+    render(<TemplateForm mode="create" categoryId="category-1" />);
+    const category = screen.getByRole("combobox");
+    expect(category).toHaveAccessibleDescription(mocks.categoryError);
+    expect(category).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(category, { target: { value: "" } });
+    expect(mocks.clear).toHaveBeenCalledWith("category_id");
+  });
+
+  it("requires a category before saving a new template", () => {
+    render(<TemplateForm mode="create" categoryId="" />);
+    const save = screen.getByRole("button", { name: "Salvar" });
+    expect(save).toBeDisabled();
+    const category = screen.getByRole("combobox");
+    fireEvent.change(category, { target: { value: "category-1" } });
+    expect(save).toBeEnabled();
+    fireEvent.change(category, { target: { value: "" } });
+    expect(save).toBeDisabled();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
   it("waits for edit data and explains when the template cannot be found", () => {
     mocks.loading = true;
     const view = render(
@@ -346,7 +376,7 @@ describe("TemplateForm", () => {
     );
     expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["templates"] });
     expect(mocks.success).toHaveBeenCalledWith("Template criado");
-    expect(mocks.push).toHaveBeenCalledWith("/admin/categorias/category-1");
+    expect(mocks.push).toHaveBeenCalledWith("/admin/templates");
   });
 
   it("hydrates groups and attributes in saved order, enables export until edits, and updates the template", async () => {
@@ -384,7 +414,10 @@ describe("TemplateForm", () => {
     await waitFor(() =>
       expect(mocks.update).toHaveBeenCalledWith(
         "template-1",
-        expect.objectContaining({ name: { pt: "Nova saída", en: "Output" } }),
+        expect.objectContaining({
+          name: { pt: "Nova saída", en: "Output" },
+          category_id: "category-1",
+        }),
       ),
     );
     expect(mocks.success).toHaveBeenCalledWith("Template salvo");
@@ -425,6 +458,7 @@ describe("TemplateForm", () => {
     await waitFor(() =>
       expect(mocks.update).toHaveBeenCalledWith("template-1", {
         name: template.name,
+        category_id: "category-1",
         groups: [
           {
             group_id: "group-2",
@@ -518,7 +552,7 @@ describe("TemplateForm", () => {
     );
     expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["templates"] });
     expect(mocks.deleted).toHaveBeenCalledWith("Saída");
-    expect(mocks.push).toHaveBeenCalledWith("/admin/categorias/category-1");
+    expect(mocks.push).toHaveBeenCalledWith("/admin/templates");
   });
 
   it("deletes an edited template and reports API failures", async () => {

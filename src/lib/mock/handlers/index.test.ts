@@ -37,3 +37,38 @@ describe("shared social feed mock pages", () => {
     },
   );
 });
+
+describe("message mock filtering", () => {
+  it("filters and paginates before reporting the total", () => {
+    loadMockData.mockImplementation((segments: string[]) =>
+      segments.join("--") === "messages"
+        ? {
+            items: [
+              {
+                name: "Ana",
+                email: "ana@example.com",
+                subject: "Ajuda",
+                message: "Oi",
+                department: "vendas",
+                is_read: false,
+              },
+              {
+                name: "Bia",
+                email: "bia@example.com",
+                subject: "Pedido",
+                message: "Olá",
+                department: "suporte",
+                is_read: true,
+              },
+            ],
+          }
+        : null,
+    );
+    expect(
+      handleMockRequest(
+        ["messages"],
+        new URLSearchParams("department=vendas&is_read=false&limit=1&offset=0"),
+      ),
+    ).toEqual({ items: [expect.objectContaining({ name: "Ana" })], total: 1 });
+  });
+});
