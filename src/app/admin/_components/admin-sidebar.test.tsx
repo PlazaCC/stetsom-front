@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
-  pathname: "/admin/produtos",
+  pathname: "/painel-web/produtos",
   role: "ADMIN",
 }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -41,7 +41,7 @@ import { AdminSidebar } from "./admin-sidebar";
 
 describe("AdminSidebar", () => {
   beforeEach(() => {
-    state.pathname = "/admin/produtos";
+    state.pathname = "/painel-web/produtos";
     state.role = "ADMIN";
     router.push.mockReset();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
@@ -63,12 +63,12 @@ describe("AdminSidebar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Catálogo" }));
     expect(screen.getByRole("link", { name: "Categorias" })).toHaveAttribute(
       "href",
-      "/admin/categorias",
+      "/painel-web/categorias",
     );
   });
 
   it("uses one sidebar group for partner destinations and keeps it open on editor routes", () => {
-    state.pathname = "/admin/parceiros/assistencias/novo";
+    state.pathname = "/painel-web/parceiros/assistencias/novo";
     render(<AdminSidebar />);
 
     expect(screen.getByRole("button", { name: "Parceiros" })).toHaveAttribute(
@@ -77,10 +77,10 @@ describe("AdminSidebar", () => {
     );
     expect(
       screen.getByRole("link", { name: "Assist. Técnicas" }),
-    ).toHaveAttribute("href", "/admin/parceiros/assistencias");
+    ).toHaveAttribute("href", "/painel-web/parceiros/assistencias");
     expect(
       screen.getByRole("link", { name: "Representantes" }),
-    ).toHaveAttribute("href", "/admin/parceiros/representantes");
+    ).toHaveAttribute("href", "/painel-web/parceiros/representantes");
     expect(
       screen.queryByRole("link", { name: "Contatos" }),
     ).not.toBeInTheDocument();
@@ -98,7 +98,7 @@ describe("AdminSidebar", () => {
       "false",
     );
 
-    state.pathname = "/admin/parceiros/representantes";
+    state.pathname = "/painel-web/parceiros/representantes";
     rerender(<AdminSidebar />);
     expect(screen.getByRole("button", { name: "Parceiros" })).toHaveAttribute(
       "aria-expanded",
@@ -136,7 +136,7 @@ describe("AdminSidebar", () => {
 
   it("places users before system health at the end of settings navigation", () => {
     state.role = "SUPER_ADMIN";
-    state.pathname = "/admin/saude";
+    state.pathname = "/painel-web/saude";
     render(<AdminSidebar />);
 
     const links = screen.getAllByRole("link");
@@ -149,7 +149,7 @@ describe("AdminSidebar", () => {
 
     expect(userIndex).toBeGreaterThan(-1);
     expect(healthIndex).toBeGreaterThan(userIndex);
-    expect(links[healthIndex]).toHaveAttribute("href", "/admin/saude");
+    expect(links[healthIndex]).toHaveAttribute("href", "/painel-web/saude");
   });
 
   it("closes mobile navigation from the scrim and links and logs out", async () => {
@@ -169,6 +169,6 @@ describe("AdminSidebar", () => {
         method: "POST",
       }),
     );
-    expect(router.push).toHaveBeenCalledWith("/admin/login");
+    expect(router.push).toHaveBeenCalledWith("/painel-web/login");
   });
 });

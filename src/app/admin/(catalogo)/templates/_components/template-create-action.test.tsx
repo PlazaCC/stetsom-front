@@ -10,6 +10,6 @@ describe("TemplateCreateAction", () => {
   it("opens the template editor directly", () => {
     render(<TemplateCreateAction />);
     fireEvent.click(screen.getByRole("button", { name: "Novo template" }));
-    expect(router.push).toHaveBeenCalledWith("/admin/templates/novo");
+    expect(router.push).toHaveBeenCalledWith("/painel-web/templates/novo");
   });
 });

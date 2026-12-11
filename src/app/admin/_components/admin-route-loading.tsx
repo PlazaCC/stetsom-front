@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { internalAdminPath } from "@/lib/admin-url";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import {
   AdminAnalyticsSkeleton,
@@ -37,8 +38,17 @@ function isEditorRoute(pathname: string) {
 }
 
 export function AdminRouteLoading() {
-  const pathname = usePathname() ?? "/admin";
-  if (pathname === "/admin/login") return <AdminLoginSkeleton />;
+  const pathname = internalAdminPath(usePathname() ?? "/admin");
+  if (
+    [
+      "/admin/login",
+      "/admin/setup",
+      "/admin/esqueci-senha",
+      "/admin/redefinir-senha",
+      "/admin/ativar-conta",
+    ].includes(pathname)
+  )
+    return <AdminLoginSkeleton />;
   if (pathname.startsWith("/admin/biblioteca")) {
     return (
       <AdminLibraryRouteSkeleton

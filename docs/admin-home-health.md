@@ -37,5 +37,6 @@ Quando uma consulta falhar, o estado deve ser “Não foi possível verificar”
 
 - Exibir sempre os últimos 12 meses em um único gráfico compacto, sem seletor de datas, filtro por clique ou KPIs duplicados.
 - Mostrar acessos e produtos vistos no mesmo gráfico mensal, com legenda, valores destacados no mês mais recente e tooltip com os valores do mês.
-- A exploração detalhada e os filtros permanecem na rota `/admin/analytics`.
+- A exploração detalhada e os filtros permanecem em `/{ADMIN_SLUG}/analytics`
+  (por padrão, `/painel-web/analytics`).
 - Datas da API são instantes UTC; rótulos devem ser formatados em pt-BR sem deslocar o dia por conversão de fuso.

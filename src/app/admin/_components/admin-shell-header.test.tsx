@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
-  pathname: "/admin/produtos/sku-42",
+  pathname: "/painel-web/produtos/sku-42",
   labels: {} as Record<string, string>,
   stepTabs: null as {
     steps: string[];
@@ -45,14 +45,14 @@ vi.mock("./crud/admin-wizard-tabs", () => ({
 import { AdminShellHeader } from "./admin-shell-header";
 
 beforeEach(() => {
-  state.pathname = "/admin/produtos/sku-42";
+  state.pathname = "/painel-web/produtos/sku-42";
   state.labels = {};
   state.stepTabs = null;
 });
 
 describe("AdminShellHeader", () => {
   it("shows a runtime product title and hierarchical breadcrumb", () => {
-    state.labels = { "/admin/produtos/sku-42": "Amplificador 800W" };
+    state.labels = { "/painel-web/produtos/sku-42": "Amplificador 800W" };
     render(<AdminShellHeader className="editor-header" />);
 
     expect(
@@ -61,14 +61,17 @@ describe("AdminShellHeader", () => {
     expect(
       screen.getByRole("navigation", { name: "Breadcrumb" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Breadcrumb" }),
+    ).toHaveTextContent("Amplificador 800W");
     expect(screen.getByRole("link", { name: "Produtos" })).toHaveAttribute(
       "href",
-      "/admin/produtos",
+      "/painel-web/produtos",
     );
   });
 
   it("uses the breadcrumb instead of route tabs for sibling pages", () => {
-    state.pathname = "/admin/mensagens/contatos";
+    state.pathname = "/painel-web/mensagens/contatos";
     render(<AdminShellHeader />);
     expect(
       screen.getByRole("navigation", { name: "Breadcrumb" }),
@@ -77,7 +80,7 @@ describe("AdminShellHeader", () => {
   });
 
   it("shows stateful wizard tabs and forwards step selection", () => {
-    state.pathname = "/admin/mensagens/contatos";
+    state.pathname = "/painel-web/mensagens/contatos";
     const onSelect = vi.fn();
     state.stepTabs = { steps: ["Geral", "Mídia"], activeIndex: 0, onSelect };
     render(<AdminShellHeader />);
@@ -90,7 +93,7 @@ describe("AdminShellHeader", () => {
   });
 
   it("renders nothing for unmapped admin routes", () => {
-    state.pathname = "/admin/nao-existe";
+    state.pathname = "/painel-web/nao-existe";
     const { container } = render(<AdminShellHeader />);
     expect(container).toBeEmptyDOMElement();
   });

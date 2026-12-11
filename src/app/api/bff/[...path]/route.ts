@@ -11,6 +11,7 @@
  * dedicated /api/auth/* routes that manage the HttpOnly cookies.
  */
 import { handleMockRequest } from "@/lib/mock/handlers";
+import type { PostApiUsersInvitations200 } from "@/api/stetsom/model";
 import {
   getCmsApiBaseUrl,
   sanitizeUpstreamError,
@@ -40,6 +41,7 @@ async function handle(
 ): Promise<NextResponse> {
   try {
     const { path } = await ctx.params;
+    const isInvitation = path[0] === "users" && path[1] === "invitations";
 
     // Reject path traversal
     if (path.some((seg) => seg === ".." || seg === ".")) {
@@ -63,6 +65,20 @@ async function handle(
           },
           { status: 404 },
         );
+      }
+      if (isInvitation) {
+        if (request.method === "POST" && path.length === 2) {
+          const invitation: PostApiUsersInvitations200 = {
+            activationUrl: "https://example.invalid/painel-web/ativar-conta",
+            expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+          };
+          return NextResponse.json(invitation, {
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
+        if (request.method === "DELETE" && path.length === 3) {
+          return new NextResponse(null, { status: 204 });
+        }
       }
       // Mutations are no-ops in mock mode so the UI doesn't show error toasts.
       return NextResponse.json({ _mock: true }, { status: 200 });
@@ -170,6 +186,7 @@ async function handle(
       const v = upstream.headers.get(h);
       if (v) response.headers.set(h, v);
     }
+    if (isInvitation) response.headers.set("Cache-Control", "no-store");
     return response;
   } catch (error) {
     return toErrorResponse(error);

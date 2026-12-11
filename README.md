@@ -14,6 +14,11 @@ Corporate website and admin CMS for [Stetsom](https://stetsom.com.br).
 
 ## Getting Started
 
+For a complete local setup, follow [Develop Environment Setup](./docs/DEPLOY-DEVELOP.md).
+If you use the local API, prepare MongoDB and Mailpit with
+`stetsom-api/docs/DEVELOPMENT-SETUP-WINDOWS.md` (or the API README on other
+platforms) before starting this app.
+
 ```bash
 pnpm install
 pnpm dev
@@ -92,7 +97,7 @@ an explicit local fallback and must not receive new behavior.
 The API and frontend share the local SonarQube `admin` account. Run `pnpm sonar:password` to display its saved password for the [local dashboard](http://localhost:9000/).
 
 <!-- sonar-quality-gate:start -->
-[![Sonar Quality Gate: OK](docs/quality/badges/sonar-quality-gate.svg)](docs/quality/sonar-baseline.json) [![Sonar security: A](docs/quality/badges/sonar-security-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar reliability: A](docs/quality/badges/sonar-reliability-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar maintainability: A](docs/quality/badges/sonar-maintainability-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar bugs: 0](docs/quality/badges/sonar-bugs.svg)](docs/quality/sonar-baseline.json) [![Sonar vulnerabilities: 0](docs/quality/badges/sonar-vulnerabilities.svg)](docs/quality/sonar-baseline.json) [![Sonar code smells: 0](docs/quality/badges/sonar-code-smells.svg)](docs/quality/sonar-baseline.json) [![Sonar duplication: 1.2%](docs/quality/badges/sonar-duplication.svg)](docs/quality/sonar-baseline.json) [![Sonar coverage: 81.1%](docs/quality/badges/sonar-coverage.svg)](docs/quality/sonar-baseline.json)
+[![Sonar Quality Gate: OK](docs/quality/badges/sonar-quality-gate.svg)](docs/quality/sonar-baseline.json) [![Sonar security: A](docs/quality/badges/sonar-security-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar reliability: A](docs/quality/badges/sonar-reliability-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar maintainability: A](docs/quality/badges/sonar-maintainability-rating.svg)](docs/quality/sonar-baseline.json) [![Sonar bugs: 0](docs/quality/badges/sonar-bugs.svg)](docs/quality/sonar-baseline.json) [![Sonar vulnerabilities: 0](docs/quality/badges/sonar-vulnerabilities.svg)](docs/quality/sonar-baseline.json) [![Sonar code smells: 0](docs/quality/badges/sonar-code-smells.svg)](docs/quality/sonar-baseline.json) [![Sonar duplication: 1.3%](docs/quality/badges/sonar-duplication.svg)](docs/quality/sonar-baseline.json) [![Sonar coverage: 80.9%](docs/quality/badges/sonar-coverage.svg)](docs/quality/sonar-baseline.json)
 <!-- sonar-quality-gate:end -->
 
 ## Deploy

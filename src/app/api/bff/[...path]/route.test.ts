@@ -119,6 +119,36 @@ describe("CMS BFF passthrough", () => {
     ).toBeLessThanOrEqual(0);
   });
 
+  it("serves the invitation contract in demo mode", async () => {
+    const { handleMockRequest } = await vi.importActual<
+      typeof import("@/lib/mock/handlers")
+    >("@/lib/mock/handlers");
+    vi.stubEnv("USE_MOCK_DATA", "1");
+    mockRequest.mockImplementation(handleMockRequest);
+    const invitations = context(["users", "invitations"]);
+    const list = await GET(request(), invitations);
+    expect(list.status).toBe(200);
+    expect(await list.json()).toEqual({ items: [] });
+
+    const created = await POST(
+      request("POST", {
+        body: JSON.stringify({ email: "editor@example.test" }),
+      }),
+      invitations,
+    );
+    expect(created.status).toBe(200);
+    expect(created.headers.get("cache-control")).toBe("no-store");
+    const { activationUrl, expiresAt } = await created.json();
+    expect(new URL(activationUrl).hostname).toBe("example.invalid");
+    expect(Date.parse(expiresAt)).toBeGreaterThan(Date.now());
+
+    const removed = await DELETE(
+      request("DELETE"),
+      context(["users", "invitations", "demo"]),
+    );
+    expect(removed.status).toBe(204);
+  });
+
   it("forwards auth, locale, query, and mutation body to the upstream API", async () => {
     const fetchMock = vi.fn(async () => Response.json({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);

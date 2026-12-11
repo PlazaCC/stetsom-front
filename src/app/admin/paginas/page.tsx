@@ -1,5 +1,5 @@
 "use client";
-
+import { adminHref } from "@/lib/admin-url";
 import {
   AdminDataTable,
   type AdminTableColumn,
@@ -72,7 +72,7 @@ function createColumns(timeZone: string): AdminTableColumn<PageRow>[] {
               Ver
             </span>
           </AdminRowAction>
-          <AdminRowAction href={`/admin/paginas/${page.slug}`}>
+          <AdminRowAction href={adminHref(`/admin/paginas/${page.slug}`)}>
             Editar
           </AdminRowAction>
         </AdminRowActions>

@@ -1,5 +1,5 @@
 "use client";
-
+import { adminHref } from "@/lib/admin-url";
 import { AdminSuccessPage } from "@/app/admin/_components/crud/admin-success-page";
 import { getPathname } from "@/i18n/navigation";
 import { CheckCircle2, FilePen } from "lucide-react";
@@ -61,12 +61,12 @@ export function ProductWizardStepSuccess({
         },
         {
           label: "Novo produto",
-          href: "/admin/produtos/novo",
+          href: adminHref("/admin/produtos/novo"),
           variant: "outline" as const,
         },
         {
           label: "Voltar à lista",
-          href: "/admin/produtos",
+          href: adminHref("/admin/produtos"),
           variant: "ghost" as const,
         },
       ]}

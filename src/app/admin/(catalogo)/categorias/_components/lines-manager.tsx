@@ -1,5 +1,5 @@
 "use client";
-
+import { adminHref } from "@/lib/admin-url";
 import Link from "next/link";
 import { Layers, Plus } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
@@ -50,7 +50,7 @@ export function LinesManager({
           A ordem define a apresentação no catálogo público.
         </p>
         <Link
-          href={`/admin/linhas/novo?category=${categoryId}`}
+          href={adminHref(`/admin/linhas/novo?category=${categoryId}`)}
           className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
         >
           <Plus className="size-4" />
@@ -82,7 +82,9 @@ export function LinesManager({
               </div>
               <AdminRowActions>
                 <AdminRowAction
-                  href={`/admin/linhas/${line.line_id}?category=${categoryId}`}
+                  href={adminHref(
+                    `/admin/linhas/${line.line_id}?category=${categoryId}`,
+                  )}
                 >
                   Editar
                 </AdminRowAction>

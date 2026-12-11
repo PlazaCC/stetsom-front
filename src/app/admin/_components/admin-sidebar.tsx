@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { adminHref, internalAdminPath } from "@/lib/admin-url";
 import { useGetApiAuthMe } from "@/api/stetsom";
 import { useRouter } from "next/navigation";
 import { BarChart2, ChevronDown, ExternalLink, LogOut } from "lucide-react";
@@ -28,12 +29,16 @@ function NavLink({
   onClose?: () => void;
 }) {
   const pathname = usePathname();
-  const active = isItemActive(pathname, item.href, item.exact);
+  const active = isItemActive(
+    internalAdminPath(pathname),
+    item.href,
+    item.exact,
+  );
   const Icon = item.icon;
 
   return (
     <Link
-      href={item.href}
+      href={adminHref(item.href)}
       onClick={onClose}
       className={cn(
         "flex items-center gap-2 rounded-md py-2 text-sm font-medium transition-colors",
@@ -62,8 +67,9 @@ function NavGroup({
 }) {
   const pathname = usePathname();
   const Icon = node.icon;
+  const internalPathname = internalAdminPath(pathname);
   const childActive = node.children!.some((c) =>
-    isItemActive(pathname, c.href, c.exact),
+    isItemActive(internalPathname, c.href, c.exact),
   );
   return (
     <li>
@@ -144,10 +150,11 @@ export function AdminSidebar({
   const currentUser = useGetApiAuthMe();
   const navigation = getAuthorizedNavigation(currentUser.data?.role);
   const allNodes = [...navigation.main, ...navigation.bottom];
+  const internalPathname = internalAdminPath(pathname);
   const activeGroupHref =
     allNodes.find((node) =>
       node.children?.some((child) =>
-        isItemActive(pathname, child.href, child.exact),
+        isItemActive(internalPathname, child.href, child.exact),
       ),
     )?.href ?? null;
   const [groupOverride, setGroupOverride] = useState<{
@@ -166,7 +173,7 @@ export function AdminSidebar({
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
+    router.push(adminHref("/admin/login"));
   }
 
   return (

@@ -58,7 +58,7 @@ describe("SessionExpiredDialog", () => {
     act(() => window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT)));
     fireEvent.click(screen.getByRole("button", { name: "Entrar em nova aba" }));
     expect(open).toHaveBeenCalledWith(
-      "/admin/login?redirect=/admin",
+      "/painel-web/login?redirect=%2Fpainel-web",
       "_blank",
       "noopener",
     );

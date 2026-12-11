@@ -156,6 +156,8 @@ export function handleMockRequest(
     };
   }
   if (key === "categories--admin") return getMockAdminCategories(readFixture);
+  if (key === "users--invitations")
+    return loadMockData(segments) ?? { items: [] };
   if (key in HANDLERS) {
     const data = loadMockData(segments);
     if (data === null) return null;

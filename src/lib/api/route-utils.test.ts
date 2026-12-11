@@ -29,6 +29,16 @@ describe("CMS API route helpers", () => {
     expect(() => getCmsApiBaseUrl()).toThrow("CMS_API_BASE_URL inválido");
   });
 
+  it("rejects HTTP for remote upstreams and Vercel deployments", () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("CMS_API_BASE_URL", "http://api.example.test");
+    expect(() => getCmsApiBaseUrl()).toThrow("Use HTTPS");
+    vi.stubEnv("CMS_API_BASE_URL", "http://127.0.0.1:3333/");
+    expect(getCmsApiBaseUrl()).toBe("http://127.0.0.1:3333");
+    vi.stubEnv("VERCEL", "1");
+    expect(() => getCmsApiBaseUrl()).toThrow("Use HTTPS");
+  });
+
   it("creates standard HTTP responses and raises a not-found error for null values", async () => {
     const missing = notFoundResponse("Registro ausente");
     expect(missing.status).toBe(404);

@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import { decodeHtmlEntities, stripHtmlTags } from "@/lib/utils/plain-text";
 import type { Banner } from "@/api/stetsom/model";
@@ -106,7 +107,7 @@ export function BannersSummaryPanel({
           className="py-8 [&_svg]:size-8"
           action={
             <Link
-              href="/admin/banners/novo"
+              href={adminHref("/admin/banners/novo")}
               className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
             >
               <Plus className="size-4" />
@@ -174,7 +175,7 @@ export function BannersSummaryPanel({
       </div>
 
       <Link
-        href="/admin/banners"
+        href={adminHref("/admin/banners")}
         className="inline-flex items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary/80"
       >
         Gerenciar banners

@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   deleteApiLegalPagesId,
@@ -178,7 +179,7 @@ export function LegalPageForm({
     item ? draftFromPage(item) : blank(pages.length),
   );
   const orderablePages = pagesInDraftOrder(pages, draft.orderedIds);
-  const backToList = () => router.push("/admin/paginas-legais");
+  const backToList = () => router.push(adminHref("/admin/paginas-legais"));
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: getGetApiLegalPagesQueryKey() });
 

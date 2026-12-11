@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import { AdminPrimaryActionLink } from "@/app/admin/_components/crud/admin-primary-action-link";
 import Link from "next/link";
@@ -54,7 +55,7 @@ export default function AdminLinhasPage() {
     );
   }, [query.data, search]);
   const action = (
-    <AdminPrimaryActionLink href="/admin/linhas/novo">
+    <AdminPrimaryActionLink href={adminHref("/admin/linhas/novo")}>
       <Plus className="size-4" />
       Nova linha
     </AdminPrimaryActionLink>
@@ -92,7 +93,9 @@ export default function AdminLinhasPage() {
       render: (line) => (
         <AdminRowActions>
           <AdminRowAction
-            href={`/admin/linhas/${line.line_id}?category=${line.categoryId}`}
+            href={adminHref(
+              `/admin/linhas/${line.line_id}?category=${line.categoryId}`,
+            )}
           >
             Editar
           </AdminRowAction>
@@ -112,7 +115,7 @@ export default function AdminLinhasPage() {
         </p>
         {(error.status === 401 || error.status === 403) && (
           <Link
-            href="/admin/login"
+            href={adminHref("/admin/login")}
             className="text-primary underline underline-offset-4"
           >
             Fazer login novamente

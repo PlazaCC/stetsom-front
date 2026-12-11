@@ -1,5 +1,5 @@
 "use client";
-
+import { adminHref } from "@/lib/admin-url";
 import {
   useGetApiAuthMe,
   useGetApiCategoriesAdmin,
@@ -179,7 +179,7 @@ export function AdminHomeAlerts() {
             ? `${health.data?.attentionCount ?? 0} verificações precisam de atenção para manter os serviços essenciais disponíveis.`
             : "Acompanhe a disponibilidade dos serviços e as configurações essenciais da aplicação.",
         action: "Ver saúde do sistema",
-        href: "/admin/saude",
+        href: adminHref("/admin/saude"),
         status: healthStatus,
         statusLabel:
           healthStatus === "ready"
@@ -198,7 +198,7 @@ export function AdminHomeAlerts() {
         description:
           "Nome e e-mail de contato identificam sua empresa no site e nos canais de atendimento.",
         action: "Configurar empresa",
-        href: "/admin/configuracoes/empresa",
+        href: adminHref("/admin/configuracoes/empresa"),
         status: companyStatus,
         statusLabel:
           companyStatus === "ready"
@@ -218,7 +218,7 @@ export function AdminHomeAlerts() {
             ? `${categoryCount} ${categoryCount === 1 ? "categoria está" : "categorias estão"} disponível(is) para organizar os produtos.`
             : "As categorias ajudam clientes a encontrar os produtos no catálogo.",
         action: "Gerenciar categorias",
-        href: "/admin/categorias",
+        href: adminHref("/admin/categorias"),
         status: categoryStatus,
         statusLabel:
           categoryStatus === "ready"
@@ -244,8 +244,8 @@ export function AdminHomeAlerts() {
             : "Cadastrar produto",
         href:
           totalProducts > 0 || products.isError
-            ? "/admin/produtos"
-            : "/admin/produtos/novo",
+            ? adminHref("/admin/produtos")
+            : adminHref("/admin/produtos/novo"),
         status: productStatus,
         statusLabel:
           productStatus === "ready"
@@ -263,7 +263,7 @@ export function AdminHomeAlerts() {
         description:
           "Adicione os canais oficiais para aproximar visitantes da sua marca.",
         action: "Adicionar redes sociais",
-        href: "/admin/configuracoes/redes-sociais",
+        href: adminHref("/admin/configuracoes/redes-sociais"),
         status: socialStatus,
         statusLabel:
           socialStatus === "ready"

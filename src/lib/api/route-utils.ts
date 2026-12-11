@@ -38,18 +38,26 @@ const SAFE_ERROR_MESSAGES: Record<string, string> = {
 };
 
 export function getCmsApiBaseUrl(): string {
-  const raw = process.env.CMS_API_BASE_URL;
-  if (!raw) return "http://localhost:3333";
-
+  const raw = process.env.CMS_API_BASE_URL || "http://localhost:3333";
   const trimmed = raw.replace(/\/$/, "");
   try {
     const parsed = new URL(trimmed);
-    if (!/^https?:$/.test(parsed.protocol)) {
+    const localHttp =
+      parsed.protocol === "http:" &&
+      process.env.VERCEL !== "1" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+    if (
+      (parsed.protocol !== "https:" && !localHttp) ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
       throw new Error("Invalid protocol");
     }
     return trimmed;
   } catch {
-    throw new Error(`CMS_API_BASE_URL inválido: ${raw}`);
+    throw new Error("CMS_API_BASE_URL inválido. Use HTTPS para a API remota.");
   }
 }
 

@@ -208,7 +208,7 @@ describe("CategoriesList", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Fazer login novamente" }),
-    ).toHaveAttribute("href", "/admin/login");
+    ).toHaveAttribute("href", "/painel-web/login");
 
     mocks.apiError = { status: 500 };
     rerender(<CategoriesList />);

@@ -233,7 +233,7 @@ describe("product wizard mutations", () => {
     );
     await act(() => result.current.handleDelete());
     expect(mocks.remove).toHaveBeenCalledWith("p1");
-    expect(mocks.push).toHaveBeenCalledWith("/admin/produtos");
+    expect(mocks.push).toHaveBeenCalledWith("/painel-web/produtos");
     act(() => result.current.handlePreview());
     expect(mocks.open).toHaveBeenCalledWith(
       "/api/draft?slug=speaker%20%26%20amp",

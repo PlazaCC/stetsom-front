@@ -4,11 +4,26 @@
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { useEffect } from "react";
+import { getAdminPath } from "@/lib/admin-url";
 import {
   AdminInput,
   AdminLabel,
 } from "@/app/admin/_components/crud/admin-input";
+
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getActivationMessage() {
+  return new URLSearchParams(window.location.search).get("activated") === "1";
+}
+
+function getServerActivationMessage() {
+  return false;
+}
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -17,6 +32,20 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const activationMessage = useSyncExternalStore(
+    subscribeToLocation,
+    getActivationMessage,
+    getServerActivationMessage,
+  );
+
+  useEffect(() => {
+    void fetch("/api/auth/setup", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((state: { available?: boolean }) => {
+        if (state.available) router.replace(`${getAdminPath()}/setup`);
+      })
+      .catch(() => undefined);
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,10 +68,12 @@ export default function AdminLoginPage() {
       const redirect = new URLSearchParams(window.location.search).get(
         "redirect",
       );
+      const activeAdminPath = getAdminPath();
       router.push(
-        redirect?.startsWith("/admin") && !redirect.startsWith("/admin/login")
+        redirect?.startsWith(`${activeAdminPath}/`) &&
+          !redirect.startsWith(`${activeAdminPath}/login`)
           ? redirect
-          : "/admin",
+          : activeAdminPath,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao autenticar.");
@@ -66,6 +97,11 @@ export default function AdminLoginPage() {
           <p className="mb-8 text-sm text-muted-foreground">
             Insira suas credenciais para acessar o painel.
           </p>
+          {activationMessage ? (
+            <p role="status" className="mb-4 text-sm text-foreground">
+              Conta ativada. Entre com sua nova senha.
+            </p>
+          ) : null}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -108,12 +144,12 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="flex justify-end">
-              <button
-                type="button"
+              <a
+                href={`${getAdminPath()}/esqueci-senha`}
                 className="text-xs text-primary hover:underline"
               >
                 Esqueci minha senha
-              </button>
+              </a>
             </div>
 
             {error && <p className="text-sm text-destructive">{error}</p>}

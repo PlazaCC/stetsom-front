@@ -376,7 +376,7 @@ describe("TemplateForm", () => {
     );
     expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["templates"] });
     expect(mocks.success).toHaveBeenCalledWith("Template criado");
-    expect(mocks.push).toHaveBeenCalledWith("/admin/templates");
+    expect(mocks.push).toHaveBeenCalledWith("/painel-web/templates");
   });
 
   it("hydrates groups and attributes in saved order, enables export until edits, and updates the template", async () => {
@@ -552,7 +552,7 @@ describe("TemplateForm", () => {
     );
     expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["templates"] });
     expect(mocks.deleted).toHaveBeenCalledWith("Saída");
-    expect(mocks.push).toHaveBeenCalledWith("/admin/templates");
+    expect(mocks.push).toHaveBeenCalledWith("/painel-web/templates");
   });
 
   it("deletes an edited template and reports API failures", async () => {

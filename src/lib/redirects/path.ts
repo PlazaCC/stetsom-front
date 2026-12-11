@@ -1,3 +1,5 @@
+import { adminPath } from "@/lib/admin-url";
+
 /**
  * Normalization + reserved-prefix rules for legacy manual redirect paths.
  *
@@ -45,7 +47,7 @@ export function normalizeRedirectPath(input: string): string {
 /** Whether a (normalized) path falls under a reserved site route prefix. */
 export function isReservedRedirectPath(path: string): boolean {
   const pathname = path.split("?")[0] ?? path;
-  return RESERVED_REDIRECT_PREFIXES.some(
+  return [...RESERVED_REDIRECT_PREFIXES, adminPath].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }

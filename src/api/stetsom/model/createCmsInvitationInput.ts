@@ -7,7 +7,7 @@
  */
 import type { UserRoleInput } from "./userRoleInput";
 
-export type PostApiUsersBody = {
+export interface CreateCmsInvitationInput {
   /**
    * @minLength 1
    * @maxLength 100
@@ -18,11 +18,5 @@ export type PostApiUsersBody = {
    * @pattern ^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
    */
   email: string;
-  /**
-   * @minLength 12
-   * @maxLength 128
-   */
-  password: string;
   role: UserRoleInput;
-  time_zone?: string;
-};
+}

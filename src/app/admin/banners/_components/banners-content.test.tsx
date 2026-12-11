@@ -197,7 +197,7 @@ describe("BannersContent", () => {
     expect(screen.getByText("Visível")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute(
       "href",
-      "/admin/banners/banner-1",
+      "/painel-web/banners/banner-1",
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Idioma" }), {
       target: { value: "en" },
@@ -327,7 +327,7 @@ describe("BannersContent", () => {
     );
     expect(screen.getByRole("link", { name: "Novo banner" })).toHaveAttribute(
       "href",
-      "/admin/banners/novo",
+      "/painel-web/banners/novo",
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Idioma" }), {
       target: { value: "es" },

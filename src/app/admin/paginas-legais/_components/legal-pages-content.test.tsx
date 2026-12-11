@@ -186,13 +186,13 @@ describe("Páginas Legais", () => {
     const { rerender } = render(<LegalPagesContent />);
     expect(
       screen.getByRole("link", { name: "Nova página legal" }),
-    ).toHaveAttribute("href", "/admin/paginas-legais/novo");
+    ).toHaveAttribute("href", "/painel-web/paginas-legais/novo");
 
     mocks.pages = [page];
     rerender(<LegalPagesContent />);
     expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute(
       "href",
-      "/admin/paginas-legais/privacy",
+      "/painel-web/paginas-legais/privacy",
     );
   });
 
@@ -275,7 +275,7 @@ describe("Páginas Legais", () => {
     expect(mocks.success).toHaveBeenCalledWith(
       "Configuração salva com sucesso",
     );
-    expect(mocks.push).toHaveBeenCalledWith("/admin/paginas-legais");
+    expect(mocks.push).toHaveBeenCalledWith("/painel-web/paginas-legais");
   });
 
   it("creates a page with only Brazilian Portuguese fields", async () => {

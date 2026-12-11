@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import type {
   Banner,
@@ -219,7 +220,7 @@ export function BannerFormPage(props: Props) {
     void result.banner;
 
     invalidate();
-    router.push("/admin/banners");
+    router.push(adminHref("/admin/banners"));
   }
 
   async function handleDelete() {
@@ -229,7 +230,7 @@ export function BannerFormPage(props: Props) {
     } catch {
       return;
     }
-    router.push("/admin/banners");
+    router.push(adminHref("/admin/banners"));
   }
 
   function handleReorderChange(items: Banner[]) {
@@ -242,7 +243,7 @@ export function BannerFormPage(props: Props) {
   }
 
   function handleCancel() {
-    router.push("/admin/banners");
+    router.push(adminHref("/admin/banners"));
   }
 
   return (

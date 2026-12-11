@@ -1,5 +1,5 @@
 "use client";
-
+import { adminHref } from "@/lib/admin-url";
 import {
   AdminDataTable,
   type AdminTableColumn,
@@ -66,7 +66,7 @@ export default function AdminTemplatesPage() {
         <AdminRowActions>
           <TemplateDownloadAction template={t} />
           <TemplateDuplicateAction template={t} />
-          <AdminRowAction href={`/admin/templates/${t.id}`}>
+          <AdminRowAction href={adminHref(`/admin/templates/${t.id}`)}>
             Editar
           </AdminRowAction>
         </AdminRowActions>

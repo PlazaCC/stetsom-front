@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AdminConfirmDialog } from "./crud/admin-confirm-dialog";
 import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
+import { getAdminPath } from "@/lib/admin-url";
 
 /** How long before the session ends the editor is warned. */
 const WARN_BEFORE_MS = 10 * 60 * 1000;
@@ -111,7 +112,12 @@ export function SessionExpiryWarning() {
       confirmLabel="Entrar em nova aba"
       cancelLabel="Agora não"
       onConfirm={() => {
-        window.open("/admin/login?redirect=/admin", "_blank", "noopener");
+        const path = getAdminPath();
+        window.open(
+          `${path}/login?redirect=${encodeURIComponent(path)}`,
+          "_blank",
+          "noopener",
+        );
         dismiss();
       }}
       onCancel={dismiss}

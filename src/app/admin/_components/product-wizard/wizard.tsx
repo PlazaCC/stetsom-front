@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import { useGetApiAuthMe } from "@/api/stetsom";
 import type { CmsProductDetailPayload } from "@/api/stetsom/model";
@@ -132,7 +133,7 @@ function ProductWizardEditor({
       }
       footer={
         <EditorFooter
-          onBack={() => router.push("/admin/produtos")}
+          onBack={() => router.push(adminHref("/admin/produtos"))}
           previewAction={
             hasSaved
               ? {

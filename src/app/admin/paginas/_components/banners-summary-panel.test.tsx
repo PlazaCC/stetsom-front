@@ -36,7 +36,7 @@ describe("BannersSummaryPanel", () => {
     expect(screen.getAllByText("Som & potência")).toHaveLength(3);
     expect(
       screen.getByRole("link", { name: "Gerenciar banners" }),
-    ).toHaveAttribute("href", "/admin/banners");
+    ).toHaveAttribute("href", "/painel-web/banners");
   });
 
   it("exposes loading, failure, and empty states with an actionable create link", () => {
@@ -52,7 +52,7 @@ describe("BannersSummaryPanel", () => {
     expect(screen.getByText("Nenhum banner cadastrado")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Criar banner" })).toHaveAttribute(
       "href",
-      "/admin/banners/novo",
+      "/painel-web/banners/novo",
     );
   });
 });

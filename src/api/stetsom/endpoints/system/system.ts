@@ -24,6 +24,7 @@ import type {
   GetHealthDetailsParams,
   GetHealthSummary200,
   HealthResponse,
+  PostHealthTestEmail200,
 } from "../../model";
 
 import { orvalClient } from "../../orval-client";
@@ -319,6 +320,151 @@ export function useGetHealthSummary<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getGetHealthSummaryQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Send an SMTP test email to the authenticated administrator
+ */
+export const postHealthTestEmail = (signal?: AbortSignal) => {
+  return orvalClient<PostHealthTestEmail200>({
+    url: `/health/test-email`,
+    method: "POST",
+    signal,
+  });
+};
+
+export const getPostHealthTestEmailQueryKey = () => {
+  return ["POST", `/health/test-email`] as const;
+};
+
+export const getPostHealthTestEmailQueryOptions = <
+  TData = Awaited<ReturnType<typeof postHealthTestEmail>>,
+  TError = ApiErrorPayload,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof postHealthTestEmail>>,
+      TError,
+      TData
+    >
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getPostHealthTestEmailQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof postHealthTestEmail>>
+  > = ({ signal }) => postHealthTestEmail(signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof postHealthTestEmail>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PostHealthTestEmailQueryResult = NonNullable<
+  Awaited<ReturnType<typeof postHealthTestEmail>>
+>;
+export type PostHealthTestEmailQueryError = ApiErrorPayload;
+
+export function usePostHealthTestEmail<
+  TData = Awaited<ReturnType<typeof postHealthTestEmail>>,
+  TError = ApiErrorPayload,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postHealthTestEmail>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postHealthTestEmail>>,
+          TError,
+          Awaited<ReturnType<typeof postHealthTestEmail>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostHealthTestEmail<
+  TData = Awaited<ReturnType<typeof postHealthTestEmail>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postHealthTestEmail>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postHealthTestEmail>>,
+          TError,
+          Awaited<ReturnType<typeof postHealthTestEmail>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostHealthTestEmail<
+  TData = Awaited<ReturnType<typeof postHealthTestEmail>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postHealthTestEmail>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Send an SMTP test email to the authenticated administrator
+ */
+
+export function usePostHealthTestEmail<
+  TData = Awaited<ReturnType<typeof postHealthTestEmail>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postHealthTestEmail>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getPostHealthTestEmailQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

@@ -10,17 +10,30 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   users: [] as never[],
+  invitations: [] as never[],
   create: vi.fn(),
+  cancel: vi.fn(),
+  reset: vi.fn(),
   update: vi.fn(),
   invalidate: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock("@/api/stetsom", () => ({
   useGetApiAuthMe: () => ({ data: { time_zone: "America/Sao_Paulo" } }),
   getGetApiAuthMeQueryKey: () => ["me"],
   getGetApiUsersQueryKey: () => ["users"],
+  getGetApiUsersInvitationsQueryKey: () => ["invitations"],
   useGetApiUsers: () => ({ data: { items: mocks.users }, isLoading: false }),
-  postApiUsers: mocks.create,
+  useGetApiUsersInvitations: () => ({
+    data: { items: mocks.invitations },
+    isLoading: false,
+    isError: false,
+  }),
+  postApiUsersInvitations: mocks.create,
+  deleteApiUsersInvitationsId: mocks.cancel,
+  postApiUsersIdPasswordReset: mocks.reset,
   patchApiUsersId: mocks.update,
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -36,6 +49,12 @@ vi.mock("@tanstack/react-query", () => ({
       callbacks?.onSuccess?.();
       return result;
     },
+  }),
+}));
+vi.mock("@/hooks/use-admin-toast", () => ({
+  useAdminToast: () => ({
+    success: mocks.toastSuccess,
+    apiError: mocks.toastError,
   }),
 }));
 vi.mock("@/app/admin/_components/crud/admin-page-layout", () => ({
@@ -136,6 +155,24 @@ vi.mock("@/components/ui/button", () => ({
   }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button {...props}>{children}</button>
   ),
+}));
+vi.mock("@/components/ui/dropdown-menu", () => ({
+  DropdownMenu: ({ children }: React.PropsWithChildren) => (
+    <div>{children}</div>
+  ),
+  DropdownMenuTrigger: ({ render }: { render: React.ReactElement }) => render,
+  DropdownMenuContent: ({ children }: React.PropsWithChildren) => (
+    <div role="menu">{children}</div>
+  ),
+  DropdownMenuItem: ({
+    children,
+    onClick,
+  }: React.PropsWithChildren<{ onClick?: () => void }>) => (
+    <button role="menuitem" onClick={onClick}>
+      {children}
+    </button>
+  ),
+  DropdownMenuSeparator: () => <hr />,
 }));
 vi.mock("@/components/ui/dialog", () => ({
   Dialog: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
@@ -249,9 +286,17 @@ const user = {
 describe("AdminUsuariosPage", () => {
   beforeEach(() => {
     mocks.users = [user] as never[];
-    mocks.create.mockReset().mockResolvedValue({});
+    mocks.invitations = [] as never[];
+    mocks.create.mockReset().mockResolvedValue({
+      activationUrl: "https://site.test/painel-web/ativar-conta#token=test",
+      expiresAt: "2027-01-01T00:00:00Z",
+    });
+    mocks.cancel.mockReset().mockResolvedValue(undefined);
+    mocks.reset.mockReset().mockResolvedValue({ message: "queued" });
     mocks.update.mockReset().mockResolvedValue({});
     mocks.invalidate.mockReset().mockResolvedValue(undefined);
+    mocks.toastSuccess.mockReset();
+    mocks.toastError.mockReset();
   });
 
   it("shows user profile, status, last login and opens the translated role editor", () => {
@@ -262,7 +307,7 @@ describe("AdminUsuariosPage", () => {
     expect(screen.getByText("ACTIVE")).toBeInTheDocument();
     expect(screen.getByText("14/01/2026")).toBeInTheDocument();
     fireEvent.click(
-      within(screen.getByRole("article")).getByRole("button", {
+      within(screen.getByRole("article")).getByRole("menuitem", {
         name: "Editar",
       }),
     );
@@ -280,10 +325,10 @@ describe("AdminUsuariosPage", () => {
     );
   });
 
-  it("creates users with role and credentials and invalidates the query", async () => {
+  it("invites users without choosing a password and invalidates users and invitations", async () => {
     render(<AdminUsuariosPage />);
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Novo usuário" })[0]!,
+      screen.getByRole("button", { name: "Gerar link de convite" }),
     );
     fireEvent.change(screen.getByLabelText("Nome"), {
       target: { value: "João Lima" },
@@ -291,28 +336,69 @@ describe("AdminUsuariosPage", () => {
     fireEvent.change(screen.getByLabelText("E-mail"), {
       target: { value: "joao@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Senha"), {
-      target: { value: "senha-segura" },
-    });
     fireEvent.click(screen.getByRole("button", { name: "Editor" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Gerar link de convite" })[1],
+    );
     await waitFor(() =>
       expect(mocks.create).toHaveBeenCalledWith({
         name: "João Lima",
         email: "joao@example.com",
-        password: "senha-segura",
         role: "EDITOR",
-        time_zone: "America/Sao_Paulo",
       }),
     );
     expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["users"] });
+    expect(mocks.invalidate).toHaveBeenCalledWith({
+      queryKey: ["invitations"],
+    });
     expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["me"] });
+    expect(await screen.findByText("Copiar link")).toBeInTheDocument();
+  });
+
+  it("resends invitations and confirms cancellation", async () => {
+    mocks.invitations = [
+      {
+        id: "invite-1",
+        name: "João Lima",
+        email: "joao@example.com",
+        role: "EDITOR",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        expiresAt: "2026-01-02T00:00:00.000Z",
+        status: "PENDING",
+      },
+    ] as never[];
+    render(<AdminUsuariosPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Gerar novo link" }));
+    await waitFor(() =>
+      expect(mocks.create).toHaveBeenCalledWith({
+        name: "João Lima",
+        email: "joao@example.com",
+        role: "EDITOR",
+      }),
+    );
+    expect(
+      screen.getByText(/Gerar outro link invalida o anterior/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    const cancelDialog = screen
+      .getAllByRole("dialog")
+      .find((dialog) => dialog.textContent?.includes("Cancelar convite?"));
+    expect(cancelDialog).toBeDefined();
+    fireEvent.click(
+      within(cancelDialog!).getByRole("button", {
+        name: "Cancelar convite",
+      }),
+    );
+    await waitFor(() => expect(mocks.cancel).toHaveBeenCalledWith("invite-1"));
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Convite cancelado");
   });
 
   it("updates an existing user and confirms activation changes", async () => {
     render(<AdminUsuariosPage />);
     fireEvent.click(
-      within(screen.getByRole("article")).getByRole("button", {
+      within(screen.getByRole("article")).getByRole("menuitem", {
         name: "Editar",
       }),
     );
@@ -329,7 +415,7 @@ describe("AdminUsuariosPage", () => {
     );
 
     fireEvent.click(
-      within(screen.getByRole("article")).getByRole("button", {
+      within(screen.getByRole("article")).getByRole("menuitem", {
         name: "Desativar",
       }),
     );

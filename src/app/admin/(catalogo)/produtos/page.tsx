@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   AdminFilterBar,
@@ -133,7 +134,7 @@ export default function AdminProdutos() {
           </div>
           <div>
             <Link
-              href={`/admin/produtos/${row.id}`}
+              href={adminHref(`/admin/produtos/${row.id}`)}
               className="font-medium text-foreground hover:underline"
             >
               {row.name}
@@ -204,7 +205,7 @@ export default function AdminProdutos() {
               </span>
             </AdminRowAction>
           )}
-          <AdminRowAction href={`/admin/produtos/${row.id}`}>
+          <AdminRowAction href={adminHref(`/admin/produtos/${row.id}`)}>
             Editar
           </AdminRowAction>
         </AdminRowActions>
@@ -213,7 +214,7 @@ export default function AdminProdutos() {
   ];
 
   const createProductAction = (
-    <AdminPrimaryActionLink href="/admin/produtos/novo">
+    <AdminPrimaryActionLink href={adminHref("/admin/produtos/novo")}>
       <Plus className="size-4" />
       Cadastrar produto
     </AdminPrimaryActionLink>
@@ -227,7 +228,7 @@ export default function AdminProdutos() {
           Sessão expirada ou sem permissão.
         </p>
         <Link
-          href="/admin/login"
+          href={adminHref("/admin/login")}
           className="text-sm text-primary underline underline-offset-4"
         >
           Fazer login novamente

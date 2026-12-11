@@ -253,7 +253,7 @@ describe("LineForm", () => {
     );
     expect(toast.success).toHaveBeenCalledWith("Linha criada");
     expect(router.replace).toHaveBeenCalledWith(
-      "/admin/linhas/line-1?category=cat-1",
+      "/painel-web/linhas/line-1?category=cat-1",
     );
   });
 
@@ -489,7 +489,7 @@ describe("LineForm", () => {
       expect(api.remove).toHaveBeenCalledWith("cat-1", "line-1"),
     );
     expect(toast.deleted).toHaveBeenCalledWith("Som");
-    expect(router.replace).toHaveBeenCalledWith("/admin/linhas");
+    expect(router.replace).toHaveBeenCalledWith("/painel-web/linhas");
   });
 
   it("shows loading, missing-line, and query-error states", () => {
@@ -522,7 +522,7 @@ describe("LineForm", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Fazer login novamente" }),
-    ).toHaveAttribute("href", "/admin/login");
+    ).toHaveAttribute("href", "/painel-web/login");
   });
 
   it("uses the not-found state for a missing line response", () => {
@@ -568,7 +568,7 @@ describe("LineForm", () => {
         order: 2,
       }),
     );
-    expect(router.replace).toHaveBeenCalledWith("/admin/linhas");
+    expect(router.replace).toHaveBeenCalledWith("/painel-web/linhas");
   });
 
   it("keeps the edited translation in place and reports a save failure", async () => {

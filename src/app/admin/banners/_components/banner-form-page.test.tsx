@@ -273,7 +273,7 @@ describe("BannerFormPage", () => {
         }),
       ),
     );
-    expect(router.push).toHaveBeenCalledWith("/admin/banners");
+    expect(router.push).toHaveBeenCalledWith("/painel-web/banners");
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -341,7 +341,7 @@ describe("BannerFormPage", () => {
     await waitFor(() =>
       expect(api.reorder).toHaveBeenCalledWith("current", { position: 1 }),
     );
-    expect(router.push).toHaveBeenCalledWith("/admin/banners");
+    expect(router.push).toHaveBeenCalledWith("/painel-web/banners");
 
     fireEvent.click(screen.getByRole("button", { name: "Reordenar sem alvo" }));
     expect(api.reorder).toHaveBeenCalledTimes(1);
@@ -350,7 +350,7 @@ describe("BannerFormPage", () => {
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith("current"));
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar banner" }));
-    expect(router.push).toHaveBeenLastCalledWith("/admin/banners");
+    expect(router.push).toHaveBeenLastCalledWith("/painel-web/banners");
   });
 
   it("validates product URL fragments and maps optional fields for product destinations", async () => {

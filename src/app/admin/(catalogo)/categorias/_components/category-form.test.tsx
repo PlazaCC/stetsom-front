@@ -254,7 +254,9 @@ describe("CategoryForm", () => {
       ),
     );
     expect(mocks.success).toHaveBeenCalledWith("Categoria criada");
-    expect(mocks.replace).toHaveBeenCalledWith("/admin/categorias/category-1");
+    expect(mocks.replace).toHaveBeenCalledWith(
+      "/painel-web/categorias/category-1",
+    );
   });
 
   it("hydrates an existing category, saves explicit translations and deletes it", async () => {
@@ -303,7 +305,7 @@ describe("CategoryForm", () => {
       expect(mocks.remove).toHaveBeenCalledWith("category-1"),
     );
     expect(mocks.deleted).toHaveBeenCalledWith("Amplificadores Pro");
-    expect(mocks.replace).toHaveBeenCalledWith("/admin/categorias");
+    expect(mocks.replace).toHaveBeenCalledWith("/painel-web/categorias");
   });
 
   it("renders loading and recoverable query error states", () => {

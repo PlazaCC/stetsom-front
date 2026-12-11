@@ -862,7 +862,7 @@ describe("ParceirosContent", () => {
     render(<ParceirosContent activeType="SERVICE_CENTER" />);
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
     expect(mocks.push).toHaveBeenCalledWith(
-      "/admin/parceiros/assistencias/partner-1",
+      "/painel-web/parceiros/assistencias/partner-1",
     );
 
     fireEvent.click(

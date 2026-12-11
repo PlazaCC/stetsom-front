@@ -215,7 +215,7 @@ describe("RelatedProductsTable", () => {
     expect(screen.getByText("ST-100")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute(
       "href",
-      "/admin/produtos/product-1",
+      "/painel-web/produtos/product-1",
     );
     fireEvent.change(
       screen.getByRole("textbox", { name: "Buscar produto vinculado" }),

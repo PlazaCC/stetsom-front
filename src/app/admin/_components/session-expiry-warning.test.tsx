@@ -87,7 +87,7 @@ describe("SessionExpiryWarning", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Nova sessão" }));
     expect(open).toHaveBeenCalledWith(
-      "/admin/login?redirect=/admin",
+      "/painel-web/login?redirect=%2Fpainel-web",
       "_blank",
       "noopener",
     );

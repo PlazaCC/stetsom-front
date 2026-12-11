@@ -1,5 +1,6 @@
 import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
+import { adminHref } from "@/lib/admin-url";
 
 export async function PreviewBanner() {
   const { isEnabled } = await draftMode();
@@ -13,7 +14,7 @@ export async function PreviewBanner() {
           "use server";
           const draft = await draftMode();
           draft.disable();
-          redirect("/admin/produtos");
+          redirect(adminHref("/admin/produtos"));
         }}
       >
         <button

@@ -75,7 +75,7 @@ describe("AdminHomeBanners", () => {
     expect(image.closest("a")).toBeNull();
     expect(
       screen.getByRole("link", { name: /Ver todos os banners/ }),
-    ).toHaveAttribute("href", "/admin/banners");
+    ).toHaveAttribute("href", "/painel-web/banners");
   });
 
   it("offers one action when the locale has no active banners", () => {
@@ -89,7 +89,7 @@ describe("AdminHomeBanners", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(
       screen.getByRole("link", { name: "Gerenciar banners" }),
-    ).toHaveAttribute("href", "/admin/banners");
+    ).toHaveAttribute("href", "/painel-web/banners");
   });
 
   it("keeps loading while the initial banner query is paused", () => {

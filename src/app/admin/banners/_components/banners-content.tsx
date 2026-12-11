@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   AdminFilterBar,
@@ -302,7 +303,7 @@ export function BannersContent() {
       className: "text-right",
       render: (banner) => (
         <AdminRowActions>
-          <AdminRowAction href={`/admin/banners/${banner.id}`}>
+          <AdminRowAction href={adminHref(`/admin/banners/${banner.id}`)}>
             Editar
           </AdminRowAction>
         </AdminRowActions>
@@ -311,7 +312,7 @@ export function BannersContent() {
   ];
 
   const createBannerAction = (
-    <AdminPrimaryActionLink href="/admin/banners/novo">
+    <AdminPrimaryActionLink href={adminHref("/admin/banners/novo")}>
       <Plus className="size-4" />
       Novo banner
     </AdminPrimaryActionLink>

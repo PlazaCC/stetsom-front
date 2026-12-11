@@ -1,3 +1,4 @@
+import { adminHref } from "@/lib/admin-url";
 import { redirect } from "next/navigation";
 
 interface PageProps {
@@ -8,5 +9,5 @@ export default async function AdminCategoriaTemplateNovoPage({
   params,
 }: PageProps) {
   const { id } = await params;
-  redirect(`/admin/templates/novo?categoryId=${id}`);
+  redirect(adminHref(`/admin/templates/novo?categoryId=${id}`));
 }

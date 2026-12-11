@@ -5,6 +5,7 @@ import {
   AdminFilterSearch,
   AdminFilterSelect,
 } from "@/app/admin/_components/crud/admin-filter-bar";
+import { adminHref } from "@/lib/admin-url";
 import {
   deleteApiPartnerLocationsId,
   getGetApiPartnerLocationsAdminQueryKey,
@@ -837,8 +838,8 @@ export function ParceirosContent({
   const [page, setPage] = useState(1);
   const partnerBasePath =
     activeType === "REPRESENTATIVE"
-      ? "/admin/parceiros/representantes"
-      : "/admin/parceiros/assistencias";
+      ? adminHref("/admin/parceiros/representantes")
+      : adminHref("/admin/parceiros/assistencias");
 
   const states = useMemo(
     () =>

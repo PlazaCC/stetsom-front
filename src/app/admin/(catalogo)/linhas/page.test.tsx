@@ -122,7 +122,7 @@ describe("AdminLinhasPage", () => {
     expect(screen.getByText("Configurada")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute(
       "href",
-      "/admin/linhas/line-1?category=cat-1",
+      "/painel-web/linhas/line-1?category=cat-1",
     );
   });
 
@@ -161,7 +161,7 @@ describe("AdminLinhasPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Fazer login novamente" }),
-    ).toHaveAttribute("href", "/admin/login");
+    ).toHaveAttribute("href", "/painel-web/login");
     mocks.error = { status: 500 };
     rerender(<AdminLinhasPage />);
     expect(

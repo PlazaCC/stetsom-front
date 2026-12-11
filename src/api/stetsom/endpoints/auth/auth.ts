@@ -20,15 +20,1001 @@ import type {
 
 import type {
   AccessTokenResponse,
+  ActivateAccountInput,
   AdminUser,
   ApiErrorPayload,
+  GetApiAuthSetupStatus200,
   LogoutResponse,
+  PostApiAuthForgotPassword202,
+  PostApiAuthForgotPasswordBody,
   PostApiAuthLoginBody,
   PostApiAuthRefreshBody,
+  PostApiAuthResetPasswordBody,
+  PostApiAuthSetupBody,
   TokensResponse,
+  ValidateInvitationInput,
 } from "../../model";
 
 import { orvalClient } from "../../orval-client";
+
+/**
+ * @summary Check initial setup availability
+ */
+export const getApiAuthSetupStatus = (signal?: AbortSignal) => {
+  return orvalClient<GetApiAuthSetupStatus200>({
+    url: `/api/auth/setup-status`,
+    method: "GET",
+    signal,
+  });
+};
+
+export const getGetApiAuthSetupStatusQueryKey = () => {
+  return [`/api/auth/setup-status`] as const;
+};
+
+export const getGetApiAuthSetupStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+  TError = ApiErrorPayload,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+      TError,
+      TData
+    >
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiAuthSetupStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getApiAuthSetupStatus>>
+  > = ({ signal }) => getApiAuthSetupStatus(signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAuthSetupStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAuthSetupStatus>>
+>;
+export type GetApiAuthSetupStatusQueryError = ApiErrorPayload;
+
+export function useGetApiAuthSetupStatus<
+  TData = Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+  TError = ApiErrorPayload,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAuthSetupStatus>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetApiAuthSetupStatus<
+  TData = Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAuthSetupStatus>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetApiAuthSetupStatus<
+  TData = Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Check initial setup availability
+ */
+
+export function useGetApiAuthSetupStatus<
+  TData = Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAuthSetupStatus>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetApiAuthSetupStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create the first CMS super administrator
+ */
+export const postApiAuthSetup = (
+  postApiAuthSetupBody: PostApiAuthSetupBody,
+  signal?: AbortSignal,
+) => {
+  return orvalClient<unknown>({
+    url: `/api/auth/setup`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: postApiAuthSetupBody,
+    signal,
+  });
+};
+
+export const getPostApiAuthSetupQueryKey = (
+  postApiAuthSetupBody?: PostApiAuthSetupBody,
+) => {
+  return ["POST", `/api/auth/setup`, postApiAuthSetupBody] as const;
+};
+
+export const getPostApiAuthSetupQueryOptions = <
+  TData = Awaited<ReturnType<typeof postApiAuthSetup>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthSetupBody: PostApiAuthSetupBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthSetup>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getPostApiAuthSetupQueryKey(postApiAuthSetupBody);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof postApiAuthSetup>>
+  > = ({ signal }) => postApiAuthSetup(postApiAuthSetupBody, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof postApiAuthSetup>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PostApiAuthSetupQueryResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAuthSetup>>
+>;
+export type PostApiAuthSetupQueryError = ApiErrorPayload;
+
+export function usePostApiAuthSetup<
+  TData = Awaited<ReturnType<typeof postApiAuthSetup>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthSetupBody: PostApiAuthSetupBody,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthSetup>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthSetup>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthSetup>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthSetup<
+  TData = Awaited<ReturnType<typeof postApiAuthSetup>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthSetupBody: PostApiAuthSetupBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthSetup>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthSetup>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthSetup>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthSetup<
+  TData = Awaited<ReturnType<typeof postApiAuthSetup>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthSetupBody: PostApiAuthSetupBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthSetup>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Create the first CMS super administrator
+ */
+
+export function usePostApiAuthSetup<
+  TData = Awaited<ReturnType<typeof postApiAuthSetup>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthSetupBody: PostApiAuthSetupBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthSetup>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getPostApiAuthSetupQueryOptions(
+    postApiAuthSetupBody,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Validate a CMS invitation link
+ */
+export const postApiAuthValidateInvitation = (
+  validateInvitationInput: ValidateInvitationInput,
+  signal?: AbortSignal,
+) => {
+  return orvalClient<unknown>({
+    url: `/api/auth/validate-invitation`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: validateInvitationInput,
+    signal,
+  });
+};
+
+export const getPostApiAuthValidateInvitationQueryKey = (
+  validateInvitationInput?: ValidateInvitationInput,
+) => {
+  return [
+    "POST",
+    `/api/auth/validate-invitation`,
+    validateInvitationInput,
+  ] as const;
+};
+
+export const getPostApiAuthValidateInvitationQueryOptions = <
+  TData = Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+  TError = ApiErrorPayload,
+>(
+  validateInvitationInput: ValidateInvitationInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getPostApiAuthValidateInvitationQueryKey(validateInvitationInput);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof postApiAuthValidateInvitation>>
+  > = ({ signal }) =>
+    postApiAuthValidateInvitation(validateInvitationInput, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PostApiAuthValidateInvitationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAuthValidateInvitation>>
+>;
+export type PostApiAuthValidateInvitationQueryError = ApiErrorPayload;
+
+export function usePostApiAuthValidateInvitation<
+  TData = Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+  TError = ApiErrorPayload,
+>(
+  validateInvitationInput: ValidateInvitationInput,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthValidateInvitation>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthValidateInvitation<
+  TData = Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+  TError = ApiErrorPayload,
+>(
+  validateInvitationInput: ValidateInvitationInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthValidateInvitation>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthValidateInvitation<
+  TData = Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+  TError = ApiErrorPayload,
+>(
+  validateInvitationInput: ValidateInvitationInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Validate a CMS invitation link
+ */
+
+export function usePostApiAuthValidateInvitation<
+  TData = Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+  TError = ApiErrorPayload,
+>(
+  validateInvitationInput: ValidateInvitationInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthValidateInvitation>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getPostApiAuthValidateInvitationQueryOptions(
+    validateInvitationInput,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Activate an invited CMS account
+ */
+export const postApiAuthActivateAccount = (
+  activateAccountInput: ActivateAccountInput,
+  signal?: AbortSignal,
+) => {
+  return orvalClient<unknown>({
+    url: `/api/auth/activate-account`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: activateAccountInput,
+    signal,
+  });
+};
+
+export const getPostApiAuthActivateAccountQueryKey = (
+  activateAccountInput?: ActivateAccountInput,
+) => {
+  return ["POST", `/api/auth/activate-account`, activateAccountInput] as const;
+};
+
+export const getPostApiAuthActivateAccountQueryOptions = <
+  TData = Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+  TError = ApiErrorPayload,
+>(
+  activateAccountInput: ActivateAccountInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getPostApiAuthActivateAccountQueryKey(activateAccountInput);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof postApiAuthActivateAccount>>
+  > = ({ signal }) => postApiAuthActivateAccount(activateAccountInput, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PostApiAuthActivateAccountQueryResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAuthActivateAccount>>
+>;
+export type PostApiAuthActivateAccountQueryError = ApiErrorPayload;
+
+export function usePostApiAuthActivateAccount<
+  TData = Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+  TError = ApiErrorPayload,
+>(
+  activateAccountInput: ActivateAccountInput,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthActivateAccount>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthActivateAccount<
+  TData = Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+  TError = ApiErrorPayload,
+>(
+  activateAccountInput: ActivateAccountInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthActivateAccount>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthActivateAccount<
+  TData = Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+  TError = ApiErrorPayload,
+>(
+  activateAccountInput: ActivateAccountInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Activate an invited CMS account
+ */
+
+export function usePostApiAuthActivateAccount<
+  TData = Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+  TError = ApiErrorPayload,
+>(
+  activateAccountInput: ActivateAccountInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthActivateAccount>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getPostApiAuthActivateAccountQueryOptions(
+    activateAccountInput,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Solicitar redefinição de senha
+ */
+export const postApiAuthForgotPassword = (
+  postApiAuthForgotPasswordBody: PostApiAuthForgotPasswordBody,
+  signal?: AbortSignal,
+) => {
+  return orvalClient<PostApiAuthForgotPassword202>({
+    url: `/api/auth/forgot-password`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: postApiAuthForgotPasswordBody,
+    signal,
+  });
+};
+
+export const getPostApiAuthForgotPasswordQueryKey = (
+  postApiAuthForgotPasswordBody?: PostApiAuthForgotPasswordBody,
+) => {
+  return [
+    "POST",
+    `/api/auth/forgot-password`,
+    postApiAuthForgotPasswordBody,
+  ] as const;
+};
+
+export const getPostApiAuthForgotPasswordQueryOptions = <
+  TData = Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthForgotPasswordBody: PostApiAuthForgotPasswordBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getPostApiAuthForgotPasswordQueryKey(postApiAuthForgotPasswordBody);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof postApiAuthForgotPassword>>
+  > = ({ signal }) =>
+    postApiAuthForgotPassword(postApiAuthForgotPasswordBody, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PostApiAuthForgotPasswordQueryResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAuthForgotPassword>>
+>;
+export type PostApiAuthForgotPasswordQueryError = ApiErrorPayload;
+
+export function usePostApiAuthForgotPassword<
+  TData = Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthForgotPasswordBody: PostApiAuthForgotPasswordBody,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthForgotPassword>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthForgotPassword<
+  TData = Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthForgotPasswordBody: PostApiAuthForgotPasswordBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthForgotPassword>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthForgotPassword<
+  TData = Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthForgotPasswordBody: PostApiAuthForgotPasswordBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Solicitar redefinição de senha
+ */
+
+export function usePostApiAuthForgotPassword<
+  TData = Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthForgotPasswordBody: PostApiAuthForgotPasswordBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthForgotPassword>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getPostApiAuthForgotPasswordQueryOptions(
+    postApiAuthForgotPasswordBody,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Redefinir senha
+ */
+export const postApiAuthResetPassword = (
+  postApiAuthResetPasswordBody: PostApiAuthResetPasswordBody,
+  signal?: AbortSignal,
+) => {
+  return orvalClient<unknown>({
+    url: `/api/auth/reset-password`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: postApiAuthResetPasswordBody,
+    signal,
+  });
+};
+
+export const getPostApiAuthResetPasswordQueryKey = (
+  postApiAuthResetPasswordBody?: PostApiAuthResetPasswordBody,
+) => {
+  return [
+    "POST",
+    `/api/auth/reset-password`,
+    postApiAuthResetPasswordBody,
+  ] as const;
+};
+
+export const getPostApiAuthResetPasswordQueryOptions = <
+  TData = Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthResetPasswordBody: PostApiAuthResetPasswordBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getPostApiAuthResetPasswordQueryKey(postApiAuthResetPasswordBody);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof postApiAuthResetPassword>>
+  > = ({ signal }) =>
+    postApiAuthResetPassword(postApiAuthResetPasswordBody, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PostApiAuthResetPasswordQueryResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAuthResetPassword>>
+>;
+export type PostApiAuthResetPasswordQueryError = ApiErrorPayload;
+
+export function usePostApiAuthResetPassword<
+  TData = Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthResetPasswordBody: PostApiAuthResetPasswordBody,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthResetPassword>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthResetPassword<
+  TData = Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthResetPasswordBody: PostApiAuthResetPasswordBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+          TError,
+          Awaited<ReturnType<typeof postApiAuthResetPassword>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiAuthResetPassword<
+  TData = Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthResetPasswordBody: PostApiAuthResetPasswordBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Redefinir senha
+ */
+
+export function usePostApiAuthResetPassword<
+  TData = Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+  TError = ApiErrorPayload,
+>(
+  postApiAuthResetPasswordBody: PostApiAuthResetPasswordBody,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiAuthResetPassword>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getPostApiAuthResetPasswordQueryOptions(
+    postApiAuthResetPasswordBody,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get current user

@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import { AdminFilterBar } from "@/app/admin/_components/crud/admin-filter-bar";
 import {
@@ -294,7 +295,7 @@ export function BibliotecaContent({ activeTab }: BibliotecaContentProps) {
               Sessão expirada ou sem permissão.
             </p>
             <Link
-              href="/admin/login"
+              href={adminHref("/admin/login")}
               className="text-sm text-primary underline underline-offset-4"
             >
               Fazer login novamente

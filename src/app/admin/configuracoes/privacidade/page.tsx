@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import { useGetApiLegalPages } from "@/api/stetsom";
 import type { I18nString, LegalPage } from "@/api/stetsom/model";
@@ -786,7 +787,7 @@ export default function PrivacySettingsPage() {
               Não encontrou uma página?{" "}
               <Link
                 className="text-primary underline"
-                href="/admin/paginas-legais"
+                href={adminHref("/admin/paginas-legais")}
               >
                 Cadastre em Páginas legais
               </Link>

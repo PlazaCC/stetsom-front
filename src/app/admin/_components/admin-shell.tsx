@@ -11,11 +11,12 @@ import { SessionExpiredDialog } from "./session-expired-dialog";
 import { SessionExpiryWarning } from "./session-expiry-warning";
 import { resolveRoute } from "@/lib/cms/resolve-route";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { internalAdminPath } from "@/lib/admin-url";
 
 function PanelLayout({ children }: { children: React.ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
   const pathname = usePathname();
-  const route = resolveRoute(pathname);
+  const route = resolveRoute(internalAdminPath(pathname));
   const showSidebar = route?.showSidebar !== false;
 
   // Fecha o drawer ao mudar de rota
@@ -52,7 +53,13 @@ function PanelLayout({ children }: { children: React.ReactNode }) {
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isLoginPage = pathname === "/admin/login";
+  const isLoginPage = [
+    "/admin/login",
+    "/admin/setup",
+    "/admin/esqueci-senha",
+    "/admin/redefinir-senha",
+    "/admin/ativar-conta",
+  ].includes(internalAdminPath(pathname));
 
   return isLoginPage ? <>{children}</> : <PanelLayout>{children}</PanelLayout>;
 }

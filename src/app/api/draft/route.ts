@@ -2,6 +2,7 @@ import { unauthorizedResponse } from "@/lib/api/route-utils";
 import { getPathname } from "@/i18n/navigation";
 import { cookies, draftMode } from "next/headers";
 import { NextResponse } from "next/server";
+import { adminPath } from "@/lib/admin-url";
 
 export async function GET(request: Request) {
   const cookieStore = await cookies();
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
 
   if (exit) {
     draft.disable();
-    return NextResponse.redirect(new URL("/admin/produtos", request.url));
+    return NextResponse.redirect(new URL(`${adminPath}/produtos`, request.url));
   }
 
   if (!slug) {

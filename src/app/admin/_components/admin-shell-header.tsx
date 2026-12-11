@@ -8,6 +8,7 @@ import {
 } from "@/app/admin/_components/admin-route-meta";
 import { buildBreadcrumb, resolveRoute } from "@/lib/cms/resolve-route";
 import { cn } from "@/lib/utils";
+import { adminHref, internalAdminPath } from "@/lib/admin-url";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,15 +28,22 @@ export function AdminShellHeader({ className }: AdminShellHeaderProps) {
   const labels = useRouteLabels();
   const stepTabs = useHeaderStepTabs();
   const toolbar = useHeaderToolbar();
-  const route = resolveRoute(pathname);
+  const internalPathname = internalAdminPath(pathname);
+  const route = resolveRoute(internalPathname);
 
   // Unmapped route — render nothing rather than a wrong/empty title.
   if (!route) return null;
 
-  const crumbs = buildBreadcrumb(pathname, labels);
+  const internalLabels = Object.fromEntries(
+    Object.entries(labels).map(([href, label]) => [
+      internalAdminPath(href),
+      label,
+    ]),
+  );
+  const crumbs = buildBreadcrumb(internalPathname, internalLabels);
   const Icon = route.icon;
   // A runtime override (e.g. product name) wins over the static label.
-  const title = labels[pathname] ?? route.label;
+  const title = internalLabels[internalPathname] ?? route.label;
 
   return (
     <div
@@ -68,7 +76,7 @@ export function AdminShellHeader({ className }: AdminShellHeaderProps) {
                   </span>
                 ) : (
                   <Link
-                    href={crumb.href}
+                    href={adminHref(crumb.href)}
                     className="transition-colors hover:text-foreground"
                   >
                     {crumb.label}

@@ -1,6 +1,6 @@
 # Sonar findings: Stetsom Frontend
 
-> Generated from the local SonarQube API on 2026-12-10T13:38:01.273Z. This report is committed so developers and coding agents can review findings without hosted Sonar access. Do not edit findings manually; run `pnpm sonar`.
+> Generated from the local SonarQube API on 2026-12-11T19:13:53.514Z. This report is committed so developers and coding agents can review findings without hosted Sonar access. Do not edit findings manually; run `pnpm sonar`.
 
 | Severity | Type | Rule | Location | Finding |
 | --- | --- | --- | --- | --- |

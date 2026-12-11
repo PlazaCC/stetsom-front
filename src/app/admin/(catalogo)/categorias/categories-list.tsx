@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import { AdminPrimaryActionLink } from "@/app/admin/_components/crud/admin-primary-action-link";
 import Link from "next/link";
@@ -84,7 +85,7 @@ export function CategoriesList() {
     reorderMutation.mutate(normalized);
   }
   const action = (
-    <AdminPrimaryActionLink href="/admin/categorias/novo">
+    <AdminPrimaryActionLink href={adminHref("/admin/categorias/novo")}>
       <Plus className="size-4" />
       Nova categoria
     </AdminPrimaryActionLink>
@@ -141,7 +142,7 @@ export function CategoriesList() {
           >
             <ChevronDown />
           </Button>
-          <AdminRowAction href={`/admin/categorias/${category.id}`}>
+          <AdminRowAction href={adminHref(`/admin/categorias/${category.id}`)}>
             Editar
           </AdminRowAction>
         </AdminRowActions>
@@ -194,7 +195,7 @@ function ErrorState({ error: queryError }: { error: unknown }) {
       </p>
       {isAuthError && (
         <Link
-          href="/admin/login"
+          href={adminHref("/admin/login")}
           className="text-primary underline underline-offset-4"
         >
           Fazer login novamente

@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   deleteApiCategoriesIdLinesLineId,
@@ -167,9 +168,11 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
       if (isCreating) {
         const createdLine = saved.lines.at(-1);
         router.replace(
-          createdLine
-            ? `/admin/linhas/${createdLine.line_id}?category=${draft.categoryId}`
-            : "/admin/linhas",
+          adminHref(
+            createdLine
+              ? `/admin/linhas/${createdLine.line_id}?category=${draft.categoryId}`
+              : "/admin/linhas",
+          ),
         );
       }
     },
@@ -187,7 +190,7 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
         queryKey: getGetApiCategoriesAdminQueryKey(),
       });
       toast.deleted(source?.line.name.pt ?? "Linha");
-      router.replace("/admin/linhas");
+      router.replace(adminHref("/admin/linhas"));
     },
     onError: (error) =>
       toast.apiError(error, "Não foi possível excluir a linha"),
@@ -214,7 +217,7 @@ export function LineForm({ lineId, initialCategoryId }: LineFormProps) {
       <AdminPageLayout
         footer={
           <EditorFooter
-            onBack={() => router.push("/admin/linhas")}
+            onBack={() => router.push(adminHref("/admin/linhas"))}
             onPrimary={() => saveMutation.mutate()}
             primaryLabel={
               saveMutation.isPending
@@ -535,7 +538,10 @@ function LoadErrorState({ status }: { status: number }) {
         <p className="text-destructive">
           Sua sessão expirou ou não há permissão.
         </p>
-        <Link className="text-primary underline" href="/admin/login">
+        <Link
+          className="text-primary underline"
+          href={adminHref("/admin/login")}
+        >
           Fazer login novamente
         </Link>
       </div>

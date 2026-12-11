@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   useGetApiAnalyticsSummary,
@@ -267,7 +268,7 @@ export default function AdminHome() {
         >
           <AdminHomeStatCard
             title="Produtos"
-            href="/admin/produtos"
+            href={adminHref("/admin/produtos")}
             actionLabel="Ver todos"
             stats={[
               { label: "Ativos", value: getMetric("active_products") },
@@ -280,7 +281,7 @@ export default function AdminHome() {
           <AdminHomeBanners />
           <AdminHomeStatCard
             title="E-mails"
-            href="/admin/mensagens"
+            href={adminHref("/admin/mensagens")}
             actionLabel="Ver todos"
             stats={[
               { label: "Pendentes", value: emailCount("unread_messages") },
@@ -306,7 +307,7 @@ export default function AdminHome() {
                 </h2>
                 {recentActivities.length > 0 && (
                   <Link
-                    href="/admin/historico"
+                    href={adminHref("/admin/historico")}
                     className="inline-flex min-h-8 shrink-0 items-center gap-1 text-sm font-medium text-cms-primary hover:underline"
                   >
                     Ver tudo{" "}
@@ -349,7 +350,7 @@ export default function AdminHome() {
                   return (
                     <Link
                       key={action.id}
-                      href={action.href}
+                      href={adminHref(action.href)}
                       className="flex min-h-11 items-center gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                       <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -504,7 +505,7 @@ function AnalyticsOverview({
             </span>
           </div>
           <Link
-            href="/admin/analytics"
+            href={adminHref("/admin/analytics")}
             className="inline-flex min-h-8 shrink-0 items-center gap-1 text-sm font-medium text-cms-primary hover:underline"
           >
             <span className="hidden sm:inline">Abrir Analytics</span>

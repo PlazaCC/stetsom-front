@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   getGetApiPagesSlugCmsQueryKey,
@@ -554,7 +555,7 @@ export function PageEditorContent({
       contentClassName="overflow-clip p-0"
       footer={
         <EditorFooter
-          onBack={() => router.push("/admin/paginas")}
+          onBack={() => router.push(adminHref("/admin/paginas"))}
           backLabel="← Voltar"
           previewAction={
             selectedBlock
@@ -721,14 +722,16 @@ export function PageEditorContent({
                               {(downloadCategories?.items ?? []).map((item) => (
                                 <Link
                                   key={item.category}
-                                  href={`/admin/biblioteca?types=${item.category}`}
+                                  href={adminHref(
+                                    `/admin/biblioteca?types=${item.category}`,
+                                  )}
                                   className="rounded border border-border bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
                                 >
                                   {item.category} ({item.count})
                                 </Link>
                               ))}
                               <Link
-                                href="/admin/biblioteca"
+                                href={adminHref("/admin/biblioteca")}
                                 className="rounded border border-border bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
                               >
                                 Abrir biblioteca
@@ -800,7 +803,7 @@ export function PageEditorContent({
                       Ver no site
                     </Link>
                     <Link
-                      href="/admin/produtos"
+                      href={adminHref("/admin/produtos")}
                       className="rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
                     >
                       Gerenciar produtos

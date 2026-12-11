@@ -1,8 +1,14 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGetApiAuthMe } from "@/api/stetsom";
-import type { GetHealthDetails200 } from "@/api/stetsom/model";
+import { postHealthTestEmail } from "@/api/stetsom/endpoints/system/system";
+import type {
+  GetHealthDetails200,
+  GetHealthDetails200ChecksItemSmtpDestination,
+  GetHealthDetails200ChecksItemSmtpDestinationProvider,
+} from "@/api/stetsom/model";
+import { toApiError } from "@/api/stetsom/orval-client";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
 import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
@@ -13,8 +19,24 @@ import {
   Clock3,
   Settings2,
 } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
+
+function subscribeToClientStateChange() {
+  return () => {};
+}
+
+function isLocalHost() {
+  return ["localhost", "127.0.0.1"].includes(window.location.hostname);
+}
+
+function isServerHost() {
+  return false;
+}
+
+function isClientHydrated() {
+  return true;
+}
 
 type CheckStatus =
   | "configured"
@@ -23,6 +45,46 @@ type CheckStatus =
   | "stale"
   | "not_configured";
 type Health = GetHealthDetails200 & { _mock?: boolean };
+type SmtpDestination = GetHealthDetails200ChecksItemSmtpDestination;
+type SmtpTestState = {
+  status: "sending" | "accepted" | "failed";
+  attemptedAt: string;
+  durationMs?: number;
+  message?: string;
+};
+
+const smtpProviderLabels: Record<
+  GetHealthDetails200ChecksItemSmtpDestinationProvider,
+  string
+> = {
+  mailpit: "Mailpit local",
+  mailtrap: "Mailtrap",
+  smtp: "Servidor SMTP",
+};
+
+const mailpitBrowserHosts = new Set([
+  "localhost",
+  "127.0.0.1",
+  "::1",
+  "host.docker.internal",
+]);
+
+function formatSmtpDestination(destination?: SmtpDestination) {
+  if (!destination) return "SMTP não configurado ou inválido.";
+  return `${smtpProviderLabels[destination.provider]} (${destination.host}:${destination.port})`;
+}
+
+function canOpenMailpitInbox(
+  browserIsLocal: boolean,
+  destination?: SmtpDestination,
+) {
+  return (
+    browserIsLocal &&
+    destination?.provider === "mailpit" &&
+    destination.port === 1025 &&
+    mailpitBrowserHosts.has(destination.host.toLowerCase())
+  );
+}
 
 const statusLabels: Record<CheckStatus, string> = {
   configured: "Configurado",
@@ -52,10 +114,25 @@ function StatusIcon({ status }: { status: CheckStatus }) {
 }
 
 export default function HealthPage() {
+  const localHost = useSyncExternalStore(
+    subscribeToClientStateChange,
+    isLocalHost,
+    isServerHost,
+  );
+  const clientHydrated = useSyncExternalStore(
+    subscribeToClientStateChange,
+    isClientHydrated,
+    isServerHost,
+  );
   const timeZone = useAdminTimeZone();
   const profile = useGetApiAuthMe();
+  const [smtpTest, setSmtpTest] = useState<SmtpTestState | null>(null);
+  const smtpTestMutation = useMutation({
+    mutationFn: () => postHealthTestEmail(),
+  });
   const canViewDetails =
-    profile.data?.role === "ADMIN" || profile.data?.role === "SUPER_ADMIN";
+    clientHydrated &&
+    (profile.data?.role === "ADMIN" || profile.data?.role === "SUPER_ADMIN");
   const queryClient = useQueryClient();
   const forceRefresh = useRef(false);
   const query = useQuery({
@@ -113,6 +190,33 @@ export default function HealthPage() {
     }
   };
 
+  async function sendSmtpTestEmail() {
+    const attemptedAt = new Date().toISOString();
+    const startedAt = Date.now();
+    setSmtpTest({ status: "sending", attemptedAt });
+    try {
+      await smtpTestMutation.mutateAsync();
+      setSmtpTest({
+        status: "accepted",
+        attemptedAt: new Date().toISOString(),
+        durationMs: Date.now() - startedAt,
+      });
+    } catch (error) {
+      setSmtpTest({
+        status: "failed",
+        attemptedAt,
+        durationMs: Date.now() - startedAt,
+        message: toApiError(error).message,
+      });
+    } finally {
+      forceRefresh.current = true;
+      await query.refetch();
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-health-summary"],
+      });
+    }
+  }
+
   return (
     <AdminPageLayout
       footer={
@@ -128,10 +232,8 @@ export default function HealthPage() {
       <main className="mx-auto max-w-4xl space-y-5">
         <p className="text-sm text-muted-foreground">
           Veja se os serviços e as configurações necessárias ao site estão
-          disponíveis.
-          {canViewDetails
-            ? " Os detalhes técnicos ficam dentro de cada item."
-            : " Os detalhes técnicos estão disponíveis para administradores."}
+          disponíveis. Abra cada item para consultar os detalhes técnicos
+          disponíveis para seu perfil.
         </p>
         {isLoading ? (
           <AdminInlineSkeleton />
@@ -264,6 +366,175 @@ export default function HealthPage() {
                                 )}
                               </div>
                             </details>
+                            {check.name === "Conexão SMTP" &&
+                              canOpenMailpitInbox(
+                                localHost,
+                                check.smtpDestination,
+                              ) && (
+                                <a
+                                  className="mt-3 inline-block text-sm text-cms-primary underline underline-offset-2"
+                                  href="http://localhost:8025"
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  Abrir caixa do Mailpit local
+                                </a>
+                              )}
+                            {check.name === "Conexão SMTP" && (
+                              <div className="mt-4 space-y-3 border-t pt-3">
+                                <div>
+                                  <h3 className="text-sm font-medium">
+                                    SMTP e teste de envio
+                                  </h3>
+                                  <p className="mt-1 text-sm">
+                                    Destino ativo na API:{" "}
+                                    {formatSmtpDestination(
+                                      check.smtpDestination,
+                                    )}
+                                  </p>
+                                  <p className="mt-1 text-sm text-muted-foreground">
+                                    O teste usa esse destino e envia uma
+                                    mensagem simples para o e-mail da sua conta:{" "}
+                                    {profile.data?.email ??
+                                      "conta administrativa"}
+                                    .
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => void sendSmtpTestEmail()}
+                                  disabled={
+                                    smtpTestMutation.isPending ||
+                                    !profile.data?.email ||
+                                    !check.smtpDestination ||
+                                    query.data?._mock
+                                  }
+                                  className="rounded-md border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                  {smtpTestMutation.isPending
+                                    ? "Enviando teste..."
+                                    : "Enviar e-mail de teste"}
+                                </button>
+                                {query.data?._mock && (
+                                  <p className="text-sm text-amber-700">
+                                    O envio real está desativado no modo de
+                                    demonstração.
+                                  </p>
+                                )}
+                                {smtpTest && (
+                                  <div
+                                    role={
+                                      smtpTest.status === "failed"
+                                        ? "alert"
+                                        : "status"
+                                    }
+                                    aria-live="polite"
+                                    className={`rounded-md border p-3 text-sm ${
+                                      smtpTest.status === "failed"
+                                        ? "border-amber-300 bg-amber-50 text-amber-950"
+                                        : "bg-muted/40"
+                                    }`}
+                                  >
+                                    <p className="font-medium">
+                                      {smtpTest.status === "sending"
+                                        ? "Aguardando resposta do servidor SMTP..."
+                                        : smtpTest.status === "accepted"
+                                          ? "O servidor SMTP aceitou a mensagem."
+                                          : "Não foi possível enviar o e-mail de teste."}
+                                    </p>
+                                    {smtpTest.status === "accepted" && (
+                                      <p className="mt-1">
+                                        Confira a caixa de entrada ou o painel
+                                        do provedor. A aceitação pelo SMTP não
+                                        confirma a entrega final.
+                                      </p>
+                                    )}
+                                    {smtpTest.message && (
+                                      <p className="mt-1">{smtpTest.message}</p>
+                                    )}
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                      Última tentativa:{" "}
+                                      {formatAdminInstant(
+                                        smtpTest.attemptedAt,
+                                        timeZone,
+                                      )}
+                                      {smtpTest.durationMs !== undefined
+                                        ? ` · ${smtpTest.durationMs} ms`
+                                        : ""}
+                                    </p>
+                                  </div>
+                                )}
+                                {check.emailDelivery && (
+                                  <section className="space-y-2 rounded-md border p-3 text-sm">
+                                    <h4 className="font-medium">
+                                      Fila e histórico de envios
+                                    </h4>
+                                    <p>
+                                      {check.emailDelivery.pendingCount} e-mails
+                                      pendentes ·{" "}
+                                      {check.emailDelivery.failedCount} falhas
+                                      retidas (30 dias)
+                                    </p>
+                                    {check.emailDelivery.lastFailure && (
+                                      <p className="text-muted-foreground">
+                                        Último erro de envio:{" "}
+                                        {formatAdminInstant(
+                                          check.emailDelivery.lastFailure
+                                            .lastErrorAt,
+                                          timeZone,
+                                        )}{" "}
+                                        · tentativa{" "}
+                                        {
+                                          check.emailDelivery.lastFailure
+                                            .attempts
+                                        }
+                                        {check.emailDelivery.lastFailure
+                                          .responseCode
+                                          ? ` · SMTP ${check.emailDelivery.lastFailure.responseCode}`
+                                          : ""}
+                                        {check.emailDelivery.lastFailure
+                                          .errorCode
+                                          ? ` · ${check.emailDelivery.lastFailure.errorCode}`
+                                          : ""}
+                                        {check.emailDelivery.lastFailure.command
+                                          ? ` · ${check.emailDelivery.lastFailure.command}`
+                                          : ""}
+                                      </p>
+                                    )}
+                                    {check.emailDelivery.lastTest && (
+                                      <p className="text-muted-foreground">
+                                        Último teste SMTP:{" "}
+                                        {check.emailDelivery.lastTest.status ===
+                                        "accepted"
+                                          ? "aceito pelo servidor"
+                                          : "falhou"}{" "}
+                                        ·{" "}
+                                        {formatAdminInstant(
+                                          check.emailDelivery.lastTest.testedAt,
+                                          timeZone,
+                                        )}{" "}
+                                        ·{" "}
+                                        {
+                                          check.emailDelivery.lastTest
+                                            .durationMs
+                                        }{" "}
+                                        ms
+                                        {check.emailDelivery.lastTest
+                                          .responseCode
+                                          ? ` · SMTP ${check.emailDelivery.lastTest.responseCode}`
+                                          : ""}
+                                        {check.emailDelivery.lastTest.errorCode
+                                          ? ` · ${check.emailDelivery.lastTest.errorCode}`
+                                          : ""}
+                                        {check.emailDelivery.lastTest.command
+                                          ? ` · ${check.emailDelivery.lastTest.command}`
+                                          : ""}
+                                      </p>
+                                    )}
+                                  </section>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </li>

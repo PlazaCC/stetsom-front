@@ -14,6 +14,7 @@ import type {
   ProductStatus,
 } from "@/api/stetsom/model";
 import { useAdminToast } from "@/hooks/use-admin-toast";
+import { adminHref } from "@/lib/admin-url";
 import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -220,7 +221,7 @@ export function useWizardMutations(
     try {
       await deleteMutation.mutateAsync(state.productId);
       adminToast.deleted(state.name.pt || undefined);
-      router.push("/admin/produtos");
+      router.push(adminHref("/admin/produtos"));
     } catch (err) {
       adminToast.apiError(err, "Erro ao excluir produto");
     }

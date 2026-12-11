@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   AdminFilterBar,
@@ -182,7 +183,7 @@ export function LegalPagesContent() {
       className: "w-28 text-right",
       render: (item) => (
         <AdminRowActions>
-          <AdminRowAction href={`/admin/paginas-legais/${item.id}`}>
+          <AdminRowAction href={adminHref(`/admin/paginas-legais/${item.id}`)}>
             Editar
           </AdminRowAction>
         </AdminRowActions>
@@ -248,7 +249,9 @@ export function LegalPagesContent() {
           </AdminFilterBar>
         }
         action={
-          <AdminPrimaryActionLink href="/admin/paginas-legais/novo">
+          <AdminPrimaryActionLink
+            href={adminHref("/admin/paginas-legais/novo")}
+          >
             <Plus className="size-4" />
             Nova página legal
           </AdminPrimaryActionLink>

@@ -264,15 +264,15 @@ describe("AdminHome", () => {
     expect(screen.getAllByText("agora")).toHaveLength(1);
     expect(
       screen.getByRole("link", { name: "Abrir biblioteca" }),
-    ).toHaveAttribute("href", "/admin/biblioteca");
+    ).toHaveAttribute("href", "/painel-web/biblioteca");
     expect(screen.getByRole("link", { name: "Outra ação" })).toHaveAttribute(
       "href",
-      "/admin/outro",
+      "/painel-web/outro",
     );
     expect(
       screen
         .getAllByRole("link")
-        .some((link) => link.getAttribute("href") === "/admin/historico"),
+        .some((link) => link.getAttribute("href") === "/painel-web/historico"),
     ).toBe(true);
     const aside = screen.getByRole("complementary");
     const scheduleHeading = screen.getByRole("heading", {
@@ -304,7 +304,7 @@ describe("AdminHome", () => {
     expect(
       screen
         .getAllByRole("link")
-        .some((link) => link.getAttribute("href") === "/admin/historico"),
+        .some((link) => link.getAttribute("href") === "/painel-web/historico"),
     ).toBe(false);
     expect(screen.getByText("Nenhum item programado.")).toBeInTheDocument();
   });

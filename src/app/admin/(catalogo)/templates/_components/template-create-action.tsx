@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
@@ -9,7 +10,7 @@ export function TemplateCreateAction() {
   return (
     <Button
       type="button"
-      onClick={() => router.push("/admin/templates/novo")}
+      onClick={() => router.push(adminHref("/admin/templates/novo"))}
       size="md"
     >
       <Plus className="size-4" />

@@ -456,9 +456,9 @@ describe("PageEditorContent", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Gerenciar produtos" }),
-    ).toHaveAttribute("href", "/admin/produtos");
+    ).toHaveAttribute("href", "/painel-web/produtos");
     fireEvent.click(screen.getByRole("button", { name: "Voltar páginas" }));
-    expect(mocks.push).toHaveBeenCalledWith("/admin/paginas");
+    expect(mocks.push).toHaveBeenCalledWith("/painel-web/paginas");
   });
 
   it("preserves an unsaved section draft on same-section preview intent, then saves it", async () => {
@@ -654,10 +654,10 @@ describe("PageEditorContent", () => {
     expect(screen.getByText("Conteúdo publicado")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "PRODUCT_MANUAL (12)" }),
-    ).toHaveAttribute("href", "/admin/biblioteca?types=PRODUCT_MANUAL");
+    ).toHaveAttribute("href", "/painel-web/biblioteca?types=PRODUCT_MANUAL");
     expect(
       screen.getByRole("link", { name: "Abrir biblioteca" }),
-    ).toHaveAttribute("href", "/admin/biblioteca");
+    ).toHaveAttribute("href", "/painel-web/biblioteca");
   });
 
   it("blocks saving featured tabs that have no selected products and explains the correction", () => {

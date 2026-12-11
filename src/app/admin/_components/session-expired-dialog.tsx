@@ -3,6 +3,7 @@
 import { SESSION_EXPIRED_EVENT } from "@/lib/api/session-refresh";
 import { useEffect, useState } from "react";
 import { AdminConfirmDialog } from "./crud/admin-confirm-dialog";
+import { getAdminPath } from "@/lib/admin-url";
 
 /**
  * Shown when the refresh token is gone too and the session cannot be renewed
@@ -26,7 +27,12 @@ export function SessionExpiredDialog() {
       confirmLabel="Entrar em nova aba"
       cancelLabel="Fechar"
       onConfirm={() => {
-        window.open("/admin/login?redirect=/admin", "_blank", "noopener");
+        const path = getAdminPath();
+        window.open(
+          `${path}/login?redirect=${encodeURIComponent(path)}`,
+          "_blank",
+          "noopener",
+        );
         setOpen(false);
       }}
       onCancel={() => setOpen(false)}

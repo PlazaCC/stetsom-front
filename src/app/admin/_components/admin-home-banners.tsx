@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import { useGetApiBannersActive } from "@/api/stetsom";
 import { Button } from "@/components/ui/button";
@@ -97,7 +98,7 @@ export function AdminHomeBanners() {
               description="Ative um banner para exibi-lo nesta área do painel."
               icon={ImageIcon}
               action={
-                <AdminPrimaryActionLink href="/admin/banners">
+                <AdminPrimaryActionLink href={adminHref("/admin/banners")}>
                   Gerenciar banners
                 </AdminPrimaryActionLink>
               }
@@ -183,7 +184,7 @@ export function AdminHomeBanners() {
         </p>
         {!isEmpty && (
           <Link
-            href="/admin/banners"
+            href={adminHref("/admin/banners")}
             className="inline-flex items-center gap-1 text-sm font-medium text-cms-primary hover:underline"
           >
             Ver todos os banners <ChevronRight className="size-4" />

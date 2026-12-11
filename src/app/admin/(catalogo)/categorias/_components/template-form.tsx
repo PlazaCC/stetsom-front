@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   deleteApiTemplatesId,
@@ -148,7 +149,7 @@ function TemplateFormInner({
   const [isDirty, setIsDirty] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const backHref = "/admin/templates";
+  const backHref = adminHref("/admin/templates");
 
   // An attribute sits in exactly one group, so the pickers only offer the
   // attributes and groups not placed yet.
@@ -392,7 +393,7 @@ function TemplateFormInner({
               Cada grupo vira uma seção da tabela de especificações. Todo
               atributo pertence a um único grupo.{" "}
               <Link
-                href="/admin/grupos-atributos"
+                href={adminHref("/admin/grupos-atributos")}
                 className="font-medium text-primary hover:underline"
               >
                 Gerenciar grupos
@@ -472,7 +473,7 @@ function TemplateFormInner({
               <p className="mt-3 text-xs text-muted-foreground">
                 Nenhum grupo cadastrado.{" "}
                 <Link
-                  href="/admin/grupos-atributos"
+                  href={adminHref("/admin/grupos-atributos")}
                   className="font-medium text-primary hover:underline"
                 >
                   Cadastre os grupos

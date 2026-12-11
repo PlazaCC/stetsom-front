@@ -136,7 +136,7 @@ describe("Privacy settings page", () => {
     expect(screen.getByText("Privacy and cookies")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Cadastre em Páginas legais" }),
-    ).toHaveAttribute("href", "/admin/paginas-legais");
+    ).toHaveAttribute("href", "/painel-web/paginas-legais");
   });
 
   it("validates the legal policy selection and publishes normalized settings", async () => {

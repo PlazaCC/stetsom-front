@@ -1,4 +1,5 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
 import {
   deleteApiCategoriesId,
@@ -120,7 +121,8 @@ export function CategoryForm({ categoryId }: CategoryFormProps) {
     onSuccess: async (saved) => {
       await invalidate();
       toast.success(isCreating ? "Categoria criada" : "Categoria salva");
-      if (isCreating) router.replace(`/admin/categorias/${saved.id}`);
+      if (isCreating)
+        router.replace(adminHref(`/admin/categorias/${saved.id}`));
     },
     onError: (error) => {
       formErrors.capture(error);
@@ -135,7 +137,7 @@ export function CategoryForm({ categoryId }: CategoryFormProps) {
         queryKey: getGetApiCategoriesAdminQueryKey(),
       });
       toast.deleted(draft.name.pt);
-      router.replace("/admin/categorias");
+      router.replace(adminHref("/admin/categorias"));
     },
     onError: (error) =>
       toast.apiError(error, "Não foi possível excluir a categoria"),
@@ -164,7 +166,7 @@ export function CategoryForm({ categoryId }: CategoryFormProps) {
       <AdminPageLayout
         footer={
           <EditorFooter
-            onBack={() => router.push("/admin/categorias")}
+            onBack={() => router.push(adminHref("/admin/categorias"))}
             onPrimary={() => saveMutation.mutate()}
             primaryLabel={
               isSaving
@@ -296,7 +298,10 @@ function LoadErrorState({ status }: { status: number }) {
         <p className="text-destructive">
           Sua sessão expirou ou não há permissão.
         </p>
-        <Link className="text-primary underline" href="/admin/login">
+        <Link
+          className="text-primary underline"
+          href={adminHref("/admin/login")}
+        >
           Fazer login novamente
         </Link>
       </div>

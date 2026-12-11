@@ -1,5 +1,5 @@
 "use client";
-
+import { adminHref } from "@/lib/admin-url";
 import {
   getGetApiCategoriesAdminQueryKey,
   getGetApiProductsAdminQueryKey,
@@ -113,7 +113,7 @@ export function RelatedProductsTable({
       render: (product) => (
         <AdminRowActions>
           <AdminRowAction
-            href={`/admin/produtos/${product.id}`}
+            href={adminHref(`/admin/produtos/${product.id}`)}
             target="_blank"
             rel="noopener noreferrer"
           >

@@ -194,7 +194,7 @@ describe("AdminProdutos", () => {
     render(<AdminProdutos />);
     expect(screen.getByText("Amplificador X")).toHaveAttribute(
       "href",
-      "/admin/produtos/product-1",
+      "/painel-web/produtos/product-1",
     );
     expect(
       within(screen.getByRole("article")).getByText("Amplificadores"),
@@ -208,7 +208,7 @@ describe("AdminProdutos", () => {
     );
     expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute(
       "href",
-      "/admin/produtos/product-1",
+      "/painel-web/produtos/product-1",
     );
     expect(screen.getByTitle("pt")).toHaveClass("opacity-100");
     expect(screen.getByTitle("es")).toHaveClass("opacity-25");
@@ -361,6 +361,6 @@ describe("AdminProdutos", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Fazer login novamente" }),
-    ).toHaveAttribute("href", "/admin/login");
+    ).toHaveAttribute("href", "/painel-web/login");
   });
 });
