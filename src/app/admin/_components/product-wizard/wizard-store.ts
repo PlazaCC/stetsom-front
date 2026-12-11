@@ -6,33 +6,40 @@ import type {
   LocaleInput,
   PostApiProductsBody,
   ProductStatus,
+  Template,
 } from "@/api/stetsom/model";
+import { Temporal } from "@js-temporal/polyfill";
+import { decodeHtmlEntities } from "@/lib/utils/plain-text";
 import { reindexByOrder } from "@/lib/utils/reindex";
 import { slugify } from "@/lib/utils/slugify";
 
 export type WizardLocale = "pt" | "en" | "es";
 
-export type WizardStep = 1 | 2 | 3 | 4 | 5;
-
 export type WizardMode = "create" | "edit";
 
 /**
  * A product gallery image, always backed by a library asset (`library_id`).
- * `image_id` is set once the link is persisted on the product; new picks carry
- * only the `library_id` until saved.
+ * `id` is a stable client-generated id for new picks and the persisted
+ * `image_id` for existing product images.
  */
 export interface WizardImage {
   id: string;
-  image_id?: string;
   library_id: string;
   preview_url: string;
   order: number;
+  /** Marks this gallery image as the product's home highlight banner. One per product. */
+  is_highlight: boolean;
 }
 
 export interface WizardSpec {
   id: string;
   attribute_id: string;
   attribute_name?: I18nString;
+  /**
+   * Attribute group the line renders under. Required to save; empty only on
+   * lines stored before groups existed, until the editor assigns one.
+   */
+  group_id: string;
   /** Main text of the line — e.g. "1 x 3500W". Required. */
   value: I18nString;
   /** Optional condition shown beneath the value — e.g. "1 OHM". */
@@ -51,23 +58,22 @@ export interface WizardVariation {
 /** A product file linked from the library. `type` groups it into the Certificados / Manuais sections. */
 export interface WizardFile {
   id: string;
-  file_id?: string;
   library_id: string;
   file_url: string;
   filename?: string;
   type: LibraryAssetType;
+  locale?: LocaleInput | null;
   is_active: boolean;
 }
 
 export interface WizardState {
-  step: WizardStep;
   mode: WizardMode;
   productId: string | null;
 
   /** Manufacturer stock-keeping unit. Empty string when unset. */
   sku: string;
   name: I18nString;
-  slug: I18nString;
+  slug: string;
   slugTouched: boolean;
   description: I18nString;
   category_id: string;
@@ -86,16 +92,14 @@ export interface WizardState {
   status: ProductStatus;
   launch_date: string;
   launch_time: string;
+  /** Original UTC instant, retained until the user edits the picker. */
+  launch_instant: string;
 
   images: WizardImage[];
   variations: WizardVariation[];
   activeVariationId: string;
   blocks: DraftBlock[];
   files: WizardFile[];
-
-  initialImageIds: string[];
-  initialBlockIds: string[];
-  initialFileIds: string[];
 
   isDirty: boolean;
 }
@@ -121,29 +125,75 @@ export type WizardInfoPatch = Partial<
     | "status"
     | "launch_date"
     | "launch_time"
+    | "launch_instant"
   >
 >;
 
 export type WizardAction =
-  | { type: "go_to_step"; step: WizardStep }
   | { type: "patch_info"; patch: WizardInfoPatch }
   | { type: "set_images"; images: WizardImage[] }
   | { type: "set_variations"; variations: WizardVariation[] }
   | { type: "set_active_variation"; id: string }
-  | { type: "apply_template"; specs: WizardSpec[] }
+  | { type: "apply_template"; templateId: string; specs: WizardSpec[] }
   | { type: "set_blocks"; blocks: DraftBlock[] }
   | { type: "insert_block"; block: DraftBlock; index: number }
   | { type: "add_file"; file: WizardFile }
   | { type: "remove_file"; id: string }
   | { type: "toggle_file_active"; id: string }
-  | { type: "mark_saved"; productId: string; status: ProductStatus };
+  | {
+      type: "mark_saved";
+      productId: string;
+      status: ProductStatus;
+      blocks: DraftBlock[];
+      images: WizardImage[];
+      files: WizardFile[];
+    }
+  | { type: "restore_draft"; draft: WizardDraft };
+
+/**
+ * What a local draft keeps of the editor: everything the editor typed.
+ * Navigation (`step`, `activeVariationId`) is left out.
+ */
+export type WizardDraft = Omit<
+  WizardState,
+  "mode" | "productId" | "activeVariationId" | "isDirty"
+>;
+
+export function draftOf(state: WizardState): WizardDraft {
+  return {
+    sku: state.sku,
+    name: state.name,
+    slug: state.slug,
+    slugTouched: state.slugTouched,
+    description: state.description,
+    category_id: state.category_id,
+    line_id: state.line_id,
+    template_id: state.template_id,
+    app_store_url: state.app_store_url,
+    play_store_url: state.play_store_url,
+    is_discontinued: state.is_discontinued,
+    is_export: state.is_export,
+    is_featured: state.is_featured,
+    is_spotlight: state.is_spotlight,
+    available_locales: state.available_locales,
+    status: state.status,
+    launch_date: state.launch_date,
+    launch_time: state.launch_time,
+    launch_instant: state.launch_instant,
+    images: state.images,
+    variations: state.variations,
+    blocks: state.blocks,
+    files: state.files,
+  };
+}
 
 const DEFAULT_VARIATION_ID = "variation-default";
 
-export function newSpec(order: number): WizardSpec {
+export function newSpec(order: number, group_id = ""): WizardSpec {
   return {
     id: `spec-${crypto.randomUUID()}`,
     attribute_id: "",
+    group_id,
     value: { pt: "" },
     order,
     highlighted: false,
@@ -162,6 +212,7 @@ export function newVariation(
       id: `spec-${crypto.randomUUID()}`,
       attribute_id: spec.attribute_id,
       attribute_name: spec.attribute_name,
+      group_id: spec.group_id,
       value: { pt: "" },
       order: index,
       highlighted: spec.highlighted,
@@ -188,6 +239,7 @@ function hydrateVariations(
           id: `attr-${v.variant_id}-${a.attribute_id}-${i}`,
           attribute_id: a.attribute_id,
           attribute_name: a.attribute_name,
+          group_id: a.group_id ?? "",
           value: a.value ?? { pt: "" },
           description: a.description ?? undefined,
           order: a.order,
@@ -196,16 +248,61 @@ function hydrateVariations(
     }));
 }
 
+/**
+ * Lays a variation's lines out as the template does. `templateSpecs` holds one
+ * empty line per template attribute, in template order, each with its group.
+ * Lines of attributes outside the template keep their place after the rest.
+ */
+function mergeTemplateSpecs(
+  specs: WizardSpec[],
+  templateSpecs: WizardSpec[],
+): WizardSpec[] {
+  const rank = new Map(templateSpecs.map((s, i) => [s.attribute_id, i]));
+  const groupOf = new Map(
+    templateSpecs.map((s) => [s.attribute_id, s.group_id]),
+  );
+  const present = new Set(specs.map((s) => s.attribute_id));
+
+  const merged = [
+    ...[...specs]
+      .sort((a, b) => a.order - b.order)
+      .map((s) => ({
+        ...s,
+        group_id: groupOf.get(s.attribute_id) ?? s.group_id,
+      })),
+    ...templateSpecs
+      .filter((s) => !present.has(s.attribute_id))
+      .map((s) => ({
+        ...s,
+        id: `spec-${crypto.randomUUID()}`,
+        value: { pt: "" },
+        description: undefined,
+        highlighted: false,
+      })),
+  ];
+  const outside = templateSpecs.length;
+  return reindexByOrder(
+    merged
+      .map((s, index) => ({ s, index }))
+      .sort(
+        (a, b) =>
+          (rank.get(a.s.attribute_id) ?? outside) -
+            (rank.get(b.s.attribute_id) ?? outside) || a.index - b.index,
+      )
+      .map(({ s }) => s),
+  );
+}
+
 function hydrateImages(detail?: CmsProductDetailPayload): WizardImage[] {
   if (!detail) return [];
   return [...detail.product.images]
     .sort((a, b) => a.order - b.order)
     .map((img) => ({
       id: img.image_id,
-      image_id: img.image_id,
       library_id: img.library_id,
       preview_url: img.image_url ?? "",
       order: img.order,
+      is_highlight: img.is_highlight,
     }));
 }
 
@@ -226,11 +323,11 @@ function hydrateFiles(detail?: CmsProductDetailPayload): WizardFile[] {
   if (!detail) return [];
   return (detail.product.files ?? []).map((f) => ({
     id: f.file_id,
-    file_id: f.file_id,
     library_id: f.library_id,
     file_url: f.file_url ?? "",
     filename: f.filename ?? undefined,
     type: (f.type as LibraryAssetType) ?? "OTHER",
+    locale: f.locale ?? null,
     is_active: f.is_active,
   }));
 }
@@ -256,23 +353,46 @@ function initialLocales(
   return derived;
 }
 
+function decodeI18n(value: I18nString): I18nString {
+  return {
+    pt: decodeHtmlEntities(value.pt),
+    ...(value.en !== undefined && { en: decodeHtmlEntities(value.en) }),
+    ...(value.es !== undefined && { es: decodeHtmlEntities(value.es) }),
+  };
+}
+
 export function initWizardState(
   mode: WizardMode,
   detail?: CmsProductDetailPayload,
+  timeZone = "America/Sao_Paulo",
 ): WizardState {
   const variations = hydrateVariations(detail);
   const p = detail?.product;
+  let launchDate: Temporal.ZonedDateTime | null = null;
+  let launchInstant = "";
+  if (p?.launch_date) {
+    try {
+      launchInstant = Temporal.Instant.from(p.launch_date).toString({
+        smallestUnit: "millisecond",
+      });
+      launchDate =
+        Temporal.Instant.from(launchInstant).toZonedDateTimeISO(timeZone);
+    } catch {
+      launchInstant = "";
+    }
+  }
 
   return {
-    step: 1,
     mode,
     productId: p?.id ?? null,
 
     sku: p?.sku ?? "",
     name: p?.name ?? { pt: "" },
-    slug: p?.slug ?? { pt: "" },
-    slugTouched: !!p?.slug?.pt,
-    description: p?.description ?? { pt: "" },
+    slug: p?.slug ?? "",
+    slugTouched: Boolean(p?.slug),
+    // The API stores the description sanitized (`&` → `&amp;`); the textarea
+    // edits it as plain text, so it gets the characters back.
+    description: p?.description ? decodeI18n(p.description) : { pt: "" },
     category_id: p?.category_id ?? "",
     line_id: p?.line_id ?? "",
     template_id: p?.template_id ?? "",
@@ -284,20 +404,19 @@ export function initWizardState(
     is_spotlight: p?.is_spotlight ?? false,
     available_locales: initialLocales(p),
     status: p?.status ?? "DRAFT",
-    launch_date: p?.launch_date?.split("T")[0] ?? "",
-    launch_time: p?.launch_date?.includes("T")
-      ? (p.launch_date.split("T")[1]?.slice(0, 5) ?? "")
+    launch_date: launchDate?.toPlainDate().toString() ?? "",
+    launch_time: launchDate
+      ? String(launchDate.hour).padStart(2, "0") +
+        ":" +
+        String(launchDate.minute).padStart(2, "0")
       : "",
+    launch_instant: launchInstant,
 
     images: hydrateImages(detail),
     variations,
     activeVariationId: variations[0]!.id,
     blocks: hydrateBlocks(detail),
     files: hydrateFiles(detail),
-
-    initialImageIds: (p?.images ?? []).map((i) => i.image_id),
-    initialBlockIds: (p?.page_blocks ?? []).map((b) => b.block_id),
-    initialFileIds: (p?.files ?? []).map((f) => f.file_id),
 
     isDirty: mode === "edit",
   };
@@ -308,9 +427,6 @@ export function wizardReducer(
   action: WizardAction,
 ): WizardState {
   switch (action.type) {
-    case "go_to_step":
-      return { ...state, step: action.step };
-
     case "patch_info": {
       const next: WizardState = { ...state, ...action.patch, isDirty: true };
       if (
@@ -318,7 +434,11 @@ export function wizardReducer(
         !state.slugTouched &&
         state.mode === "create"
       ) {
-        next.slug = { pt: slugify(action.patch.name?.pt ?? "") };
+        // Export-only products may have no Portuguese name, so seed the slug
+        // from the first available locale that has content.
+        next.slug = slugify(
+          primaryNameValue(next.name, next.available_locales),
+        );
       }
       if ("slug" in action.patch) {
         next.slugTouched = true;
@@ -343,30 +463,17 @@ export function wizardReducer(
       return { ...state, activeVariationId: action.id };
 
     case "apply_template":
+      // The template defines the table for every variation, so it is merged
+      // into all of them: values already typed are kept, missing attributes
+      // are added empty, and lines take the template's group and order.
       return {
         ...state,
         isDirty: true,
-        variations: state.variations.map((v) => {
-          if (v.id !== state.activeVariationId) return v;
-          const existingIds = new Set(
-            v.specs.map((s) => s.attribute_id).filter(Boolean),
-          );
-          const missing = action.specs.filter(
-            (s) => !existingIds.has(s.attribute_id),
-          );
-          if (missing.length === 0) return v;
-          const merged = reindexByOrder([
-            ...v.specs,
-            ...missing.map((s, i) => ({
-              ...s,
-              id: `spec-${crypto.randomUUID()}`,
-              order: v.specs.length + i,
-              value: { pt: "" },
-              highlighted: false,
-            })),
-          ]);
-          return { ...v, specs: merged };
-        }),
+        template_id: action.templateId,
+        variations: state.variations.map((v) => ({
+          ...v,
+          specs: mergeTemplateSpecs(v.specs, action.specs),
+        })),
       };
 
     case "set_blocks":
@@ -407,8 +514,27 @@ export function wizardReducer(
         ...state,
         productId: action.productId,
         status: action.status,
+        blocks: action.blocks,
+        images: action.images,
+        files: action.files,
         isDirty: false,
       };
+
+    case "restore_draft": {
+      // Saves send whole collections, so the draft's blocks, images and files
+      // replace the product's as they are; nothing to reconcile.
+      const { draft } = action;
+      return {
+        ...state,
+        ...draft,
+        activeVariationId: draft.variations.some(
+          (v) => v.id === state.activeVariationId,
+        )
+          ? state.activeVariationId
+          : (draft.variations[0]?.id ?? state.activeVariationId),
+        isDirty: true,
+      };
+    }
 
     default:
       return state;
@@ -418,9 +544,28 @@ export function wizardReducer(
 export type PublishIntent = "draft" | "publish";
 
 /** Combine the date and time inputs into an ISO string. Empty date publishes immediately. */
-export function combineLaunchDate(date: string, time: string): string | null {
+export function combineLaunchDate(
+  date: string,
+  time: string,
+  timeZone = "America/Sao_Paulo",
+): string | null {
   if (!date) return null;
-  return new Date(`${date}T${time || "00:00"}:00`).toISOString();
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = (time || "00:00").split(":").map(Number);
+  return Temporal.ZonedDateTime.from(
+    {
+      timeZone,
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second: 0,
+    },
+    { disambiguation: "reject" },
+  )
+    .toInstant()
+    .toString({ smallestUnit: "millisecond" });
 }
 
 /** Status is derived from the save action and the launch date, never selected directly. */
@@ -429,30 +574,60 @@ export function deriveStatus(
   launchISO: string | null,
 ): ProductStatus {
   if (intent === "draft") return "DRAFT";
-  if (launchISO && new Date(launchISO).getTime() > Date.now()) {
-    return "SCHEDULED";
-  }
+  void launchISO;
   return "PUBLISHED";
 }
 
 /**
- * Locales the product is published in. `pt` is always included — it is the
- * fallback locale and the only one the API requires.
- *
- * This used to be inferred from whichever fields happened to have content;
- * publishing is now an explicit choice made in the publish step, and the API
- * rejects a locale whose name is blank.
+ * Locales the product is published in. This is the explicit choice made in the
+ * publish step — `pt` is no longer forced, so an export-only product can be
+ * scoped to other languages and hidden from the Portuguese site. The API
+ * rejects a scoped locale whose name is blank, and requires Portuguese only
+ * when the list is empty (visible everywhere through the pt fallback).
  */
 export function publishedLocales(state: WizardState): LocaleInput[] {
-  const set = new Set<WizardLocale>(["pt", ...state.available_locales]);
-  return [...set];
+  return [...new Set(state.available_locales)];
+}
+
+/** True when any locale carries content, so pt-less products aren't treated as empty. */
+function hasLocalizedContent(value: I18nString | null | undefined): boolean {
+  return Boolean(value?.pt?.trim() || value?.en?.trim() || value?.es?.trim());
+}
+
+/** The product name used to seed the slug: the first available locale with content. */
+function primaryNameValue(
+  name: I18nString,
+  available_locales: WizardLocale[],
+): string {
+  for (const loc of [
+    ...available_locales,
+    "pt",
+    "en",
+    "es",
+  ] as WizardLocale[]) {
+    const value = name[loc]?.trim();
+    if (value) return value;
+  }
+  return "";
+}
+
+export function selectProductSlug(
+  state: Pick<WizardState, "slug" | "name" | "available_locales">,
+): string {
+  return (
+    state.slug || slugify(primaryNameValue(state.name, state.available_locales))
+  );
 }
 
 export function buildPayload(
   state: WizardState,
   status: ProductStatus,
+  timeZone = "America/Sao_Paulo",
 ): PostApiProductsBody {
-  const launchISO = combineLaunchDate(state.launch_date, state.launch_time);
+  const launchISO = state.launch_date
+    ? state.launch_instant ||
+      combineLaunchDate(state.launch_date, state.launch_time, timeZone)
+    : null;
 
   const highlightIds = new Set<string>();
   for (const v of state.variations) {
@@ -464,8 +639,10 @@ export function buildPayload(
   return {
     sku: state.sku.trim() || null,
     name: state.name,
-    slug: state.slug.pt ? state.slug : { pt: slugify(state.name.pt) },
-    description: state.description.pt ? state.description : undefined,
+    slug: selectProductSlug(state),
+    description: hasLocalizedContent(state.description)
+      ? state.description
+      : undefined,
     category_id: state.category_id,
     line_id: state.line_id || null,
     template_id: state.template_id || null,
@@ -487,13 +664,84 @@ export function buildPayload(
         .filter((s) => s.attribute_id)
         .map((s) => ({
           attribute_id: s.attribute_id,
+          group_id: s.group_id,
           value: s.value,
           // Sent as null when blank so clearing it in the CMS actually removes
-          // the line beneath the value.
-          description: s.description?.pt?.trim() ? s.description : null,
+          // the line beneath the value. Kept when any locale has content so a
+          // pt-less export product's localized line survives.
+          description: hasLocalizedContent(s.description)
+            ? s.description
+            : null,
           order: s.order,
           highlighted: s.highlighted,
         })),
     })),
+    blocks: state.blocks.map((block) => ({
+      id: block.id,
+      type: block.type as NonNullable<
+        PostApiProductsBody["blocks"]
+      >[number]["type"],
+      data: block.data,
+    })),
+    images: state.images.map((image) => ({
+      id: image.id,
+      library_id: image.library_id,
+      is_highlight: image.is_highlight,
+    })),
+    files: state.files.map((file) => ({
+      id: file.id,
+      library_id: file.library_id,
+      locale: file.locale,
+      is_active: file.is_active,
+    })),
   };
+}
+
+/** Minimal view of a template's layout: attribute_id → group_id. */
+export type TemplateLayout = Map<string, string>;
+
+export function templateLayoutOf(template?: Template): TemplateLayout | null {
+  if (!template) return null;
+  return new Map(
+    template.groups.flatMap((group) =>
+      group.attributes.map((a) => [a.attribute_id, group.group_id] as const),
+    ),
+  );
+}
+
+/**
+ * Problems that would make the API refuse the spec lines, phrased for the
+ * editor. Checked before saving so the toast names the variation and the
+ * attribute instead of a generic validation error.
+ */
+export function findSpecIssues(
+  state: WizardState,
+  options: {
+    attributeName: (id: string) => string;
+    templateLayout: TemplateLayout | null;
+    groupName: (id: string) => string;
+  },
+): string[] {
+  const issues: string[] = [];
+  for (const variation of state.variations) {
+    for (const spec of variation.specs) {
+      if (!spec.attribute_id) continue;
+      const name = options.attributeName(spec.attribute_id);
+      if (!spec.group_id) {
+        issues.push(`${variation.label}: defina o grupo de "${name}".`);
+        continue;
+      }
+      const expected = options.templateLayout?.get(spec.attribute_id);
+      if (options.templateLayout && !expected) {
+        issues.push(
+          `${variation.label}: "${name}" não faz parte do template do produto.`,
+        );
+      } else if (expected && expected !== spec.group_id) {
+        issues.push(
+          `${variation.label}: no template, "${name}" fica em "${options.groupName(expected)}".`,
+        );
+      }
+    }
+  }
+  return [...new Set(issues)];
 }

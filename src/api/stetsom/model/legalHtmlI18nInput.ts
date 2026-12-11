@@ -7,13 +7,7 @@
  */
 
 export interface LegalHtmlI18nInput {
-  /**
-   * Sanitized HTML body in Portuguese (required)
-   * @minLength 1
-   */
-  pt: string;
-  /** Sanitized HTML body in English */
+  pt?: string;
   en?: string;
-  /** Sanitized HTML body in Spanish */
   es?: string;
 }

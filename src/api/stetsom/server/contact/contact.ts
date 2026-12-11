@@ -7,6 +7,8 @@
  */
 import type { ContactSubmitResponse } from "../../model/contactSubmitResponse";
 
+import type { GetApiContactDepartmentsParams } from "../../model/getApiContactDepartmentsParams";
+
 import type { PostApiContactBody } from "../../model/postApiContactBody";
 
 import type { PublicDepartmentItem } from "../../model/publicDepartmentItem";
@@ -16,10 +18,13 @@ import { serverOrvalClient } from "../../orval-server";
 /**
  * @summary List contact form departments
  */
-export const getApiContactDepartments = () => {
+export const getApiContactDepartments = (
+  params?: GetApiContactDepartmentsParams,
+) => {
   return serverOrvalClient<PublicDepartmentItem[]>({
     url: `/api/contact/departments`,
     method: "GET",
+    params,
   });
 };
 /**

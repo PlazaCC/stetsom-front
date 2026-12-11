@@ -22,6 +22,11 @@ Two Orval targets generate from the same spec. Both are auto-generated.
 - Never call `fetch()` directly for stetsom-api data — use the generated hooks (client) or the generated `server/**` functions (RSC)
 - Hooks: `useGetApi*` for reads; `usePostApi*`, `usePatchApi*`, `useDeleteApi*` for mutations
 - Include locale in React Query `queryKey` for any hook that returns locale-variant data
+- Generated TypeScript types provide compile-time safety; they do not validate
+  form values at runtime and Orval does not generate reusable Zod form schemas
+  in this project. The API's Zod schemas remain the runtime contract. Reflect
+  simple, user-correctable API constraints in the shared CMS controls and keep
+  the API authoritative for every write.
 
 ## Auth Pattern
 
@@ -32,6 +37,14 @@ Two Orval targets generate from the same spec. Both are auto-generated.
 - `admin_token` is HttpOnly — never readable from JS; BFF handles forwarding
 - Logout: `DELETE /api/auth/logout` (stateless; JWT expiry is the security boundary)
 
+## Dates and Time Zones
+
+- API values that represent an instant use ISO 8601 strings in UTC. Persist these as instants; do not replace them with numeric epochs in API contracts.
+- Date-only values use `YYYY-MM-DD` and have no time zone. Keep UTC day boundaries for analytics filters whose API contract defines UTC days.
+- CMS scheduling accepts local date and time in the authenticated user's `time_zone` IANA identifier, converts it to a UTC instant, and sends that ISO value through the generated client.
+- Use the shared date/time picker and `Temporal.ZonedDateTime` for local-to-UTC conversion. Never parse a date-only or local date/time string with `new Date(...)`.
+- Treat missing or invalid user time zones as `America/Sao_Paulo` in display code. A time-zone preference changes display and future input interpretation; it does not rewrite saved instants.
+
 **Auth is enforced upstream, not by listing domains here.** The BFF (`/api/bff/[...path]`) is a transparent proxy — it does not validate the JWT itself. It forwards the `admin_token` cookie as a Bearer header and relies on stetsom-api to return 401 for protected routes. Anonymous requests simply arrive without a token.
 
 To check whether a specific endpoint requires auth:
@@ -40,6 +53,12 @@ To check whether a specific endpoint requires auth:
 3. For admin UI route handlers in this repo (e.g. `/api/upload`, `/api/auth/*`), verify the `admin_token` cookie guard at the top of the handler — a handler that omits it is publicly accessible
 
 ## Error Contract
+
+For a CMS form, use `useApiFormErrors` to map `fields` to inline errors and keep
+the API `message` visible when the error has no field path. The hook also focuses
+the first matching control when it can find its `name` or `data-field-path`.
+Keep API schemas as the source of truth for request constraints. Add local
+validation only when the editor can check the same rule before submission.
 
 Errors throw `OrvalApiError` (from `@/api/stetsom/orval-client`). Use `toApiError(err)` to cast unknown throws.
 
@@ -56,6 +75,13 @@ err.message // human-readable — display only, never branch on this
 | 409 | `CONFLICT` |
 | 422 | `VALIDATION_ERROR` |
 | 503 | `SERVICE_UNAVAILABLE` |
+
+`VALIDATION_ERROR` responses and field-specific `CONFLICT` responses may include
+`fields: Record<string, string>` (for example, a duplicate slug). Preserve these
+safe field paths through the BFF, render each message inline with
+`AdminFieldError` (including localized paths such as `title.pt`), and use the
+field messages for the toast summary. Generic fallback text is reserved for
+network failures and errors without field details.
 
 ## Pagination
 

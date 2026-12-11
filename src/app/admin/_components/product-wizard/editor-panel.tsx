@@ -1,7 +1,8 @@
 "use client";
 
-import type { Attribute, Template } from "@/api/stetsom/model";
+import type { Attribute, AttributeGroup, Template } from "@/api/stetsom/model";
 import { BlockManager } from "@/app/admin/_components/crud/block-manager";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { PRODUCT_BLOCK_REGISTRY } from "@/app/admin/_components/crud/product-block-registry";
 import { cn } from "@/lib/utils";
 import {
@@ -36,9 +37,14 @@ interface EditorPanelProps {
   categories: CategoryOption[];
   lines: LineOption[];
   attributes: Attribute[];
+  attributeGroups: AttributeGroup[];
   templates: Template[];
   /** Stacked layout for form sections — true when the panel is narrow. */
   compact?: boolean;
+  errors?: Record<string, string>;
+  formMessage?: string;
+  onClearError?: (path?: string) => void;
+  timeZone?: string;
 }
 
 const NAV_ITEMS: { id: EditorSection; label: string; icon: LucideIcon }[] = [
@@ -57,8 +63,13 @@ export function EditorPanel({
   categories,
   lines,
   attributes,
+  attributeGroups,
   templates,
   compact = false,
+  errors = {},
+  formMessage,
+  onClearError,
+  timeZone = "America/Sao_Paulo",
 }: EditorPanelProps) {
   const activeSection = targetToSection(selection);
 
@@ -68,6 +79,13 @@ export function EditorPanel({
       <nav className="flex shrink-0 items-stretch gap-0.5 border-b border-border bg-card px-2 py-2">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeSection === id;
+          const errorCount = Object.keys(errors).filter((path) =>
+            id === "specs"
+              ? path.startsWith("variants.")
+              : id === "general"
+                ? !path.startsWith("variants.")
+                : false,
+          ).length;
           return (
             <button
               key={id}
@@ -81,13 +99,24 @@ export function EditorPanel({
               )}
             >
               <Icon className="size-4" />
-              {label}
+              <span className="inline-flex items-center gap-1">
+                {label}
+                {errorCount > 0 ? (
+                  <span
+                    className="text-destructive"
+                    aria-label={`${errorCount} erros`}
+                  >
+                    •{errorCount}
+                  </span>
+                ) : null}
+              </span>
             </button>
           );
         })}
       </nav>
 
       <div className="@container min-h-0 flex-1 overflow-y-auto p-3">
+        <AdminFieldError message={formMessage} />
         {activeSection === "general" && (
           <GeneralEditor
             state={state}
@@ -95,6 +124,9 @@ export function EditorPanel({
             categories={categories}
             lines={lines}
             compact={compact}
+            selection={selection}
+            errors={errors}
+            onClearError={onClearError}
           />
         )}
         {activeSection === "specs" && (
@@ -102,12 +134,22 @@ export function EditorPanel({
             state={state}
             dispatch={dispatch}
             attributes={attributes}
+            attributeGroups={attributeGroups}
             templates={templates}
             compact={compact}
+            selection={selection}
+            onRequestTarget={onSelectionChange}
+            errors={errors}
+            onClearError={onClearError}
           />
         )}
         {activeSection === "files" && (
-          <StepFiles state={state} dispatch={dispatch} compact={compact} />
+          <StepFiles
+            state={state}
+            dispatch={dispatch}
+            compact={compact}
+            selection={selection}
+          />
         )}
         {activeSection === "blocks" && (
           <BlockManager
@@ -123,14 +165,22 @@ export function EditorPanel({
             }
             menuOpen={selection.kind === "addBlock"}
             onMenuOpenChange={(open) => {
-              if (!open) onSelectionChange({ kind: "blocks" });
+              onSelectionChange(
+                open
+                  ? { kind: "addBlock", index: state.blocks.length }
+                  : { kind: "blocks" },
+              );
             }}
             insertIndex={selection.kind === "addBlock" ? selection.index : null}
-            compact={compact}
           />
         )}
         {activeSection === "publish" && (
-          <StepPublish state={state} dispatch={dispatch} compact={compact} />
+          <StepPublish
+            state={state}
+            dispatch={dispatch}
+            compact={compact}
+            timeZone={timeZone}
+          />
         )}
       </div>
     </div>

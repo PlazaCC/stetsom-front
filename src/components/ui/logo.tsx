@@ -10,8 +10,8 @@ interface LogoProps {
 
 export function Logo({
   src,
-  width = 158,
-  height = 35,
+  width = 239,
+  height = 48,
   priority,
   className,
 }: LogoProps) {
@@ -23,7 +23,13 @@ export function Logo({
       height={height}
       priority={priority}
       className={className}
-      style={{ width: `${width}px`, height: `${height}px` }}
+      style={{
+        width: `min(${width}px, calc(100vw - 8rem))`,
+        height: "auto",
+        maxHeight: `${height}px`,
+        objectFit: "contain",
+        flexShrink: 0,
+      }}
       unoptimized
     />
   );

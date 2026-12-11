@@ -27,6 +27,7 @@ export function FaqSection({ items, section }: Readonly<FaqSectionProps>) {
         <div className="grid grid-cols-1 gap-20 lg:grid-cols-2">
           <div>
             <SectionLabel
+              rich
               label={section.label}
               title={section.title}
               subtitle={section.subtitle}
@@ -35,6 +36,8 @@ export function FaqSection({ items, section }: Readonly<FaqSectionProps>) {
               <CTAButton
                 href={section.ctaHref ?? "#"}
                 label={section.ctaLabel}
+                analyticsId="faq-contact"
+                analyticsSection="faq"
                 variant="brand-dark"
                 size="sm"
                 className="mt-5"

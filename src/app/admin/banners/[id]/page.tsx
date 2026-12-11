@@ -1,18 +1,24 @@
 "use client";
 
 import { useGetApiBanners } from "@/api/stetsom";
+import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import {
+  AdminEditorFooterSkeleton,
+  AdminFormSkeleton,
+} from "@/app/admin/_components/crud/admin-skeletons";
 import { useParams } from "next/navigation";
 import { BannerFormPage } from "../_components/banner-form-page";
 
 export default function AdminBannerEditPage() {
   const params = useParams<{ id: string }>();
-  const { data, isLoading } = useGetApiBanners();
+  // No single-banner endpoint: load the whole list (the API caps it at 200).
+  const { data, isLoading } = useGetApiBanners({ limit: 200 });
 
   if (isLoading || !data) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-border border-t-primary" />
-      </div>
+      <AdminPageLayout footer={<AdminEditorFooterSkeleton />}>
+        <AdminFormSkeleton sections={2} />
+      </AdminPageLayout>
     );
   }
 
@@ -26,5 +32,14 @@ export default function AdminBannerEditPage() {
     );
   }
 
-  return <BannerFormPage mode="edit" banner={banner} />;
+  // Keep the editor mounted while position changes update the collection so
+  // unsaved fields in the current draft are never discarded.
+  return (
+    <BannerFormPage
+      key={banner.id}
+      mode="edit"
+      banner={banner}
+      banners={data.items}
+    />
+  );
 }

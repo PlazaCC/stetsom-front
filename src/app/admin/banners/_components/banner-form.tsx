@@ -1,15 +1,25 @@
 "use client";
 
+import { RichText } from "@/components/editor/block-text/rich-text";
+
 import {
   AdminFormSection,
   AdminFormSectionContent,
   AdminFormSectionTitle,
 } from "@/app/admin/_components/crud/admin-form-section";
-import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import {
+  AdminInput as Input,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminProductPicker } from "@/app/admin/_components/crud/admin-product-picker";
+import { AdminReorderField } from "@/app/admin/_components/crud/admin-reorder-field";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
+import { AvailableLocalesField } from "@/app/admin/_components/crud/available-locales-field";
 import { EditorFooter } from "@/app/admin/_components/crud/editor-footer";
-import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
-import { Input } from "@/components/ui/input";
+import { RichI18nInput } from "@/components/editor/block-text/rich-i18n-input";
+import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
 import type { LibraryPickedAsset } from "@/app/admin/_components/crud/library-asset-ref";
 import {
@@ -20,22 +30,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Banner, BannerStatus, I18nString } from "@/api/stetsom/model";
-import {
-  useGetApiProductsAdmin,
-  useGetApiProductsAdminId,
-  useGetApiLibraryId,
-} from "@/api/stetsom";
-import type { CmsProductRow } from "@/api/stetsom/model";
+import type { I18nLocale } from "@/app/admin/_components/crud/i18n-locale-tabs";
+import { useGetApiAuthMe, useGetApiLibraryId } from "@/api/stetsom";
 import { currentAssetUrl } from "@/app/admin/_components/crud/library-asset-ref";
-import { toDisplayLocale } from "@/lib/api/i18n-utils";
-import { Image, Check, ChevronDown, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { toApiLocale } from "@/i18n/locale";
+import { cn } from "@/lib/utils";
+import { CMS_IMAGE_ACCEPT } from "@/lib/cms/constants";
+import { formatAdminInstant } from "@/lib/admin-datetime";
+import { Image as ImageIcon } from "lucide-react";
+import { useState } from "react";
 
 /**
  * Banner form state - UI layer representation
  *
  * API mapping:
- * - locale -> available_locales[0] (singular to array)
+ * - available_locales use API locale keys
  * - library ids are the canonical image references sent to the API
  */
 export interface BannerFormState {
@@ -46,10 +55,8 @@ export interface BannerFormState {
   label: string;
   href: string;
   link_url: string;
-  display_from: string;
-  display_until: string;
-  order: number;
-  locale: string;
+  scheduled_at: string;
+  available_locales: I18nLocale[];
   desktop_image_library_id: string;
   mobile_image_library_id: string;
 }
@@ -62,13 +69,28 @@ export const EMPTY_FORM_STATE: BannerFormState = {
   label: "",
   href: "",
   link_url: "",
-  display_from: "",
-  display_until: "",
-  order: 0,
-  locale: "pt-BR",
+  scheduled_at: "",
+  available_locales: ["pt"],
   desktop_image_library_id: "",
   mobile_image_library_id: "",
 };
+
+/**
+ * Recommended art sizes, derived from the home hero (`hero-carousel.tsx`): it is
+ * 800px tall from `lg`, 620px from `sm`, and 520px below `sm`. The mobile art is
+ * used below `xl`; at 1279x620px it loses about 32% from the top and bottom.
+ */
+export const BANNER_IMAGE_HINTS = {
+  desktop:
+    "Desktop: 1920 × 800 px (12:5). Reserve 20% de cada lateral para o cover em telas a partir de 1280 px.",
+  mobile:
+    "Mobile/tablet: 1080 × 1440 px (3:4). Reserve 33% acima/abaixo e 10% de cada lado. Sem ela, em celular de 320 px o desktop perde 37% de cada lateral.",
+} as const;
+
+/** Preserve the UTC instant. The picker renders it in the user's time zone. */
+function scheduledInstantToFormValue(iso: string | null | undefined): string {
+  return iso ?? "";
+}
 
 export function bannerToFormState(b: Banner): BannerFormState {
   return {
@@ -79,170 +101,45 @@ export function bannerToFormState(b: Banner): BannerFormState {
     label: b.label ?? "",
     href: b.href ?? "",
     link_url: b.link_url ?? "",
-    display_from: b.display_from ? b.display_from.split("T")[0] : "",
-    display_until: b.display_until ? b.display_until.split("T")[0] : "",
-    order: b.order ?? 0,
-    locale: toDisplayLocale(b.available_locales?.[0] ?? "pt"),
+    scheduled_at: scheduledInstantToFormValue(b.scheduled_at),
+    available_locales: bannerLocales(b.available_locales),
     desktop_image_library_id: b.desktop_image_library_id,
     mobile_image_library_id: b.mobile_image_library_id ?? "",
   };
 }
 
-export function ProductReferenceField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [loadedProducts, setLoadedProducts] = useState<CmsProductRow[]>([]);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(query.trim());
-      setPage(1);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [query]);
-  const { data, isLoading, isError } = useGetApiProductsAdmin(
-    { page, pageSize: 20, q: debouncedQuery || undefined },
-    { query: { enabled: open } },
-  );
-  const { data: selectedProduct } = useGetApiProductsAdminId(value, {
-    query: { enabled: Boolean(value) && !open },
-  });
-  const products = data?.items ?? [];
-  useEffect(() => {
-    if (!data) return;
-    const timer = setTimeout(() => {
-      setLoadedProducts((current) =>
-        page === 1
-          ? data.items
-          : [
-              ...current,
-              ...data.items.filter(
-                (item) => !current.some((existing) => existing.id === item.id),
-              ),
-            ],
-      );
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [data, page]);
-  const hasMore = Boolean(data && page < data.totalPages);
-  const selected =
-    products.find((product) => product.id === value) ??
-    selectedProduct?.product;
-  const selectedName = selected
-    ? typeof selected.name === "string"
-      ? selected.name
-      : selected.name.pt
-    : "";
-  const selectedSku = selected && "sku" in selected ? selected.sku : null;
+function bannerLocales(locales: string[] | undefined): I18nLocale[] {
+  if (!locales?.length) return ["pt", "en", "es"];
+  return [...new Set(locales.map(toApiLocale))];
+}
+
+/**
+ * Label + title over the preview image, laid out like the home hero
+ * (`hero-carousel.tsx`) at preview scale, in the banner's language.
+ */
+function BannerTextOverlay({ draft }: { draft: BannerFormState }) {
+  const locale = draft.available_locales[0] ?? "pt";
+  const title = draft.title[locale]?.trim() || draft.title.pt.trim();
+  const label = draft.label.trim();
+  if (!title && !label) return null;
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        className="flex h-9 w-full items-center justify-between rounded-md border border-border bg-card px-3 text-left text-sm"
-        onClick={() => setOpen((current) => !current)}
-      >
-        <span
-          className={selected ? "text-foreground" : "text-muted-foreground"}
-        >
-          {selected
-            ? `${selectedName}${selectedSku ? ` · ${selectedSku}` : ""}`
-            : "Selecione um produto"}
-        </span>
-        <ChevronDown className="size-4 text-muted-foreground" />
-      </button>
-      {open && (
-        <div className="absolute z-20 mt-1 w-full rounded-md border border-border bg-card p-2 shadow-lg">
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar por nome ou SKU"
-            autoFocus
-          />
-          <div className="mt-2 max-h-64 overflow-y-auto">
-            {isLoading && (
-              <p className="p-3 text-sm text-muted-foreground">Carregando...</p>
-            )}
-            {isError && (
-              <p className="p-3 text-sm text-destructive">
-                Não foi possível carregar produtos.
-              </p>
-            )}
-            {!isLoading && !isError && products.length === 0 && (
-              <p className="p-3 text-sm text-muted-foreground">
-                Nenhum produto encontrado.
-              </p>
-            )}
-            {loadedProducts.map((product) => (
-              <button
-                key={product.id}
-                type="button"
-                className="flex w-full items-start gap-2 rounded p-2 text-left hover:bg-muted"
-                onClick={() => {
-                  onChange(product.id);
-                  setOpen(false);
-                }}
-              >
-                {product.id === value ? (
-                  <Check className="mt-0.5 size-4" />
-                ) : (
-                  <span className="size-4" />
-                )}
-                <div className="size-8 shrink-0 overflow-hidden rounded bg-muted">
-                  {product.thumbnail_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={product.thumbnail_url}
-                      alt=""
-                      className="size-full object-cover"
-                    />
-                  )}
-                </div>
-                <span className="min-w-0 text-sm">
-                  <span className="block truncate">{product.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {[
-                      product.sku,
-                      product.category,
-                      product.status,
-                      product.is_discontinued ? "Descontinuado" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </span>
-              </button>
-            ))}
-            {hasMore && (
-              <button
-                type="button"
-                className="w-full p-2 text-sm text-primary hover:bg-muted"
-                onClick={() => setPage((current) => current + 1)}
-              >
-                Ver mais
-              </button>
-            )}
-          </div>
-          {value && (
-            <button
-              type="button"
-              className="mt-2 flex w-full items-center justify-center gap-1 border-t border-border pt-2 text-xs text-muted-foreground hover:text-destructive"
-              onClick={() => {
-                onChange("");
-                setOpen(false);
-              }}
-            >
-              <X className="size-3" /> Limpar seleção
-            </button>
+    // The gradient keeps white text legible in the preview even before an
+    // image is chosen.
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-3 pt-8 pb-3">
+      {label && (
+        <p className="font-sans-condensed text-[10px] font-medium text-brand uppercase">
+          {label}
+        </p>
+      )}
+      {title && (
+        <RichText
+          content={title}
+          className={cn(
+            "font-sans-condensed text-base leading-none font-black text-white uppercase",
+            label && "mt-1",
           )}
-        </div>
+        />
       )}
     </div>
   );
@@ -269,31 +166,32 @@ function BannerImagePreview({
   );
 }
 
-export function formatDateRange(from?: string, until?: string): string {
-  if (!from && !until) return "—";
-  const fmt = (s: string) =>
-    new Date(s).toLocaleDateString("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "2-digit",
-    });
-  if (from && until) return `${fmt(from)} – ${fmt(until)}`;
-  if (from) return `A partir de ${fmt(from)}`;
-  return `Até ${fmt(until!)}`;
+export function formatScheduledAt(
+  scheduledAt?: string,
+  timeZone = "America/Sao_Paulo",
+): string {
+  if (!scheduledAt) return "—";
+  return formatAdminInstant(scheduledAt, timeZone);
 }
 
 interface BannerFormProps {
   draft: BannerFormState;
   isCreating: boolean;
   isSaving: boolean;
-  onDraftChange: (
-    key: keyof BannerFormState,
-    value: string | I18nString,
+  onDraftChange: <K extends keyof BannerFormState>(
+    key: K,
+    value: BannerFormState[K],
   ) => void;
   onSave: () => void;
   onCancel: () => void;
   onDelete?: () => void;
   isDeleting?: boolean;
+  banners?: Banner[];
+  currentBannerId?: string;
+  onReorderChange?: (items: Banner[]) => void;
+  errors?: Record<string, string>;
+  formMessage?: string;
+  onClearError?: (path?: string) => void;
 }
 
 export function BannerForm({
@@ -305,10 +203,18 @@ export function BannerForm({
   onCancel,
   onDelete,
   isDeleting,
+  banners = [],
+  currentBannerId,
+  onReorderChange,
+  errors = {},
+  formMessage,
+  onClearError,
 }: BannerFormProps) {
-  const [destinationType, setDestinationType] = useState<"product" | "link">(
-    draft.product_id ? "product" : "link",
-  );
+  const profile = useGetApiAuthMe();
+  const timeZone = profile.data?.time_zone ?? "America/Sao_Paulo";
+  const [destinationType, setDestinationType] = useState<
+    "none" | "product" | "link"
+  >(draft.product_id ? "product" : draft.href ? "link" : "none");
 
   return (
     <AdminPageLayout
@@ -334,18 +240,35 @@ export function BannerForm({
         />
       }
     >
-      <div className="grid grid-cols-[1fr_360px] gap-5">
-        <div className="space-y-5">
+      {formMessage ? (
+        <div
+          role="alert"
+          className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
+          {formMessage}
+        </div>
+      ) : null}
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-5">
           <AdminFormSection title="Informações do banner" raw>
             <AdminFormSectionContent>
               <div>
                 <AdminLabel>Nome do banner *</AdminLabel>
                 <Input
                   required
+                  name="name"
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={
+                    errors.name ? "banner-name-error" : undefined
+                  }
                   value={draft.name}
-                  onChange={(e) => onDraftChange("name", e.target.value)}
+                  onChange={(e) => {
+                    onClearError?.("name");
+                    onDraftChange("name", e.target.value);
+                  }}
                   placeholder="Ex: ST-4000EQ — Lançamento 2026"
                 />
+                <AdminFieldError id="banner-name-error" message={errors.name} />
               </div>
 
               <div>
@@ -356,17 +279,33 @@ export function BannerForm({
                     if (value === "product") {
                       setDestinationType("product");
                       onDraftChange("href", "");
-                    } else {
+                      onClearError?.("href");
+                    } else if (value === "link") {
                       setDestinationType("link");
                       onDraftChange("product_id", "");
                       onDraftChange("link_url", "");
+                      onClearError?.("product_id");
+                      onClearError?.("link_url");
+                    } else {
+                      setDestinationType("none");
+                      onDraftChange("product_id", "");
+                      onDraftChange("href", "");
+                      onDraftChange("link_url", "");
+                      onClearError?.("product_id");
+                      onClearError?.("href");
+                      onClearError?.("link_url");
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger
+                    className="w-full"
+                    data-field-path="product_id"
+                    aria-invalid={errors.product_id ? true : undefined}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="none">Sem link</SelectItem>
                     <SelectItem value="product">Associar produto</SelectItem>
                     <SelectItem value="link">Link personalizado</SelectItem>
                   </SelectContent>
@@ -377,42 +316,77 @@ export function BannerForm({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <AdminLabel>Produto associado</AdminLabel>
-                    <ProductReferenceField
+                    <AdminProductPicker
                       value={draft.product_id}
                       onChange={(value) => onDraftChange("product_id", value)}
                     />
+                    <AdminFieldError message={errors.product_id} />
                   </div>
                   <div>
                     <AdminLabel>Parâmetros da URL do produto</AdminLabel>
                     <Input
                       value={draft.link_url}
+                      name="link_url"
+                      data-field-path="link_url"
+                      aria-invalid={errors.link_url ? true : undefined}
                       onChange={(e) =>
                         onDraftChange("link_url", e.target.value)
                       }
                       placeholder="?utm_source=home"
                     />
+                    <AdminFieldError message={errors.link_url} />
                   </div>
                 </div>
-              ) : (
+              ) : destinationType === "link" ? (
                 <div>
                   <AdminLabel>Link personalizado</AdminLabel>
                   <Input
                     type="url"
                     value={draft.href}
+                    name="href"
+                    data-field-path="href"
+                    aria-invalid={errors.href ? true : undefined}
                     onChange={(e) => onDraftChange("href", e.target.value)}
                     placeholder="https://exemplo.com/promocao"
                   />
+                  <AdminFieldError message={errors.href} />
                 </div>
-              )}
+              ) : null}
 
-              <I18nInput
+              <AvailableLocalesField
+                value={draft.available_locales}
+                description="Escolha em quais idiomas o banner será exibido. O título só aparece nos idiomas selecionados."
+                error={errors.available_locales}
+                onChange={(available_locales) => {
+                  onClearError?.("available_locales");
+                  onDraftChange("available_locales", available_locales);
+                }}
+              />
+
+              <RichI18nInput
+                variant="title"
                 label="Título do banner"
                 value={draft.title}
+                availableLocales={draft.available_locales}
                 onChange={(title) => onDraftChange("title", title)}
+                fieldPath="title"
+                errors={{
+                  pt: errors["title.pt"],
+                  en: errors["title.en"],
+                  es: errors["title.es"],
+                }}
+                onClearError={(locale) => onClearError?.(`title.${locale}`)}
                 placeholder="Texto que aparece sobre o banner"
               />
 
-              <div className="grid grid-cols-2 gap-4">
+              <div
+                className={cn(
+                  "grid gap-4",
+                  !isCreating && currentBannerId && onReorderChange
+                    ? "grid-cols-1 sm:grid-cols-2"
+                    : "grid-cols-1",
+                )}
+              >
                 <div>
                   <AdminLabel>Etiqueta</AdminLabel>
                   <Input
@@ -421,51 +395,68 @@ export function BannerForm({
                     placeholder="Ex: LANÇAMENTO"
                   />
                 </div>
-                <div>
-                  <AdminLabel>Ordem</AdminLabel>
-                  <Input
-                    type="number"
-                    min={0}
-                    value={draft.order}
-                    onChange={(e) =>
-                      onDraftChange(
-                        "order",
-                        String(Number(e.target.value) || 0),
-                      )
-                    }
-                    placeholder="0"
+                {!isCreating && currentBannerId && onReorderChange ? (
+                  <AdminReorderField
+                    label="Posição no carrossel"
+                    description="Define a ordem de exibição na página inicial."
+                    dialogTitle="Alterar posição do banner"
+                    items={banners}
+                    currentItemId={currentBannerId}
+                    getId={(banner) => banner.id}
+                    onChange={onReorderChange}
+                    renderItem={(banner, { isCurrent }) => (
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
+                          {banner.desktop_image_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={banner.desktop_image_url}
+                              alt=""
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            <ImageIcon className="size-4 text-muted-foreground/40" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {isCurrent && draft.name.trim()
+                              ? draft.name
+                              : banner.name}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <StatusBadge status={banner.status} />
+                            {isCurrent ? (
+                              <span className="text-xs font-medium text-primary">
+                                Banner atual
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   />
-                </div>
+                ) : null}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <AdminLabel>Idioma</AdminLabel>
-                  <Select
-                    value={draft.locale}
-                    onValueChange={(value) =>
-                      onDraftChange("locale", value ?? "")
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Selecione..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pt-BR">🇧🇷 Português (BR)</SelectItem>
-                      <SelectItem value="en">🇺🇸 English</SelectItem>
-                      <SelectItem value="es">🇪🇸 Español</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                   <AdminLabel>Status</AdminLabel>
                   <Select
                     value={draft.status}
-                    onValueChange={(value) =>
-                      onDraftChange("status", value ?? "")
-                    }
+                    onValueChange={(value) => {
+                      if (value) onDraftChange("status", value as BannerStatus);
+                      if (value && value !== "SCHEDULED") {
+                        onDraftChange("scheduled_at", "");
+                        onClearError?.("scheduled_at");
+                      }
+                    }}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger
+                      className="w-full"
+                      data-field-path="status"
+                      aria-invalid={errors.status ? true : undefined}
+                    >
                       <SelectValue placeholder="Selecione..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -478,35 +469,29 @@ export function BannerForm({
               </div>
             </AdminFormSectionContent>
 
-            <AdminFormSectionTitle
-              title="Período de exibição"
-              description="Deixe em branco para exibir indefinidamente."
-              className="border-t"
-            />
-            <AdminFormSectionContent>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <AdminLabel>Início</AdminLabel>
-                  <Input
-                    type="date"
-                    value={draft.display_from}
-                    onChange={(e) =>
-                      onDraftChange("display_from", e.target.value)
-                    }
-                  />
-                </div>
-                <div>
-                  <AdminLabel>Fim</AdminLabel>
-                  <Input
-                    type="date"
-                    value={draft.display_until}
-                    onChange={(e) =>
-                      onDraftChange("display_until", e.target.value)
-                    }
-                  />
-                </div>
-              </div>
-            </AdminFormSectionContent>
+            {draft.status === "SCHEDULED" && (
+              <>
+                <AdminFormSectionTitle
+                  title="Agendamento"
+                  description="O banner ficará visível a partir desta data e permanecerá no ar até ser desativado."
+                  className="border-t"
+                />
+                <AdminFormSectionContent>
+                  <div className="max-w-xl">
+                    <AdminLabel>Início da exibição *</AdminLabel>
+                    <DateTimePicker
+                      label="Data e hora de início da exibição"
+                      value={draft.scheduled_at}
+                      timeZone={timeZone}
+                      clearable
+                      error={errors.scheduled_at}
+                      dataFieldPath="scheduled_at"
+                      onChange={(value) => onDraftChange("scheduled_at", value)}
+                    />
+                  </div>
+                </AdminFormSectionContent>
+              </>
+            )}
 
             <AdminFormSectionTitle title="Imagens" className="border-t" />
             <AdminFormSectionContent>
@@ -517,7 +502,11 @@ export function BannerForm({
                     value={{ library_id: draft.desktop_image_library_id }}
                     type="IMAGE"
                     variant="image"
-                    accept="image/*"
+                    accept={CMS_IMAGE_ACCEPT}
+                    hint={BANNER_IMAGE_HINTS.desktop}
+                    fieldPath="desktop_image_library_id"
+                    error={errors.desktop_image_library_id}
+                    errorId="banner-desktop-image-error"
                     onChange={(asset: LibraryPickedAsset | null) =>
                       onDraftChange(
                         "desktop_image_library_id",
@@ -536,7 +525,11 @@ export function BannerForm({
                     }
                     type="IMAGE"
                     variant="image"
-                    accept="image/*"
+                    accept={CMS_IMAGE_ACCEPT}
+                    hint={BANNER_IMAGE_HINTS.mobile}
+                    fieldPath="mobile_image_library_id"
+                    error={errors.mobile_image_library_id}
+                    errorId="banner-mobile-image-error"
                     onChange={(asset: LibraryPickedAsset | null) =>
                       onDraftChange(
                         "mobile_image_library_id",
@@ -551,10 +544,10 @@ export function BannerForm({
         </div>
 
         {/* Preview side panel */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <AdminFormSection title="Prévia — Desktop" raw>
             <AdminFormSectionContent>
-              <div className="overflow-hidden rounded-md border border-border bg-muted">
+              <div className="relative overflow-hidden rounded-md border border-border bg-muted">
                 {draft.desktop_image_library_id ? (
                   <BannerImagePreview
                     libraryId={draft.desktop_image_library_id}
@@ -563,10 +556,10 @@ export function BannerForm({
                   />
                 ) : (
                   <div className="flex h-36 items-center justify-center">
-                    {/* eslint-disable-next-line jsx-a11y/alt-text */}
-                    <Image className="size-10 text-muted-foreground/30" />
+                    <ImageIcon className="size-10 text-muted-foreground/30" />
                   </div>
                 )}
+                <BannerTextOverlay draft={draft} />
               </div>
             </AdminFormSectionContent>
 
@@ -577,12 +570,13 @@ export function BannerForm({
                   className="border-t"
                 />
                 <AdminFormSectionContent>
-                  <div className="overflow-hidden rounded-md border border-border bg-muted">
+                  <div className="relative overflow-hidden rounded-md border border-border bg-muted">
                     <BannerImagePreview
                       libraryId={draft.mobile_image_library_id}
                       alt="Preview mobile"
                       className="h-24 w-full object-cover"
                     />
+                    <BannerTextOverlay draft={draft} />
                   </div>
                 </AdminFormSectionContent>
               </>

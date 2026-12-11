@@ -1,6 +1,7 @@
 "use client";
 
 import type { FaqItem, HeroBannerSlide, PageBlock } from "@/api/stetsom/model";
+import type { PublicWarrantyFloatConfig } from "@/api/stetsom/model/publicWarrantyFloatConfig";
 import {
   getPageBlock,
   type FaqBlockData,
@@ -20,16 +21,19 @@ export interface HomePageViewData {
   banners: HeroBannerSlide[];
   faqItems: FaqItem[];
   novelties?: NoveltyCategory[];
+  warrantyFloat?: PublicWarrantyFloatConfig;
 }
 
 interface HomePageViewProps {
   data: HomePageViewData;
+  analyticsContentId?: string;
   /** CMS live-preview mode: stamps `data-editor-target` on each section. */
   editable?: boolean;
 }
 
 export function HomePageView({
   data,
+  analyticsContentId,
   editable = false,
 }: Readonly<HomePageViewProps>) {
   const { blocks, banners, faqItems, novelties = [] } = data;
@@ -39,7 +43,7 @@ export function HomePageView({
   const faqData = getPageBlock<FaqBlockData>(blocks, "faq");
 
   return (
-    <>
+    <div data-analytics-content-id={analyticsContentId}>
       <EditableSection target="section:__banners__" editable={editable}>
         <HeroCarousel slides={banners} />
       </EditableSection>
@@ -62,8 +66,10 @@ export function HomePageView({
       {!socialData.hidden && socialData.handle && (
         <EditableSection target="section:social" editable={editable}>
           <SocialFeed
+            rich
             section={{
               handle: socialData.handle,
+              profileImageUrl: socialData.profile_image_url,
               title: socialData.title ?? "",
               subtitle: socialData.subtitle,
               ctaHref: socialData.ctaHref ?? "#",
@@ -90,6 +96,6 @@ export function HomePageView({
           />
         </EditableSection>
       ) : null}
-    </>
+    </div>
   );
 }

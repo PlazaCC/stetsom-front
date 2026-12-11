@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 interface AdminStatusToggleProps {
   active: boolean;
   onToggle: () => void;
+  ariaLabel?: string;
   isPending?: boolean;
   className?: string;
 }
@@ -12,6 +13,7 @@ interface AdminStatusToggleProps {
 export function AdminStatusToggle({
   active,
   onToggle,
+  ariaLabel,
   isPending,
   className,
 }: AdminStatusToggleProps) {
@@ -20,6 +22,7 @@ export function AdminStatusToggle({
       type="button"
       role="switch"
       aria-checked={active}
+      aria-label={ariaLabel ?? (active ? "Desativar" : "Ativar")}
       onClick={onToggle}
       disabled={isPending}
       className={cn(
@@ -28,7 +31,6 @@ export function AdminStatusToggle({
         className,
       )}
     >
-      <span className="sr-only">{active ? "Desativar" : "Ativar"}</span>
       <span
         className={cn(
           "pointer-events-none block size-4 rounded-full bg-background shadow-sm transition-transform",

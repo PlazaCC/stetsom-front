@@ -1,7 +1,13 @@
 "use client";
+import { adminHref } from "@/lib/admin-url";
 
+import { decodeHtmlEntities, stripHtmlTags } from "@/lib/utils/plain-text";
 import type { Banner } from "@/api/stetsom/model";
+import { useGetApiAuthMe } from "@/api/stetsom";
+import { formatAdminInstant } from "@/lib/admin-datetime";
+import { getEffectiveBannerStatus } from "@/lib/banner-availability";
 import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ArrowRight, ImageIcon, Plus } from "lucide-react";
 import Link from "next/link";
 
@@ -11,9 +17,12 @@ interface BannersSummaryPanelProps {
   isError?: boolean;
 }
 
-function formatDate(dateStr?: string | null): string {
+function formatDate(
+  dateStr: string | null | undefined,
+  timeZone: string,
+): string {
   if (!dateStr) return "—";
-  return new Date(dateStr).toLocaleDateString("pt-BR");
+  return formatAdminInstant(dateStr, timeZone);
 }
 
 function BannerStatusBadge({ status }: { status: Banner["status"] }) {
@@ -46,11 +55,20 @@ export function BannersSummaryPanel({
   isLoading = false,
   isError = false,
 }: Readonly<BannersSummaryPanelProps>) {
+  const profile = useGetApiAuthMe();
+  const timeZone = profile.data?.time_zone ?? "America/Sao_Paulo";
+  const now = new Date();
   if (isLoading) {
     return (
-      <div role="status" className="flex items-center justify-center py-16">
-        <div className="size-5 animate-spin rounded-full border-2 border-border border-t-primary" />
-        <span className="sr-only">Carregando banners...</span>
+      <div role="status" aria-label="Carregando banners" className="space-y-3">
+        <span className="sr-only">Carregando banners…</span>
+        {Array.from({ length: 3 }, (_, index) => (
+          <Skeleton
+            key={index}
+            aria-hidden="true"
+            className="h-16 w-full rounded-lg"
+          />
+        ))}
       </div>
     );
   }
@@ -69,17 +87,14 @@ export function BannersSummaryPanel({
   }
 
   const active = banners.filter(
-    (b) =>
-      b.status === "ACTIVE" &&
-      (!b.display_from || new Date(b.display_from) <= new Date()) &&
-      (!b.display_until || new Date(b.display_until) > new Date()),
+    (banner) => getEffectiveBannerStatus(banner, now) === "ACTIVE",
   );
   const scheduled = banners.filter(
-    (b) =>
-      b.status === "SCHEDULED" ||
-      (b.display_from && new Date(b.display_from) > new Date()),
+    (banner) => getEffectiveBannerStatus(banner, now) === "SCHEDULED",
   );
-  const inactive = banners.filter((b) => b.status === "INACTIVE");
+  const inactive = banners.filter(
+    (banner) => getEffectiveBannerStatus(banner, now) === "INACTIVE",
+  );
 
   if (banners.length === 0) {
     return (
@@ -92,7 +107,7 @@ export function BannersSummaryPanel({
           className="py-8 [&_svg]:size-8"
           action={
             <Link
-              href="/admin/banners/novo"
+              href={adminHref("/admin/banners/novo")}
               className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-80"
             >
               <Plus className="size-4" />
@@ -140,12 +155,18 @@ export function BannersSummaryPanel({
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">
-                {banner.title?.pt || banner.name || "Sem título"}
+                {decodeHtmlEntities(
+                  stripHtmlTags(
+                    banner.title?.pt || banner.name || "Sem título",
+                  ),
+                ).trim()}
               </p>
               <div className="flex items-center gap-2 text-2xs text-muted-foreground">
-                <BannerStatusBadge status={banner.status} />
-                {banner.display_from && (
-                  <span>{formatDate(banner.display_from)}</span>
+                <BannerStatusBadge
+                  status={getEffectiveBannerStatus(banner, now)}
+                />
+                {banner.scheduled_at && (
+                  <span>{formatDate(banner.scheduled_at, timeZone)}</span>
                 )}
               </div>
             </div>
@@ -154,7 +175,7 @@ export function BannersSummaryPanel({
       </div>
 
       <Link
-        href="/admin/banners"
+        href={adminHref("/admin/banners")}
         className="inline-flex items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary/80"
       >
         Gerenciar banners

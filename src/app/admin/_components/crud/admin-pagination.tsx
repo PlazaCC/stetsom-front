@@ -48,7 +48,8 @@ export function AdminPagination({
     "flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors";
 
   return (
-    <div
+    <nav
+      aria-label="Paginação"
       className={cn(
         "flex items-center pt-2",
         hideCount ? "justify-end" : "justify-between",
@@ -65,6 +66,7 @@ export function AdminPagination({
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
+          aria-label="Página anterior"
           className={cn(
             btnBase,
             "border border-border hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40",
@@ -78,6 +80,7 @@ export function AdminPagination({
             <span
               key={`ellipsis-${i}`}
               className="flex size-8 items-center justify-center text-xs text-muted-foreground"
+              aria-hidden="true"
             >
               …
             </span>
@@ -85,6 +88,8 @@ export function AdminPagination({
             <button
               key={p}
               onClick={() => onPageChange(p)}
+              aria-current={p === page ? "page" : undefined}
+              aria-label={`Página ${p}`}
               className={cn(
                 btnBase,
                 p === page
@@ -100,6 +105,7 @@ export function AdminPagination({
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
+          aria-label="Próxima página"
           className={cn(
             btnBase,
             "border border-border hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40",
@@ -108,6 +114,6 @@ export function AdminPagination({
           <ChevronRight className="size-4" />
         </button>
       </div>
-    </div>
+    </nav>
   );
 }

@@ -7,7 +7,7 @@
  */
 
 /**
- * Logo variant for light backgrounds, by locale
+ * Shared light logo used over dark backgrounds; legacy locale values are stored in the pt/en/es shape
  */
 export type CmsConfigLogoDark = {
   /** @maxLength 2000 */

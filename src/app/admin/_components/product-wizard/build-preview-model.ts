@@ -1,13 +1,15 @@
 import type {
   Attribute,
+  AttributeGroup,
   I18nString,
   ProductBlock,
   ProductFile,
   ProductImage,
   PublicVariant,
 } from "@/api/stetsom/model";
-import type { ProductDetailViewData } from "@/app/[locale]/(site)/produtos/[slug]/_components/product-detail-view";
+import type { ProductDetailViewData } from "@/app/[locale]/(site)/produto/[slug]/_components/product-detail-view";
 import type { WizardState } from "./wizard-store";
+import { selectProductSlug } from "./wizard-store";
 
 /** Locale rendered in the live preview. The CMS edits all locales; preview shows pt. */
 const PREVIEW_LOCALE = "pt" as const;
@@ -31,6 +33,7 @@ export function buildPreviewModel(
   state: WizardState,
   categories: PreviewCategory[],
   attributes: Attribute[],
+  attributeGroups: AttributeGroup[],
 ): ProductDetailViewData {
   const category = categories.find((c) => c.id === state.category_id);
 
@@ -51,6 +54,11 @@ export function buildPreviewModel(
       .map((s) => ({
         attribute_id: s.attribute_id || s.id,
         attribute_name: resolveAttrName(s),
+        group_id: s.group_id || null,
+        group_name: s.group_id
+          ? pick(attributeGroups.find((g) => g.id === s.group_id)?.name) ||
+            undefined
+          : undefined,
         value: pick(s.value),
         description: pick(s.description) || undefined,
         order: s.order,
@@ -69,9 +77,10 @@ export function buildPreviewModel(
 
   const images: ProductImage[] = state.images.map((img, i) => ({
     image_id: img.id,
-    library_id: img.image_id ?? "",
+    library_id: img.library_id,
     image_url: img.preview_url,
     order: img.order ?? i,
+    is_highlight: img.is_highlight,
     created_at: now,
   }));
 
@@ -83,7 +92,7 @@ export function buildPreviewModel(
   }));
 
   const files: ProductFile[] = state.files.map((f) => ({
-    file_id: f.file_id ?? f.id,
+    file_id: f.id,
     library_id: f.library_id,
     file_url: f.file_url,
     filename: f.filename ?? null,
@@ -94,8 +103,9 @@ export function buildPreviewModel(
 
   return {
     product: {
-      slug: pick(state.slug) || "",
+      slug: selectProductSlug(state),
       name: pick(state.name) || "Produto sem nome",
+      is_discontinued: state.is_discontinued,
       description: pick(state.description) || null,
       images,
       variants,

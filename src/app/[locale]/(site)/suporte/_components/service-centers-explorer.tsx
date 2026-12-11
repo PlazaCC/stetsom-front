@@ -1,23 +1,49 @@
 "use client";
 
-import type { PartnerLocation } from "@/api/stetsom/model";
+import {
+  getApiGeocodeSearch,
+  type GetApiPartnerLocations200Item,
+} from "@/api/stetsom";
+import { OrvalApiError } from "@/api/stetsom/orval-client";
 import { PublicEmptyState } from "@/components/ui/public-empty-state";
 import { cn } from "@/lib/utils";
+import { recordSiteEvent } from "@/lib/analytics";
 import {
-  type Bounds,
   type GeocodeSuggestion,
   type LatLng,
-  extractCepDigits,
-  formatCepInput,
-  haversineKm,
-  isLikelyCep,
+  toValidLatLng,
 } from "@/lib/geocode";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { LocateFixed, MapPin, Search, X } from "lucide-react";
+import {
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Phone,
+  Search,
+  X,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { GeocodeDropdown } from "./geocode-dropdown";
+import { getMappableLocations } from "./service-center-map-data";
+import type { MappablePartnerLocation } from "./service-center-map-data";
+import {
+  geocodeErrorFromStatus,
+  geoStatusFromErrorCode,
+  analyticsSearchRegion,
+  countServiceCentersInRegion,
+  orderServiceCenters,
+  type GeoStatus,
+  type SearchError,
+} from "./service-center-explorer-utils";
 
 const ServiceCenterMap = dynamic(
   () => import("./service-center-map").then((m) => m.ServiceCenterMap),
@@ -35,30 +61,22 @@ const ServiceCenterMap = dynamic(
  * that never arrived. They were previously collapsed into one "permission denied"
  * message, which misreported the last two.
  */
-type GeoStatus =
-  | "idle"
-  | "loading"
-  | "denied"
-  | "unavailable"
-  | "timeout"
-  | "unsupported";
-type NearbyPartner = PartnerLocation & { distance?: number };
-
 const GEO_OPTS: PositionOptions = {
   enableHighAccuracy: false,
   timeout: 10000,
   maximumAge: 300000,
 };
 
+// Matches the q limit in the geocode OpenAPI contract.
+const MAX_SEARCH_LENGTH = 120;
 interface ServiceCentersExplorerProps {
-  serviceCenters: PartnerLocation[];
+  serviceCenters: GetApiPartnerLocations200Item[];
 }
 
 export function ServiceCentersExplorer({
   serviceCenters,
 }: ServiceCentersExplorerProps) {
   const t = useTranslations("Support.serviceCenters");
-
   const [query, setQuery] = useState("");
   const [selectedLocation, setSelectedLocation] =
     useState<GeocodeSuggestion | null>(null);
@@ -68,16 +86,35 @@ export function ServiceCentersExplorer({
   const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [geocodeLoading, setGeocodeLoading] = useState(false);
-  const [isCepMode, setIsCepMode] = useState(false);
-  const [viewportBounds, setViewportBounds] = useState<Bounds | null>(null);
-  const [showAll, setShowAll] = useState(false);
   const [fitAllCount, setFitAllCount] = useState(0);
+  const [searchError, setSearchError] = useState<SearchError | null>(null);
+  const searchErrorId = useId();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const locationRequest = useRef<symbol | null>(null);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const locatorOpened = useRef(false);
+
+  function cancelSearch() {
+    clearTimeout(debounceTimer.current);
+    abortControllerRef.current?.abort();
+  }
 
   const handleGeoSuccess = (pos: GeolocationPosition) => {
-    setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    const coordinates = toValidLatLng(
+      pos.coords.latitude,
+      pos.coords.longitude,
+    );
+    if (!coordinates) {
+      setGeoStatus("unavailable");
+      return;
+    }
+    setSelectedId(null);
+    setSuggestionsOpen(false);
+    setUserLocation(coordinates);
+    resetScroll();
     setSelectedLocation({
       displayName: t("currentLocation"),
       city: "",
@@ -87,17 +124,15 @@ export function ServiceCentersExplorer({
     });
     setQuery(t("currentLocation"));
     setGeoStatus("idle");
+    recordSiteEvent("map_search", {
+      context: "device_location",
+      searchMethod: "device_location",
+      outcome: "location_used",
+      source: "device_location",
+    });
   };
   const handleGeoError = (err: GeolocationPositionError) => {
-    if (err.code === err.PERMISSION_DENIED) {
-      setGeoStatus("denied");
-      return;
-    }
-    if (err.code === err.TIMEOUT) {
-      setGeoStatus("timeout");
-      return;
-    }
-    setGeoStatus("unavailable");
+    setGeoStatus(geoStatusFromErrorCode(err.code));
   };
 
   const requestLocation = () => {
@@ -105,12 +140,31 @@ export function ServiceCentersExplorer({
       setGeoStatus("unsupported");
       return;
     }
+    setSearchError(null);
     setGeoStatus("loading");
-    navigator.geolocation.getCurrentPosition(
-      handleGeoSuccess,
-      handleGeoError,
-      GEO_OPTS,
-    );
+    cancelSearch();
+    setSuggestions([]);
+    setSuggestionsOpen(false);
+    const request = Symbol();
+    locationRequest.current = request;
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          if (locationRequest.current !== request) return;
+          locationRequest.current = null;
+          handleGeoSuccess(position);
+        },
+        (error) => {
+          if (locationRequest.current !== request) return;
+          locationRequest.current = null;
+          handleGeoError(error);
+        },
+        GEO_OPTS,
+      );
+    } catch {
+      locationRequest.current = null;
+      setGeoStatus("unavailable");
+    }
   };
 
   const geoMessage =
@@ -124,155 +178,171 @@ export function ServiceCentersExplorer({
             ? t("locationUnsupported")
             : null;
 
-  const cepDigits = extractCepDigits(query);
-  const cepComplete = cepDigits.length === 8;
-  const missingCount = 8 - cepDigits.length;
-  const showDropdown =
-    suggestionsOpen || geocodeLoading || (isCepMode && cepDigits.length > 0);
+  const showDropdown = suggestionsOpen || geocodeLoading;
 
-  const fetchGeocode = useCallback(async (q: string) => {
-    const raw = extractCepDigits(q);
-    const searchQuery = isLikelyCep(q) && raw.length >= 3 ? raw : q;
-    if (searchQuery.trim().length < (isLikelyCep(q) ? 3 : 2)) {
-      setSuggestions([]);
-      setSuggestionsOpen(false);
-      return;
-    }
+  async function fetchGeocode(query: string) {
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setGeocodeLoading(true);
     try {
-      const res = await fetch(
-        `/api/bff/geocode/search?q=${encodeURIComponent(searchQuery)}`,
+      const { results } = await getApiGeocodeSearch(
+        { q: query },
+        controller.signal,
       );
-      if (!res.ok) {
-        setSuggestions([]);
-        return;
-      }
-      const data: { results: GeocodeSuggestion[] } = await res.json();
-      setSuggestions(data.results);
+      if (controller.signal.aborted) return;
+      setSuggestions(results);
       setSuggestionsOpen(true);
-    } catch {
-      setSuggestions([]);
+      if (results.length === 0) {
+        recordSiteEvent("map_search", {
+          context: "search",
+          searchMethod: "place_suggestion",
+          resultCount: 0,
+          outcome: "no_results",
+          source: "place_suggestion",
+        });
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const status = error instanceof OrvalApiError ? error.status : 0;
+      setSearchError(geocodeErrorFromStatus(status));
     } finally {
-      setGeocodeLoading(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setGeocodeLoading(false);
+      }
     }
-  }, []);
-
-  const debounceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  }
 
   const handleInputChange = (raw: string) => {
-    const cepMode = isLikelyCep(raw) && raw !== t("currentLocation");
-    setIsCepMode(cepMode);
-
-    if (cepMode) {
-      const formatted = formatCepInput(raw);
-      setQuery(formatted);
-    } else {
-      setQuery(raw);
-    }
+    locationRequest.current = null;
+    setGeoStatus("idle");
+    setSearchError(null);
+    cancelSearch();
+    setQuery(raw);
 
     setSelectedLocation(null);
-    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    setSuggestions([]);
+    setSuggestionsOpen(false);
 
-    const minLength = cepMode ? 3 : 2;
-    if (
-      raw.replace(/\D/g, "").length >= minLength ||
-      (!cepMode && raw.length >= minLength)
-    ) {
-      debounceTimer.current = setTimeout(() => fetchGeocode(raw), 300);
-    } else {
-      setSuggestions([]);
-      setSuggestionsOpen(false);
+    const searchQuery = raw.trim();
+    if (searchQuery.length > MAX_SEARCH_LENGTH) {
+      setSearchError("locationSearchTooLong");
+    } else if (searchQuery.length >= 2) {
+      debounceTimer.current = setTimeout(() => fetchGeocode(searchQuery), 300);
     }
   };
 
   const selectSuggestion = (suggestion: GeocodeSuggestion) => {
+    const resultCount = countServiceCentersInRegion(mappable, suggestion);
+    recordSiteEvent("map_search", {
+      region: analyticsSearchRegion(suggestion),
+      context: "search",
+      searchMethod: "place_suggestion",
+      resultCount,
+      outcome: resultCount > 0 ? "results_found" : "no_results",
+      source: "place_suggestion",
+    });
+    locationRequest.current = null;
+    setGeoStatus("idle");
     setQuery(suggestion.displayName);
-    setIsCepMode(false);
     setSelectedLocation(suggestion);
     setSelectedId(null);
-    setShowAll(false);
     setSuggestionsOpen(false);
     resetScroll();
   };
 
+  const selectedCountryCode = selectedLocation?.country_code;
+
   const searchLocation: LatLng | null = useMemo(() => {
     if (selectedLocation && !selectedLocation.city && userLocation)
       return userLocation;
-    if (selectedLocation)
-      return { lat: selectedLocation.lat, lng: selectedLocation.lng };
+    if (selectedLocation) {
+      return toValidLatLng(selectedLocation.lat, selectedLocation.lng);
+    }
     return null;
   }, [selectedLocation, userLocation]);
 
-  const filtered: NearbyPartner[] = useMemo(() => {
-    let base = serviceCenters;
-
-    if (selectedLocation?.city && selectedLocation?.state) {
-      base = base.filter(
-        (p) =>
-          p.city.toLowerCase() === selectedLocation.city.toLowerCase() &&
-          p.state.toLowerCase() === selectedLocation.state.toLowerCase(),
+  const handleSearchLocationChange = useCallback(
+    (location: LatLng) => {
+      setUserLocation(location);
+      setQuery(t("customSearchLocation"));
+      setSelectedLocation((current) =>
+        current
+          ? {
+              ...current,
+              lat: location.lat,
+              lng: location.lng,
+              displayName: t("customSearchLocation"),
+            }
+          : current,
       );
-    }
-
-    const location =
-      selectedLocation && !selectedLocation.city
-        ? (userLocation ?? null)
-        : selectedLocation
-          ? { lat: selectedLocation.lat, lng: selectedLocation.lng }
-          : userLocation;
-
-    if (!location) return base;
-
-    return [...base]
-      .map((p) => {
-        const distance =
-          p.lat != null && p.lng != null
-            ? haversineKm(location, { lat: p.lat, lng: p.lng })
-            : undefined;
-        return { ...p, distance };
-      })
-      .sort(
-        (a, b) =>
-          (a.distance ?? Number.POSITIVE_INFINITY) -
-          (b.distance ?? Number.POSITIVE_INFINITY),
-      );
-  }, [serviceCenters, selectedLocation, userLocation]);
-
-  // The map can only plot partners that have coordinates, so the list is built
-  // from the same set — otherwise it would offer entries with no pin beside them.
-  const mappable = useMemo(
-    () => filtered.filter((p) => p.lat != null && p.lng != null),
-    [filtered],
+    },
+    [t],
   );
 
-  /**
-   * Partners the CMS has no coordinates for. Surfaced as a count instead of being
-   * mixed into the list: they cannot be placed on the map, and hiding them
-   * silently would make a data gap look like an empty region.
-   */
-  const withoutCoordsCount = filtered.length - mappable.length;
+  // Location search only navigates the map. The map owns the viewport filter;
+  // therefore the full active collection must remain available to it regardless
+  // of the selected city, CEP, or current user location.
+  const mappable = useMemo(
+    () => getMappableLocations(serviceCenters),
+    [serviceCenters],
+  );
 
-  const visibleFiltered: NearbyPartner[] = useMemo(() => {
-    if (!viewportBounds) return mappable;
-    return mappable.filter(
-      (p) =>
-        p.lat != null &&
-        p.lng != null &&
-        p.lat >= viewportBounds.south &&
-        p.lat <= viewportBounds.north &&
-        p.lng >= viewportBounds.west &&
-        p.lng <= viewportBounds.east,
-    );
-  }, [mappable, viewportBounds]);
+  useEffect(() => {
+    if (locatorOpened.current) return;
+    locatorOpened.current = true;
+    recordSiteEvent("map_search", {
+      context: "open",
+      resultCount: mappable.length,
+      outcome: mappable.length > 0 ? "available" : "no_results",
+      source: "locator",
+    });
+  }, [mappable.length]);
 
-  const reordered: NearbyPartner[] = useMemo(() => {
-    if (selectedId) {
-      const item = visibleFiltered.find((p) => p.id === selectedId);
-      return item ? [item] : visibleFiltered;
-    }
-    if (showAll) return mappable;
-    return visibleFiltered;
-  }, [visibleFiltered, selectedId, showAll, mappable]);
+  const trackServiceCenterSelection = (id: string, source: "list" | "map") => {
+    const location = mappable.find((item) => item.id === id);
+    if (!location) return;
+    const unitRegion = [location.city, location.state, location.country_code]
+      .filter(Boolean)
+      .join(", ")
+      .slice(0, 100);
+    recordSiteEvent("service_center_select", {
+      ...(selectedLocation
+        ? { region: analyticsSearchRegion(selectedLocation) }
+        : {}),
+      unitId: location.id,
+      unitRegion,
+      source,
+    });
+  };
+
+  const trackServiceCenterAction = (
+    location: MappablePartnerLocation,
+    destination: "phone" | "directions",
+  ) => {
+    setSelectedId(location.id);
+    trackServiceCenterSelection(location.id, "list");
+    recordSiteEvent("content_click", {
+      section: "service-center",
+      elementId: `service-center-${destination}`,
+      destination,
+      source: "service-center-list",
+      unitId: location.id,
+    });
+  };
+
+  const visibleFiltered: MappablePartnerLocation[] = useMemo(
+    () =>
+      mappable.filter(
+        (location) =>
+          !selectedCountryCode || location.country_code === selectedCountryCode,
+      ),
+    [mappable, selectedCountryCode],
+  );
+
+  const reordered: MappablePartnerLocation[] = useMemo(() => {
+    return orderServiceCenters(visibleFiltered, searchLocation, selectedId);
+  }, [visibleFiltered, selectedId, searchLocation]);
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const rowVirtualizer = useVirtualizer({
@@ -287,7 +357,8 @@ export function ServiceCentersExplorer({
 
   useEffect(() => {
     return () => {
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      locationRequest.current = null;
+      cancelSearch();
     };
   }, []);
 
@@ -316,15 +387,19 @@ export function ServiceCentersExplorer({
             <input
               ref={inputRef}
               type="text"
-              inputMode={isCepMode ? "numeric" : "text"}
+              inputMode="search"
               value={query}
+              aria-invalid={
+                searchError === "locationSearchTooLong" ||
+                searchError === "locationSearchInvalid"
+              }
+              aria-describedby={searchError ? searchErrorId : undefined}
               onChange={(e) => {
                 handleInputChange(e.target.value);
                 resetScroll();
               }}
               onFocus={() => {
-                if (suggestions.length > 0 || isCepMode)
-                  setSuggestionsOpen(true);
+                if (suggestions.length > 0) setSuggestionsOpen(true);
               }}
               placeholder={t("searchLocationPlaceholder")}
               className="flex-1 border-none bg-transparent text-sm outline-none placeholder:text-icon-muted"
@@ -333,13 +408,11 @@ export function ServiceCentersExplorer({
               <button
                 type="button"
                 onClick={() => {
-                  setQuery("");
-                  setSelectedLocation(null);
-                  setSuggestions([]);
-                  setSuggestionsOpen(false);
-                  setIsCepMode(false);
                   inputRef.current?.focus();
+                  handleInputChange("");
                 }}
+                aria-label={t("clearSearch")}
+                className="flex min-h-11 min-w-11 items-center justify-center"
               >
                 <X size={14} className="text-icon-muted" />
               </button>
@@ -349,10 +422,7 @@ export function ServiceCentersExplorer({
           {showDropdown && (
             <div className="absolute top-full right-0 left-0 z-10 mt-1 max-h-48 overflow-y-auto border border-border bg-white shadow-lg">
               <GeocodeDropdown
-                isCepMode={isCepMode}
                 geocodeLoading={geocodeLoading}
-                cepComplete={cepComplete}
-                missingCount={missingCount}
                 suggestions={suggestions}
                 query={query}
                 onSelect={(s) => {
@@ -368,25 +438,39 @@ export function ServiceCentersExplorer({
           <button
             type="button"
             onClick={requestLocation}
+            disabled={geoStatus === "loading"}
             className="flex items-center gap-1.5 text-2xs font-bold tracking-[0.6px] text-brand uppercase transition-colors hover:text-brand-dark"
           >
             <LocateFixed size={14} className="shrink-0" />
-            {geoStatus === "loading" ? t("locating") : t("useMyLocation")}
+            {geoStatus === "loading"
+              ? t("locating")
+              : geoMessage
+                ? t("locationRetry")
+                : t("useMyLocation")}
           </button>
           <span className="text-2xs text-text-subtle">
             {t("resultsCount", {
-              count: showAll ? mappable.length : visibleFiltered.length,
+              count: visibleFiltered.length,
             })}
           </span>
         </div>
 
         {geoMessage && (
-          <p className="text-2xs text-text-subtle">{geoMessage}</p>
+          <p
+            role="status"
+            className="border-l-2 border-brand bg-off-white px-3 py-2 text-xs text-text-subtle"
+          >
+            {geoMessage} {t("locationSearchHint")}
+          </p>
         )}
 
-        {withoutCoordsCount > 0 && (
-          <p className="text-2xs text-text-subtle">
-            {t("withoutCoordinates", { count: withoutCoordsCount })}
+        {searchError && (
+          <p
+            id={searchErrorId}
+            role="status"
+            className="text-xs text-text-subtle"
+          >
+            {t(searchError, { max: MAX_SEARCH_LENGTH })}
           </p>
         )}
 
@@ -409,7 +493,6 @@ export function ServiceCentersExplorer({
             >
               {virtualRows.map((virtualRow) => {
                 const posto = reordered[virtualRow.index];
-                const distance = posto.distance;
                 return (
                   <div
                     key={virtualRow.key}
@@ -418,62 +501,73 @@ export function ServiceCentersExplorer({
                     className="absolute top-0 left-0 w-full pb-2"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedId(posto.id);
-                        setShowAll(false);
-                      }}
+                    <div
                       className={cn(
-                        "flex w-full flex-col gap-0.5 border bg-white px-4 py-3 text-left transition-colors",
+                        "border bg-white transition-colors",
                         selectedId === posto.id
                           ? "border-brand"
                           : "border-border hover:border-brand/50",
                       )}
                     >
-                      <p className="font-sans text-sm font-semibold text-brand-dark">
-                        {posto.name}
-                      </p>
-                      <p className="font-sans text-xs text-text-subtle">
-                        {posto.address}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-3">
-                        {posto.phone && (
-                          <p className="font-sans text-xs text-brand">
-                            {posto.phone}
-                          </p>
-                        )}
-                        {posto.phone2 && (
-                          <p className="font-sans text-xs text-text-subtle">
-                            {posto.phone2}
-                          </p>
-                        )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(posto.id);
+                          trackServiceCenterSelection(posto.id, "list");
+                        }}
+                        className="flex w-full flex-col gap-0.5 px-4 pt-3 pb-2 text-left"
+                      >
+                        <span className="font-sans text-sm font-semibold text-brand-dark">
+                          {posto.name}
+                        </span>
+                        <span className="font-sans text-xs text-text-subtle">
+                          {posto.address}
+                        </span>
+                      </button>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-3">
+                        {[posto.phone, posto.phone2]
+                          .filter((phone): phone is string => Boolean(phone))
+                          .map((phone) => (
+                            <a
+                              key={phone}
+                              href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+                              onClick={() =>
+                                trackServiceCenterAction(posto, "phone")
+                              }
+                              className="inline-flex items-center gap-1 font-sans text-xs text-brand underline-offset-2 hover:underline"
+                            >
+                              <Phone aria-hidden="true" className="size-3" />
+                              {phone}
+                            </a>
+                          ))}
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${posto.lat},${posto.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() =>
+                            trackServiceCenterAction(posto, "directions")
+                          }
+                          className="inline-flex items-center gap-1 font-sans text-xs text-brand underline-offset-2 hover:underline"
+                        >
+                          <Navigation aria-hidden="true" className="size-3" />
+                          {t("directions")}
+                        </a>
                       </div>
-                      {distance != null && (
-                        <p className="font-sans text-2xs tracking-wide text-icon-muted uppercase">
-                          {t("distanceAway", { km: distance.toFixed(1) })}
-                        </p>
-                      )}
-                    </button>
+                    </div>
                   </div>
                 );
               })}
             </div>
-            {selectedId || showAll ? (
+            {selectedId ? (
               <button
                 type="button"
                 onClick={() => {
                   setSelectedId(null);
-                  if (showAll) {
-                    setShowAll(false);
-                  } else {
-                    setShowAll(true);
-                    setFitAllCount((c) => c + 1);
-                  }
+                  setFitAllCount((c) => c + 1);
                 }}
                 className="flex w-full items-center justify-center gap-1.5 border border-dashed border-border bg-white px-4 py-2 text-xs text-brand transition-colors hover:text-brand-dark"
               >
-                {showAll ? t("filterByMap") : t("showAll")}
+                {t("showAll")}
               </button>
             ) : null}
           </div>
@@ -487,9 +581,9 @@ export function ServiceCentersExplorer({
           selectedId={selectedId}
           onSelectLocation={(id) => {
             setSelectedId(id);
-            setShowAll(false);
+            trackServiceCenterSelection(id, "map");
           }}
-          onBoundsChange={setViewportBounds}
+          onSearchLocationChange={handleSearchLocationChange}
           fitAllTrigger={fitAllCount}
         />
       </div>

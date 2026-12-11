@@ -2,21 +2,28 @@ import {
   deleteApiProductsId,
   patchApiProductsId,
   postApiProducts,
+  useGetApiAttributeGroups,
   useGetApiAttributes,
-  useGetApiCategories,
+  useGetApiCategoriesAdmin,
+  useGetApiAuthMe,
   useGetApiTemplates,
 } from "@/api/stetsom";
-import type { PostApiProductsBody, ProductStatus } from "@/api/stetsom/model";
+import type {
+  PatchApiProductsIdBody,
+  PostApiProductsBody,
+  ProductStatus,
+} from "@/api/stetsom/model";
 import { useAdminToast } from "@/hooks/use-admin-toast";
-import { slugify } from "@/lib/utils/slugify";
+import { adminHref } from "@/lib/admin-url";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type Dispatch } from "react";
-import { syncBlocks, syncFiles, syncImages } from "./wizard-sync";
+import { useEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import {
   buildPayload,
   combineLaunchDate,
   deriveStatus,
+  selectProductSlug,
   type PublishIntent,
   type WizardAction,
   type WizardState,
@@ -40,11 +47,16 @@ export function useWizardMutations(
 ) {
   const router = useRouter();
   const adminToast = useAdminToast();
+  const formErrors = useApiFormErrors();
+  const profile = useGetApiAuthMe();
+  const timeZone = profile.data?.time_zone ?? "America/Sao_Paulo";
 
   const [publishedResult, setPublishedResult] =
     useState<ProductMutationResult | null>(null);
+  const savingRef = useRef(false);
+  const [isSavingCollections, setIsSavingCollections] = useState(false);
 
-  const categoriesQuery = useGetApiCategories();
+  const categoriesQuery = useGetApiCategoriesAdmin();
   // A template belongs to a single category, so only the selected category's
   // templates may be applied. Without a category there is nothing to offer —
   // skip the request instead of listing templates from every category.
@@ -53,9 +65,14 @@ export function useWizardMutations(
     { query: { enabled: Boolean(state.category_id) } },
   );
   const attributesQuery = useGetApiAttributes();
+  const attributeGroupsQuery = useGetApiAttributeGroups();
 
   const categories = useMemo(
-    () => (categoriesQuery.data ?? []).map((c) => ({ id: c.id, name: c.name })),
+    () =>
+      (categoriesQuery.data ?? []).map((c) => ({
+        id: c.id,
+        name: c.name.pt,
+      })),
     [categoriesQuery.data],
   );
   const lines = useMemo(
@@ -63,7 +80,7 @@ export function useWizardMutations(
       (categoriesQuery.data ?? []).flatMap((c) =>
         c.lines.map((l) => ({
           id: l.line_id,
-          name: l.name,
+          name: l.name.pt,
           category_id: c.id,
         })),
       ),
@@ -71,12 +88,13 @@ export function useWizardMutations(
   );
   const templates = templatesQuery.data ?? [];
   const attributes = attributesQuery.data ?? [];
+  const attributeGroups = attributeGroupsQuery.data ?? [];
 
   const createMutation = useMutation({
     mutationFn: (body: PostApiProductsBody) => postApiProducts(body),
   });
   const updateMutation = useMutation({
-    mutationFn: ({ id, body }: { id: string; body: PostApiProductsBody }) =>
+    mutationFn: ({ id, body }: { id: string; body: PatchApiProductsIdBody }) =>
       patchApiProductsId(id, body),
   });
   const deleteMutation = useMutation({
@@ -86,7 +104,8 @@ export function useWizardMutations(
   const isSaving =
     createMutation.isPending ||
     updateMutation.isPending ||
-    deleteMutation.isPending;
+    deleteMutation.isPending ||
+    isSavingCollections;
 
   useEffect(() => {
     if (!state.isDirty) return;
@@ -101,38 +120,74 @@ export function useWizardMutations(
   async function handleSave(
     intent: PublishIntent,
   ): Promise<ProductMutationResult> {
-    const launchISO = combineLaunchDate(state.launch_date, state.launch_time);
-    const status = deriveStatus(intent, launchISO);
-    const payload = buildPayload(state, status);
+    if (savingRef.current) throw new Error("A save is already in progress");
+    savingRef.current = true;
+    setIsSavingCollections(true);
 
-    let id = state.productId;
-    if (id) {
-      await updateMutation.mutateAsync({ id, body: payload });
-    } else {
-      const created = await createMutation.mutateAsync(payload);
-      id = created.id;
+    try {
+      const launchISO = combineLaunchDate(
+        state.launch_date,
+        state.launch_time,
+        timeZone,
+      );
+      const status = deriveStatus(intent, launchISO);
+      const payload = buildPayload(state, status, timeZone);
+
+      const product = state.productId
+        ? await updateMutation.mutateAsync({
+            id: state.productId,
+            body: payload satisfies PatchApiProductsIdBody,
+          })
+        : await createMutation.mutateAsync(payload);
+
+      dispatch({
+        type: "mark_saved",
+        productId: product.id,
+        status: product.status,
+        blocks: product.page_blocks.map((block) => ({
+          id: block.block_id,
+          type: block.type,
+          data: block.data,
+          order: block.order,
+        })),
+        images: product.images.map((image) => ({
+          id: image.image_id,
+          library_id: image.library_id,
+          preview_url:
+            image.image_url ??
+            state.images.find((item) => item.id === image.image_id)
+              ?.preview_url ??
+            "",
+          order: image.order,
+          is_highlight: image.is_highlight,
+        })),
+        files: product.files.map((file) => ({
+          id: file.file_id,
+          library_id: file.library_id,
+          file_url:
+            file.file_url ??
+            state.files.find((item) => item.id === file.file_id)?.file_url ??
+            "",
+          filename:
+            file.filename ??
+            state.files.find((item) => item.id === file.file_id)?.filename,
+          type:
+            (file.type as WizardState["files"][number]["type"]) ??
+            state.files.find((item) => item.id === file.file_id)?.type ??
+            "OTHER",
+          locale: file.locale ?? null,
+          is_active: file.is_active,
+        })),
+      });
+      return {
+        id: product.id,
+        slug: product.slug,
+        status: product.status,
+      };
+    } finally {
+      savingRef.current = false;
+      setIsSavingCollections(false);
     }
-
-    if (id) {
-      try {
-        await syncBlocks(id, state.blocks, state.initialBlockIds);
-        await syncImages(id, state.images, state.initialImageIds);
-        await syncFiles(id, state.files, state.initialFileIds);
-      } catch (syncErr) {
-        adminToast.apiError(
-          syncErr,
-          "Produto salvo, mas houve erro ao sincronizar blocos/mídias.",
-        );
-      }
-    }
-
-    dispatch({ type: "mark_saved", productId: id!, status });
-    const slug = state.slug.pt || slugify(state.name.pt);
-    return {
-      id: id!,
-      slug,
-      status,
-    };
   }
 
   async function handleSaveDraft() {
@@ -140,6 +195,7 @@ export function useWizardMutations(
       await handleSave("draft");
       adminToast.draft(state.name.pt || undefined);
     } catch (err) {
+      formErrors.capture(err);
       adminToast.apiError(err, "Erro ao salvar rascunho");
     }
   }
@@ -155,6 +211,7 @@ export function useWizardMutations(
       );
       setPublishedResult(result);
     } catch (err) {
+      formErrors.capture(err);
       adminToast.apiError(err, "Erro ao publicar produto");
     }
   }
@@ -164,7 +221,7 @@ export function useWizardMutations(
     try {
       await deleteMutation.mutateAsync(state.productId);
       adminToast.deleted(state.name.pt || undefined);
-      router.push("/admin/produtos");
+      router.push(adminHref("/admin/produtos"));
     } catch (err) {
       adminToast.apiError(err, "Erro ao excluir produto");
     }
@@ -177,7 +234,7 @@ export function useWizardMutations(
       );
       return;
     }
-    const slug = state.slug.pt || slugify(state.name.pt);
+    const slug = selectProductSlug(state);
     window.open(
       `/api/draft?slug=${encodeURIComponent(slug)}`,
       "_blank",
@@ -190,6 +247,7 @@ export function useWizardMutations(
     lines,
     templates,
     attributes,
+    attributeGroups,
     isSaving,
     deleteMutation,
     publishedResult,
@@ -198,5 +256,6 @@ export function useWizardMutations(
     handlePublish,
     handleDelete,
     handlePreview,
+    formErrors,
   };
 }

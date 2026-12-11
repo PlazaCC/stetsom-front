@@ -19,12 +19,15 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdminPasswordResetResponse,
   AdminUser,
   AdminUsersPayload,
   ApiErrorPayload,
+  CmsInvitationsPayload,
+  CreateCmsInvitationInput,
   GetApiUsersParams,
   PatchApiUsersIdBody,
-  PostApiUsersBody,
+  PostApiUsersInvitations200,
 } from "../../model";
 
 import { orvalClient } from "../../orval-client";
@@ -50,7 +53,7 @@ export const getGetApiUsersQueryKey = (params?: GetApiUsersParams) => {
 
 export const getGetApiUsersQueryOptions = <
   TData = Awaited<ReturnType<typeof getApiUsers>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params?: GetApiUsersParams,
   options?: {
@@ -77,11 +80,11 @@ export const getGetApiUsersQueryOptions = <
 export type GetApiUsersQueryResult = NonNullable<
   Awaited<ReturnType<typeof getApiUsers>>
 >;
-export type GetApiUsersQueryError = unknown;
+export type GetApiUsersQueryError = ApiErrorPayload;
 
 export function useGetApiUsers<
   TData = Awaited<ReturnType<typeof getApiUsers>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params: undefined | GetApiUsersParams,
   options: {
@@ -103,7 +106,7 @@ export function useGetApiUsers<
 };
 export function useGetApiUsers<
   TData = Awaited<ReturnType<typeof getApiUsers>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params?: GetApiUsersParams,
   options?: {
@@ -125,7 +128,7 @@ export function useGetApiUsers<
 };
 export function useGetApiUsers<
   TData = Awaited<ReturnType<typeof getApiUsers>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params?: GetApiUsersParams,
   options?: {
@@ -143,7 +146,7 @@ export function useGetApiUsers<
 
 export function useGetApiUsers<
   TData = Awaited<ReturnType<typeof getApiUsers>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params?: GetApiUsersParams,
   options?: {
@@ -166,73 +169,82 @@ export function useGetApiUsers<
 }
 
 /**
- * @summary Create user
+ * @summary Queue a password reset email for an active user
  */
-export const postApiUsers = (
-  postApiUsersBody: PostApiUsersBody,
+export const postApiUsersIdPasswordReset = (
+  id: string,
   signal?: AbortSignal,
 ) => {
-  return orvalClient<AdminUser>({
-    url: `/api/users`,
+  return orvalClient<AdminPasswordResetResponse>({
+    url: `/api/users/${id}/password-reset`,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    data: postApiUsersBody,
     signal,
   });
 };
 
-export const getPostApiUsersQueryKey = (
-  postApiUsersBody?: PostApiUsersBody,
-) => {
-  return ["POST", `/api/users`, postApiUsersBody] as const;
+export const getPostApiUsersIdPasswordResetQueryKey = (id: string) => {
+  return ["POST", `/api/users/${id}/password-reset`] as const;
 };
 
-export const getPostApiUsersQueryOptions = <
-  TData = Awaited<ReturnType<typeof postApiUsers>>,
+export const getPostApiUsersIdPasswordResetQueryOptions = <
+  TData = Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
   TError = ApiErrorPayload,
 >(
-  postApiUsersBody: PostApiUsersBody,
+  id: string,
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof postApiUsers>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
+        TError,
+        TData
+      >
     >;
   },
 ) => {
   const { query: queryOptions } = options ?? {};
 
   const queryKey =
-    queryOptions?.queryKey ?? getPostApiUsersQueryKey(postApiUsersBody);
+    queryOptions?.queryKey ?? getPostApiUsersIdPasswordResetQueryKey(id);
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof postApiUsers>>> = ({
-    signal,
-  }) => postApiUsers(postApiUsersBody, signal);
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>
+  > = ({ signal }) => postApiUsersIdPasswordReset(id, signal);
 
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof postApiUsers>>,
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
     TError,
     TData
   > & { queryKey: DataTag<QueryKey, TData, TError> };
 };
 
-export type PostApiUsersQueryResult = NonNullable<
-  Awaited<ReturnType<typeof postApiUsers>>
+export type PostApiUsersIdPasswordResetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>
 >;
-export type PostApiUsersQueryError = ApiErrorPayload;
+export type PostApiUsersIdPasswordResetQueryError = ApiErrorPayload;
 
-export function usePostApiUsers<
-  TData = Awaited<ReturnType<typeof postApiUsers>>,
+export function usePostApiUsersIdPasswordReset<
+  TData = Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
   TError = ApiErrorPayload,
 >(
-  postApiUsersBody: PostApiUsersBody,
+  id: string,
   options: {
     query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof postApiUsers>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
+        TError,
+        TData
+      >
     > &
       Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof postApiUsers>>,
+          Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
           TError,
-          Awaited<ReturnType<typeof postApiUsers>>
+          Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>
         >,
         "initialData"
       >;
@@ -241,20 +253,24 @@ export function usePostApiUsers<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-export function usePostApiUsers<
-  TData = Awaited<ReturnType<typeof postApiUsers>>,
+export function usePostApiUsersIdPasswordReset<
+  TData = Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
   TError = ApiErrorPayload,
 >(
-  postApiUsersBody: PostApiUsersBody,
+  id: string,
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof postApiUsers>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
+        TError,
+        TData
+      >
     > &
       Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof postApiUsers>>,
+          Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
           TError,
-          Awaited<ReturnType<typeof postApiUsers>>
+          Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>
         >,
         "initialData"
       >;
@@ -263,14 +279,18 @@ export function usePostApiUsers<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-export function usePostApiUsers<
-  TData = Awaited<ReturnType<typeof postApiUsers>>,
+export function usePostApiUsersIdPasswordReset<
+  TData = Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
   TError = ApiErrorPayload,
 >(
-  postApiUsersBody: PostApiUsersBody,
+  id: string,
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof postApiUsers>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
+        TError,
+        TData
+      >
     >;
   },
   queryClient?: QueryClient,
@@ -278,24 +298,499 @@ export function usePostApiUsers<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * @summary Create user
+ * @summary Queue a password reset email for an active user
  */
 
-export function usePostApiUsers<
-  TData = Awaited<ReturnType<typeof postApiUsers>>,
+export function usePostApiUsersIdPasswordReset<
+  TData = Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
   TError = ApiErrorPayload,
 >(
-  postApiUsersBody: PostApiUsersBody,
+  id: string,
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof postApiUsers>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersIdPasswordReset>>,
+        TError,
+        TData
+      >
     >;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
-  const queryOptions = getPostApiUsersQueryOptions(postApiUsersBody, options);
+  const queryOptions = getPostApiUsersIdPasswordResetQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List pending and expired CMS invitations
+ */
+export const getApiUsersInvitations = (signal?: AbortSignal) => {
+  return orvalClient<CmsInvitationsPayload>({
+    url: `/api/users/invitations`,
+    method: "GET",
+    signal,
+  });
+};
+
+export const getGetApiUsersInvitationsQueryKey = () => {
+  return [`/api/users/invitations`] as const;
+};
+
+export const getGetApiUsersInvitationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getApiUsersInvitations>>,
+      TError,
+      TData
+    >
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetApiUsersInvitationsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getApiUsersInvitations>>
+  > = ({ signal }) => getApiUsersInvitations(signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiUsersInvitations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiUsersInvitationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiUsersInvitations>>
+>;
+export type GetApiUsersInvitationsQueryError = ApiErrorPayload;
+
+export function useGetApiUsersInvitations<
+  TData = Awaited<ReturnType<typeof getApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiUsersInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof getApiUsersInvitations>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetApiUsersInvitations<
+  TData = Awaited<ReturnType<typeof getApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiUsersInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof getApiUsersInvitations>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetApiUsersInvitations<
+  TData = Awaited<ReturnType<typeof getApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List pending and expired CMS invitations
+ */
+
+export function useGetApiUsersInvitations<
+  TData = Awaited<ReturnType<typeof getApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetApiUsersInvitationsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create or renew a CMS invitation
+ */
+export const postApiUsersInvitations = (
+  createCmsInvitationInput: CreateCmsInvitationInput,
+  signal?: AbortSignal,
+) => {
+  return orvalClient<PostApiUsersInvitations200>({
+    url: `/api/users/invitations`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: createCmsInvitationInput,
+    signal,
+  });
+};
+
+export const getPostApiUsersInvitationsQueryKey = (
+  createCmsInvitationInput?: CreateCmsInvitationInput,
+) => {
+  return ["POST", `/api/users/invitations`, createCmsInvitationInput] as const;
+};
+
+export const getPostApiUsersInvitationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof postApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  createCmsInvitationInput: CreateCmsInvitationInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getPostApiUsersInvitationsQueryKey(createCmsInvitationInput);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof postApiUsersInvitations>>
+  > = ({ signal }) => postApiUsersInvitations(createCmsInvitationInput, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof postApiUsersInvitations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PostApiUsersInvitationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof postApiUsersInvitations>>
+>;
+export type PostApiUsersInvitationsQueryError = ApiErrorPayload;
+
+export function usePostApiUsersInvitations<
+  TData = Awaited<ReturnType<typeof postApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  createCmsInvitationInput: CreateCmsInvitationInput,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiUsersInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof postApiUsersInvitations>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiUsersInvitations<
+  TData = Awaited<ReturnType<typeof postApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  createCmsInvitationInput: CreateCmsInvitationInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postApiUsersInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof postApiUsersInvitations>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePostApiUsersInvitations<
+  TData = Awaited<ReturnType<typeof postApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  createCmsInvitationInput: CreateCmsInvitationInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Create or renew a CMS invitation
+ */
+
+export function usePostApiUsersInvitations<
+  TData = Awaited<ReturnType<typeof postApiUsersInvitations>>,
+  TError = ApiErrorPayload,
+>(
+  createCmsInvitationInput: CreateCmsInvitationInput,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof postApiUsersInvitations>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getPostApiUsersInvitationsQueryOptions(
+    createCmsInvitationInput,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Cancel CMS invitation
+ */
+export const deleteApiUsersInvitationsId = (
+  id: string,
+  signal?: AbortSignal,
+) => {
+  return orvalClient<unknown>({
+    url: `/api/users/invitations/${id}`,
+    method: "DELETE",
+    signal,
+  });
+};
+
+export const getDeleteApiUsersInvitationsIdQueryKey = (id: string) => {
+  return ["DELETE", `/api/users/invitations/${id}`] as const;
+};
+
+export const getDeleteApiUsersInvitationsIdQueryOptions = <
+  TData = Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+  TError = ApiErrorPayload,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getDeleteApiUsersInvitationsIdQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>
+  > = ({ signal }) => deleteApiUsersInvitationsId(id, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type DeleteApiUsersInvitationsIdQueryResult = NonNullable<
+  Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>
+>;
+export type DeleteApiUsersInvitationsIdQueryError = ApiErrorPayload;
+
+export function useDeleteApiUsersInvitationsId<
+  TData = Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+  TError = ApiErrorPayload,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+          TError,
+          Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useDeleteApiUsersInvitationsId<
+  TData = Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+  TError = ApiErrorPayload,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+          TError,
+          Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useDeleteApiUsersInvitationsId<
+  TData = Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+  TError = ApiErrorPayload,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Cancel CMS invitation
+ */
+
+export function useDeleteApiUsersInvitationsId<
+  TData = Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+  TError = ApiErrorPayload,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof deleteApiUsersInvitationsId>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getDeleteApiUsersInvitationsIdQueryOptions(id, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

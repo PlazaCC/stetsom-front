@@ -5,16 +5,19 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
-import type { VariantAttrInput } from "./variantAttrInput";
+import type { VariantAttrBodyInput } from "./variantAttrBodyInput";
 
 export type PostApiProductsBodyVariantsItem = {
   variant_id?: string;
-  /** @maxLength 200 */
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
   name: string;
   /**
    * @minimum -9007199254740991
    * @maximum 9007199254740991
    */
   order: number;
-  attributes: VariantAttrInput[];
+  attributes: VariantAttrBodyInput[];
 };

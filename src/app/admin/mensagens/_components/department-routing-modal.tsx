@@ -1,10 +1,34 @@
 "use client";
 
-import { getGetApiConfigQueryKey, patchApiConfig } from "@/api/stetsom";
+import {
+  getGetApiConfigQueryKey,
+  getGetApiContactDepartmentsQueryKey,
+  patchApiConfig,
+} from "@/api/stetsom";
 import type { DepartmentConfigItem } from "@/api/stetsom/model";
+import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
+import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AdminInput as Input,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
+import { Field, FieldDescription } from "@/components/ui/field";
+import { useAdminToast } from "@/hooks/use-admin-toast";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Mail, Plus, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 
 interface DepartmentRoutingModalProps {
   onClose: () => void;
@@ -12,200 +36,305 @@ interface DepartmentRoutingModalProps {
 }
 
 function slugify(label: string): string {
-  return label
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+  let slug = "";
+  let separatorPending = false;
+  for (const character of label.toLowerCase().normalize("NFD")) {
+    const code = character.charCodeAt(0);
+    if (code >= 0x0300 && code <= 0x036f) continue;
+    if ((code >= 97 && code <= 122) || (code >= 48 && code <= 57)) {
+      if (separatorPending && slug) slug += "_";
+      slug += character;
+      separatorPending = false;
+    } else {
+      separatorPending = true;
+    }
+  }
+  return slug;
 }
 
-function newKey() {
-  return crypto.randomUUID();
-}
-
-type DraftRow = DepartmentConfigItem & { _key: string };
+type DraftRow = DepartmentConfigItem & { key: string; saved?: boolean };
 
 export function DepartmentRoutingModal({
   onClose,
   initialDepartments,
 }: DepartmentRoutingModalProps) {
   const queryClient = useQueryClient();
+  const toast = useAdminToast();
+  const formErrors = useApiFormErrors();
   const [rows, setRows] = useState<DraftRow[]>(() =>
-    initialDepartments.map((d) => ({ ...d, _key: d.slug || newKey() })),
+    initialDepartments.map((department) => ({
+      ...department,
+      key: department.slug,
+      saved: true,
+    })),
   );
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  const saveMutation = useMutation({
-    mutationFn: () =>
-      patchApiConfig({
-        contact_departments: rows.map(({ slug, label, email }) => ({
-          slug,
-          label,
-          email,
-        })),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: getGetApiConfigQueryKey() });
+  const [error, setError] = useState("");
+  const focusRow = useRef<string | null>(null);
+  const hasChanges =
+    rows.length !== initialDepartments.length ||
+    rows.some(({ slug, email, label }, index) => {
+      const initial = initialDepartments[index];
+      return (
+        slug !== initial.slug ||
+        email !== initial.email ||
+        label.pt !== initial.label.pt ||
+        label.en !== initial.label.en ||
+        label.es !== initial.label.es
+      );
+    });
+  const save = useMutation({
+    mutationFn: (contact_departments: DepartmentConfigItem[]) =>
+      patchApiConfig({ contact_departments }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetApiConfigQueryKey() }),
+        queryClient.invalidateQueries({
+          queryKey: getGetApiContactDepartmentsQueryKey(),
+        }),
+      ]);
       onClose();
+    },
+    onError: (issue) => {
+      formErrors.capture(issue);
+      toast.apiError(issue, "Não foi possível salvar os encaminhamentos.");
     },
   });
 
-  function updateRow(
-    key: string,
-    field: keyof DepartmentConfigItem,
-    value: string,
-  ) {
-    setRows((prev) =>
-      prev.map((r) => {
-        if (r._key !== key) return r;
-        if (field === "label") {
-          const updated = { ...r, label: value };
-          if (r.slug === "" || r.slug === slugify(r.label)) {
-            updated.slug = slugify(value);
-          }
-          return updated;
-        }
-        return { ...r, [field]: value };
-      }),
+  function change(key: string, update: (row: DraftRow) => DraftRow) {
+    setError("");
+    setRows((current) =>
+      current.map((row) => (row.key === key ? update(row) : row)),
     );
   }
 
-  function addRow() {
-    setRows((prev) => [
-      ...prev,
-      { slug: "", label: "", email: "", _key: newKey() },
-    ]);
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hasChanges || save.isPending) return;
+    const departments = rows.map(({ slug, label, email }) => ({
+      slug: slug.trim(),
+      label: {
+        pt: label.pt.trim(),
+        en: label.en?.trim() || undefined,
+        es: label.es?.trim() || undefined,
+      },
+      email: email.trim(),
+    }));
+    if (
+      departments.some(({ slug, label, email }) => !slug || !label.pt || !email)
+    ) {
+      setError("Preencha o identificador, o nome em português e o e-mail.");
+      return;
+    }
+    if (
+      new Set(departments.map(({ slug }) => slug)).size !== departments.length
+    ) {
+      setError("Use um identificador único por departamento.");
+      return;
+    }
+    save.mutate(departments);
   }
 
-  function removeRow(key: string) {
-    setRows((prev) => prev.filter((r) => r._key !== key));
-  }
+  const addDepartment = (
+    <Button
+      type="button"
+      variant={rows.length ? "outline" : "default"}
+      disabled={save.isPending}
+      onClick={() => {
+        const key = crypto.randomUUID();
+        focusRow.current = key;
+        setError("");
+        setRows((current) => [
+          ...current,
+          { key, slug: "", label: { pt: "" }, email: "" },
+        ]);
+      }}
+    >
+      <Plus /> Adicionar departamento
+    </Button>
+  );
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="routing-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-cms-overlay p-4"
-      onClick={onClose}
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !save.isPending) onClose();
+      }}
     >
-      <div
-        className="flex w-full max-w-2xl flex-col rounded-card border border-border bg-card shadow-cms-card-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <h2
-            id="routing-modal-title"
-            className="text-base font-bold text-foreground"
-          >
-            Configurar encaminhamento
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-auto px-6 py-4">
-          <p className="mb-4 text-sm text-muted-foreground">
-            Cada departamento recebe os e-mails do formulário de contato do
-            site. O slug é usado internamente; o label aparece no formulário
-            público.
-          </p>
-
-          {rows.length > 0 && (
-            <div className="mb-2 grid grid-cols-[1fr_1fr_1.5fr_auto] gap-2 px-1 text-xs font-medium text-muted-foreground">
-              <span>Slug</span>
-              <span>Label</span>
-              <span>E-mail de destino</span>
-              <span />
-            </div>
-          )}
-
-          <div className="space-y-2">
-            {rows.map((row) => (
-              <div
-                key={row._key}
-                className="grid grid-cols-[1fr_1fr_1.5fr_auto] items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={row.slug}
-                  onChange={(e) => updateRow(row._key, "slug", e.target.value)}
-                  placeholder="comercial"
-                  className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/30 focus:outline-none"
-                />
-                <input
-                  type="text"
-                  value={row.label}
-                  onChange={(e) => updateRow(row._key, "label", e.target.value)}
-                  placeholder="Comercial"
-                  className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/30 focus:outline-none"
-                />
-                <input
-                  type="email"
-                  value={row.email}
-                  onChange={(e) => updateRow(row._key, "email", e.target.value)}
-                  placeholder="comercial@stetsom.com.br"
-                  className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/30 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => removeRow(row._key)}
-                  className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+      <DialogContent className="cms sm:max-w-2xl" showCloseButton={false}>
+        <form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
+          <DialogHeader>
+            <DialogTitle>Configurar encaminhamento</DialogTitle>
+            <DialogDescription>
+              Defina quem recebe as mensagens do formulário de contato.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="-mx-4 space-y-4 px-4 py-1">
+            <AdminFieldError message={formErrors.formMessage} />
+            {rows.map((row, index) => {
+              const labelPath = `contact_departments.${index}.label`;
+              const emailPath = `contact_departments.${index}.email`;
+              const slugPath = `contact_departments.${index}.slug`;
+              const emailErrorId = `department-email-error-${row.key}`;
+              const slugErrorId = `department-slug-error-${row.key}`;
+              const emailError = formErrors.get(emailPath);
+              const slugError = formErrors.get(slugPath);
+              return (
+                <fieldset
+                  key={row.key}
+                  disabled={save.isPending}
+                  className="min-w-0 rounded-card border bg-card p-4"
                 >
-                  <Trash2 className="size-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-
-          {rows.length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Nenhum departamento configurado.
+                  <legend className="sr-only">Departamento {index + 1}</legend>
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <p className="min-w-0 truncate font-medium">
+                      {row.label.pt.trim() || "Novo departamento"}
+                    </p>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      className="text-destructive"
+                      aria-label={`Remover departamento ${index + 1}`}
+                      onClick={() => {
+                        setError("");
+                        formErrors.clear();
+                        setRows((current) =>
+                          current.filter(({ key }) => key !== row.key),
+                        );
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <I18nInput
+                      label="Nome no formulário"
+                      className="min-w-0 sm:col-span-2"
+                      fieldPath={labelPath}
+                      errors={{
+                        pt: formErrors.get(`${labelPath}.pt`),
+                        en: formErrors.get(`${labelPath}.en`),
+                        es: formErrors.get(`${labelPath}.es`),
+                      }}
+                      onClearError={(locale) =>
+                        formErrors.clear(`${labelPath}.${locale}`)
+                      }
+                      required
+                      value={row.label}
+                      editorControlRef={(input) => {
+                        if (input && focusRow.current === row.key) {
+                          focusRow.current = null;
+                          input.focus();
+                        }
+                      }}
+                      onChange={(label) =>
+                        change(row.key, (current) => ({
+                          ...current,
+                          label,
+                          slug:
+                            !current.saved &&
+                            (!current.slug ||
+                              current.slug === slugify(current.label.pt))
+                              ? slugify(label.pt)
+                              : current.slug,
+                        }))
+                      }
+                    />
+                    <Field>
+                      <AdminLabel htmlFor={`email-${row.key}`}>
+                        E-mail de destino
+                      </AdminLabel>
+                      <Input
+                        id={`email-${row.key}`}
+                        name={emailPath}
+                        type="email"
+                        value={row.email}
+                        required
+                        aria-invalid={emailError ? true : undefined}
+                        aria-describedby={emailError ? emailErrorId : undefined}
+                        onChange={(event) => {
+                          formErrors.clear(emailPath);
+                          change(row.key, (current) => ({
+                            ...current,
+                            email: event.target.value,
+                          }));
+                        }}
+                      />
+                      <AdminFieldError id={emailErrorId} message={emailError} />
+                    </Field>
+                    <Field>
+                      <AdminLabel htmlFor={`slug-${row.key}`}>
+                        Identificador
+                      </AdminLabel>
+                      <Input
+                        id={`slug-${row.key}`}
+                        name={slugPath}
+                        value={row.slug}
+                        readOnly={row.saved}
+                        pattern={row.saved ? undefined : "[a-z0-9_]+"}
+                        required
+                        aria-invalid={slugError ? true : undefined}
+                        aria-describedby={
+                          slugError
+                            ? `slug-help-${row.key} ${slugErrorId}`
+                            : `slug-help-${row.key}`
+                        }
+                        onChange={(event) => {
+                          formErrors.clear(slugPath);
+                          change(row.key, (current) => ({
+                            ...current,
+                            slug: event.target.value,
+                          }));
+                        }}
+                      />
+                      <FieldDescription id={`slug-help-${row.key}`}>
+                        {row.saved
+                          ? "Não pode ser alterado após salvar."
+                          : "Gerado pelo nome em português."}
+                      </FieldDescription>
+                      <AdminFieldError id={slugErrorId} message={slugError} />
+                    </Field>
+                  </div>
+                </fieldset>
+              );
+            })}
+            {rows.length ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Quando faltar uma tradução, o site exibe o nome em português.
+                </p>
+                {addDepartment}
+              </>
+            ) : (
+              <AdminEmptyState
+                icon={Mail}
+                title="Nenhum departamento configurado"
+                description="Adicione um departamento e seu e-mail de destino."
+                action={addDepartment}
+                className="rounded-card border border-dashed px-4 py-10"
+              />
+            )}
+          </DialogBody>
+          {error && (
+            <p role="alert" className="shrink-0 text-sm text-destructive">
+              {error}
             </p>
           )}
-
-          <button
-            type="button"
-            onClick={addRow}
-            className="mt-4 flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-          >
-            <Plus className="size-4" />
-            Adicionar departamento
-          </button>
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-border px-6 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saveMutation.isPending}
-            className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-semibold text-background hover:opacity-90 disabled:opacity-60"
-          >
-            {saveMutation.isPending ? "Salvando..." : "Salvar"}
-          </button>
-        </div>
-      </div>
-    </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={save.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={!hasChanges || save.isPending}>
+              {save.isPending ? "Salvando…" : "Salvar alterações"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,0 +1,33 @@
+{
+  "name": "Stetsom Enterprise AAA",
+  "scope": "overall-code",
+  "targets": {
+    "security": "A",
+    "reliability": "A",
+    "maintainability": "A",
+    "openBugs": 0,
+    "openVulnerabilities": 0,
+    "openCodeSmells": 0,
+    "coverage": {
+      "minimum": 80,
+      "unit": "percent",
+      "requiresValidLcov": true
+    },
+    "duplication": {
+      "maximum": 3,
+      "unit": "percent",
+      "exclusive": true
+    }
+  },
+  "conditions": [
+    { "metric": "security_rating", "operator": "GT", "threshold": "1" },
+    { "metric": "reliability_rating", "operator": "GT", "threshold": "1" },
+    { "metric": "sqale_rating", "operator": "GT", "threshold": "1" },
+    { "metric": "bugs", "operator": "GT", "threshold": "0" },
+    { "metric": "vulnerabilities", "operator": "GT", "threshold": "0" },
+    { "metric": "code_smells", "operator": "GT", "threshold": "0" },
+    { "metric": "coverage", "operator": "LT", "threshold": "80" },
+    { "metric": "duplicated_lines_density", "operator": "GT", "threshold": "2.99" }
+  ],
+  "enforcement": "Local SonarQube only; pnpm sonar:check validates checked-in policy and artifacts. No Sonar analysis runs in GitHub Actions."
+}

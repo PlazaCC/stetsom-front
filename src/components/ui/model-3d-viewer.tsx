@@ -1,10 +1,24 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Bounds, Html, OrbitControls, useGLTF } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import { Suspense, useMemo, type CSSProperties } from "react";
-import { LinearFilter, Mesh, type Object3D, type Texture } from "three";
+import { Canvas, useThree } from "@react-three/fiber";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from "react";
+import {
+  LinearFilter,
+  Mesh,
+  Raycaster,
+  Vector2,
+  type Object3D,
+  type Texture,
+} from "three";
 
 /** Standard three.js material texture slots that may carry mipmaps. */
 const TEXTURE_KEYS = [
@@ -56,10 +70,12 @@ interface Model3DViewerProps {
   backgroundImage?: string;
   /** Label shown while the model streams in. */
   loadingLabel?: string;
+  touchOrbitLabel: string;
+  stopTouchOrbitLabel: string;
   className?: string;
 }
 
-function Model({ url }: { url: string }) {
+function Model({ url, touchOrbit }: { url: string; touchOrbit: boolean }) {
   const { scene } = useGLTF(url);
   // Clone so the cached scene isn't mutated by Bounds/OrbitControls transforms.
   const cloned = useMemo(() => {
@@ -67,7 +83,62 @@ function Model({ url }: { url: string }) {
     disableMipmaps(copy);
     return copy;
   }, [scene]);
-  return <primitive object={cloned} />;
+  return (
+    <>
+      <primitive object={cloned} />
+      <MeshOrbitControls model={cloned} touchOrbit={touchOrbit} />
+    </>
+  );
+}
+
+function MeshOrbitControls({
+  model,
+  touchOrbit,
+}: {
+  model: Object3D;
+  touchOrbit: boolean;
+}) {
+  const { camera, events, gl } = useThree();
+  const target = (events.connected || gl.domElement) as HTMLElement;
+
+  useEffect(() => {
+    const raycaster = new Raycaster();
+    const pointer = new Vector2();
+
+    function checkPointer(event: PointerEvent) {
+      if (event.pointerType === "touch" && !touchOrbit) {
+        event.stopImmediatePropagation();
+        return;
+      }
+
+      const bounds = gl.domElement.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      pointer.set(
+        ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+        -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+      );
+      raycaster.setFromCamera(pointer, camera);
+      if (
+        !raycaster
+          .intersectObject(model, true)
+          .some(({ object }) => object instanceof Mesh)
+      ) {
+        event.stopImmediatePropagation();
+      }
+    }
+
+    target.addEventListener("pointerdown", checkPointer, true);
+    return () => target.removeEventListener("pointerdown", checkPointer, true);
+  }, [camera, gl, model, target, touchOrbit]);
+
+  return (
+    <OrbitControls
+      domElement={target}
+      makeDefault
+      enableZoom={false}
+      enablePan={false}
+    />
+  );
 }
 
 /**
@@ -82,8 +153,11 @@ export function Model3DViewer({
   backgroundColor,
   backgroundImage,
   loadingLabel = "Carregando…",
+  touchOrbitLabel,
+  stopTouchOrbitLabel,
   className,
 }: Model3DViewerProps) {
+  const [touchOrbit, setTouchOrbit] = useState(false);
   // The Canvas renders transparent (alpha) so the DOM background shows through.
   // Color is the base layer; the image is drawn over it (cover, centered).
   const style: CSSProperties = {};
@@ -98,13 +172,21 @@ export function Model3DViewer({
   return (
     <div
       className={cn(
-        "h-full w-full overflow-hidden",
+        "relative h-full w-full overflow-hidden",
         !backgroundColor && !backgroundImage && "bg-brand-dark",
         className,
       )}
       style={style}
     >
-      <Canvas camera={{ position: [0, 2.5, 5], fov: 50 }} dpr={[1, 2]}>
+      <Canvas
+        className={
+          touchOrbit
+            ? "touch-none! [&_canvas]:touch-none!"
+            : "touch-pan-y! [&_canvas]:touch-pan-y!"
+        }
+        camera={{ position: [0, 2.5, 5], fov: 50 }}
+        dpr={[1, 2]}
+      >
         <ambientLight intensity={4} />
         <directionalLight position={[5, 5, 5]} intensity={5} />
         <directionalLight position={[-5, -2, -5]} intensity={5} />
@@ -118,11 +200,19 @@ export function Model3DViewer({
           }
         >
           <Bounds fit clip observe margin={1.2}>
-            <Model url={url} />
+            <Model url={url} touchOrbit={touchOrbit} />
           </Bounds>
         </Suspense>
-        <OrbitControls makeDefault enableZoom={false} enablePan={false} />
       </Canvas>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        className="absolute right-3 bottom-3 hidden min-h-11 [@media(any-pointer:coarse)]:inline-flex"
+        onClick={() => setTouchOrbit((active) => !active)}
+      >
+        {touchOrbit ? stopTouchOrbitLabel : touchOrbitLabel}
+      </Button>
     </div>
   );
 }

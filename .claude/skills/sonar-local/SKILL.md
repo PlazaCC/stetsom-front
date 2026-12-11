@@ -1,0 +1,1 @@
+../../../.agents/skills/sonar-local/SKILL.md

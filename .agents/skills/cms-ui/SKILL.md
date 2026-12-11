@@ -22,6 +22,19 @@ before adding a screen, form, dialog, table, or any `src/components/ui` primitiv
 - The admin shell owns the page scroll — `<main>` is the only scroll container. Don't
   nest scroll containers unless the screen deliberately fills `<main>` and owns a single
   inner scroll (see the biblioteca and product-editor layouts).
+- `AdminShellHeader` is the canonical header. Register every Admin route in
+  `src/lib/cms/config.ts` and use `SetRouteLabel` for dynamic edit labels; do not
+  create page-specific title or breadcrumb bars.
+- Use `/admin/produtos` as the list UX reference. Related records need debounce,
+  server-side filters, `AdminDataTable`, `AdminPagination`, loading/error/empty states
+  and `next/link`.
+- Prefer named components and early returns over long JSX expressions and nested
+  ternaries. Promote selectors used by multiple features to the Admin shared folder.
+- **Language:** the CMS is exclusively pt-BR. Keep interface labels, help, validation,
+  empty states, and feedback as concise Portuguese strings in CMS components; do not
+  add CMS-only copy to the public site's locale JSON files or use `next-intl` for CMS
+  chrome. `I18nInput` is for multilingual content published on the public site, not
+  for translating the CMS interface. See `.claude/rules/i18n-multilanguage.md`.
 
 ## Installing a component
 
@@ -56,7 +69,7 @@ Common ones **not yet installed** (add on demand): `sheet`, `alert-dialog`, `pop
 
 | Need | Use |
 |---|---|
-| Modal edit/create form | `dialog` |
+| Short form for one simple operation | `dialog` (only a few fields, no multi-section flow) |
 | Destructive confirm | `AdminConfirmDialog` (`admin/_components/crud`) — already built |
 | Side drawer | `sheet` (install) |
 | Sectioned form / labelled input | `field` (`Field`, `FieldLabel`, `FieldError`, `FieldDescription`) |
@@ -64,7 +77,7 @@ Common ones **not yet installed** (add on demand): `sheet`, `alert-dialog`, `pop
 | Small fixed set of options | `select` or `radio-group` |
 | On/off | `switch` |
 | Segmented single choice (grid/table toggle) | `toggle-group` (single-select; see note) |
-| In-page sub-navigation | `tabs` |
+| Local view or workflow state inside one page | `tabs` (never sibling route navigation) |
 | Multilingual text (`I18nString`) | `I18nInput` (`admin/_components/crud`) — already built |
 | Tabular data | `table` (raw) or a `@tanstack/react-table` data table |
 | Loading placeholder | `skeleton` + a progress bar |
@@ -90,10 +103,22 @@ Common ones **not yet installed** (add on demand): `sheet`, `alert-dialog`, `pop
 Dialogs are portalled and own their own scroll — a `max-h-[85vh]` + inner
 `overflow-y-auto` is fine here and does not violate the shell scroll rule.
 
+Do not use a modal for a complex create/edit flow. Forms with multiple sections,
+maps, uploads, or steps belong on dedicated CMS pages using `AdminPageLayout`,
+`AdminFormSection`, and `EditorFooter`. Use the sidebar to move between CMS
+areas and sibling routes, and breadcrumbs for hierarchy and return context.
+
 ### Tabs (Base UI)
 
 Controlled with `value` + `onValueChange(value: string)`. `TabsContent` accepts
 `keepMounted={false}` to mount only the active panel.
+
+Tabs are for focused in-page contexts such as wizard steps, locale panels, or
+mutually exclusive views of the same content. Do not use them to navigate
+between CMS pages. Put sibling routes in a sidebar group and rely on the
+breadcrumb for hierarchy and return context. Keep at most one sidebar group
+expanded; opening another closes the previous one, and route changes open only
+the group containing the current route.
 
 ### Toggle group (Base UI)
 
@@ -113,6 +138,22 @@ Guard against the empty array so one item stays selected.
 `AdminListPage` / `AdminPanel` / `AdminFormSection` (`admin/_components/`) give the
 standard bordered admin surfaces. `AdminSearchInput`, `AdminPagination`,
 `AdminConfirmDialog`, `AdminFileUpload`, `LibraryAssetPicker` are ready-made.
+
+## Admin Home: Analytics and First Steps
+
+- The Home Analytics widget is a compact 12-month overview. Render accesses and product views together in one monthly chart, with a legend, latest-month values, and a tooltip. Do not add date inputs, interactive filtering, or duplicate KPI tiles to this widget; detailed exploration belongs on `/admin/analytics`.
+- Keep Home health/setup status as a small header badge that opens a modal. The modal should prioritize attention items, explain the next step in plain pt-BR, and link directly to the related configuration/list route.
+- Keep infrastructure health separate from onboarding completeness. Use health endpoints for runtime/dependency checks and actual config/category/product data for first-step status. Query failures mean “não foi possível verificar,” never “falta configurar.”
+- For product onboarding, check the unfiltered admin products `total`; active-only dashboard counts are not an existence check.
+- Follow [`docs/admin-home-health.md`](../../../docs/admin-home-health.md) for the maintained dashboard behavior and API sources.
+
+## Settings Pages and Shell Metadata
+
+- Configuration pages are reached through the admin submenu; do not duplicate that navigation with route tabs.
+- Set a page-specific title and matching icon for each settings route in `src/lib/cms/config.ts`. The shared shell uses this metadata for headings and breadcrumbs.
+- Use `Dashboard > Configurações > Página atual` on settings subpages; the `/admin/configuracoes` root uses `Dashboard > Configurações`.
+- Add a short header description only when it contributes context beyond the title. Remove duplicate introductory body copy and do not repeat the page title as the first section heading.
+- Keep section headings focused on their fields and all CMS copy concise in Portuguese.
 
 ## Forms — react-hook-form + zod (project standard)
 
@@ -160,8 +201,9 @@ Rules:
   Never `fetch()` stetsom-api directly (`.claude/rules/api-integration.md`).
 - Surface API failures with `toApiError(err)` from `@/api/stetsom/orval-client`; branch on
   `err.code`, display `err.message`, never branch on the message text.
-- Every visible label/placeholder goes through next-intl messages and mock i18n uses the
-  `pt` key, not `pt-BR` (`.claude/rules/i18n-multilanguage.md`).
+- Keep CMS labels/placeholders in concise pt-BR. Public-site labels use next-intl
+  messages, and mock i18n uses the `pt` key, not `pt-BR`
+  (`.claude/rules/i18n-multilanguage.md`).
 
 ## Reference rules
 

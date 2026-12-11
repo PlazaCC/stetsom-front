@@ -1,4 +1,6 @@
 import { Container } from "@/components/ui/container";
+import { RichText } from "@/components/editor/block-text/rich-text";
+import Image from "next/image";
 
 type SupportHeroData = {
   image?: string;
@@ -16,10 +18,20 @@ interface SupportHeroProps {
 
 export function SupportHero({ hero }: Readonly<SupportHeroProps>) {
   return (
-    <section className="relative h-72 w-full overflow-hidden bg-brand-dark">
+    <section className="relative hero-offset w-full overflow-hidden bg-brand-dark">
+      {hero.image && (
+        <Image
+          src={hero.image}
+          alt=""
+          fill
+          sizes="100vw"
+          aria-hidden="true"
+          className="object-cover opacity-35"
+        />
+      )}
       <div className="bg-radial-dark absolute inset-0" />
       <div className="bg-gradient-fade-black absolute inset-0" />
-      <Container className="relative z-10 flex h-full flex-col justify-center md:flex-row md:items-end md:justify-between md:pb-6">
+      <Container className="relative z-10 flex h-full flex-col justify-center pb-6 md:flex-row md:items-end md:justify-between">
         <div className="py-4">
           {hero.label && (
             <div className="mb-1 flex items-center gap-2">
@@ -29,18 +41,23 @@ export function SupportHero({ hero }: Readonly<SupportHeroProps>) {
               </span>
             </div>
           )}
-          <h1 className="font-sans-condensed text-5xl font-black text-white uppercase md:min-w-127.5 md:text-[90px] md:leading-18.5">
-            {hero.title.split("\n").map((line) => (
-              <span key={line} className="block">
-                {line}
-              </span>
-            ))}
-          </h1>
+          <RichText
+            headingLevel={1}
+            content={hero.title}
+            className="font-sans-condensed text-5xl font-black text-white uppercase md:min-w-127.5 md:text-[90px] md:leading-18.5"
+          />
+          {hero.subtitle && (
+            <RichText
+              content={hero.subtitle}
+              className="mt-2 text-base text-text-subtle-dark"
+            />
+          )}
         </div>
         {hero.description && (
-          <p className="max-w-120 text-base text-text-subtle-dark">
-            {hero.description}
-          </p>
+          <RichText
+            className="max-w-120 text-base text-text-subtle-dark"
+            content={hero.description}
+          />
         )}
       </Container>
       <span className="pointer-events-none absolute -right-18 -bottom-2 font-sans-condensed text-display-2xl leading-none font-black text-watermark-text uppercase opacity-[0.08] select-none md:-right-22 md:-bottom-16 md:text-[263px]">

@@ -5,18 +5,21 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
+import type { PublicConfigInputSocialLinksItem } from "./publicConfigInputSocialLinksItem";
+import type { PublicSocialFeedInput } from "./publicSocialFeedInput";
+import type { PublicWarrantyFloatConfigInput } from "./publicWarrantyFloatConfigInput";
 
 export interface PublicConfigInput {
   company_email: string;
   company_phone: string;
   company_whatsapp: string;
   company_address: string;
-  /** Logo URL for light backgrounds, resolved to the requested locale */
+  warranty_float: PublicWarrantyFloatConfigInput;
+  /** Links are returned in display order. */
+  social_links?: PublicConfigInputSocialLinksItem[];
+  social_feed: PublicSocialFeedInput;
+  /** Light logo URL for dark backgrounds, shared across locales */
   logo_dark?: string;
-  /** Logo URL for dark backgrounds, resolved to the requested locale */
+  /** Dark logo URL for light backgrounds, shared across locales */
   logo_white?: string;
-  social_instagram?: string;
-  social_facebook?: string;
-  social_youtube?: string;
-  social_linkedin?: string;
 }

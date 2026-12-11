@@ -1,5 +1,6 @@
+import { adminHref } from "@/lib/admin-url";
 import { redirect } from "next/navigation";
 
 export default function AdminParceirosPage() {
-  redirect("/admin/parceiros/representantes");
+  redirect(adminHref("/admin/parceiros/representantes"));
 }

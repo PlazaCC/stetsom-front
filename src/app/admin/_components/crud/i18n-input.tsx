@@ -1,40 +1,56 @@
 "use client";
 
 import type { I18nString } from "@/api/stetsom/model";
-import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BrFlag, EsFlag, UsFlag } from "@/components/ui/flag-icons";
+import { useId, useState } from "react";
+import {
+  AdminInput as Input,
+  AdminLabel,
+  AdminTextarea as Textarea,
+} from "@/app/admin/_components/crud/admin-input";
+import { Field } from "@/components/ui/field";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { AdminFieldError } from "./admin-field-error";
+import {
+  I18N_LOCALES,
+  I18nLocaleTabs,
+  type I18nLocale,
+} from "./i18n-locale-tabs";
 
-type Locale = "pt" | "en" | "es";
-
-const LOCALES: {
-  id: Locale;
-  Flag: React.ComponentType;
-  required?: boolean;
-  label: string;
-}[] = [
-  { id: "pt", Flag: BrFlag, label: "PT", required: true },
-  { id: "en", Flag: UsFlag, label: "EN" },
-  { id: "es", Flag: EsFlag, label: "ES" },
-];
+export type { I18nLocale } from "./i18n-locale-tabs";
+type Locale = I18nLocale;
 
 interface I18nInputProps {
   label?: string;
-  /** Current i18n value — `pt` is the only required key. */
+  /** Current localized value. Required locale behavior is configured separately. */
   value: I18nString | undefined;
   onChange: (value: I18nString) => void;
   required?: boolean;
+  /** Locale that satisfies native required validation; `any` is validated as a group. */
+  requiredLocale?: Locale | "any";
   multiline?: boolean;
-  placeholder?: string;
+  placeholder?: string | Partial<Record<Locale, string>>;
+  /** Native input type for single-line fields (e.g. `url`). */
+  type?: "text" | "url";
+  /** Locales whose value failed validation — flags the tab and the input. */
+  invalid?: Partial<Record<Locale, boolean>>;
+  /** API field path prefix, e.g. `name` produces `name.pt`. */
+  fieldPath?: string;
   className?: string;
+  errors?: Partial<Record<Locale, string>>;
+  onClearError?: (locale: Locale) => void;
+  editorField?: string;
+  /** Receives the input mounted for the currently active locale. */
+  editorControlRef?: (
+    control: HTMLInputElement | HTMLTextAreaElement | null,
+  ) => void;
+  /** Restrict editable tabs to the record's enabled locales. */
+  availableLocales?: readonly Locale[];
 }
 
 /**
  * Single field that edits an `I18nString` ({ pt, en?, es? }) through PT/EN/ES
- * tabs. PT is always required. Reused across every CMS form that persists a
+ * tabs. PT is the default required locale, while `any` supports form-level validation.
+ * Reused across every CMS form that persists a
  * multilingual value (products, categories, templates, attributes, banners,
  * blocks). Built on shadcn `Field`, `Tabs` and `Input`/`Textarea`.
  */
@@ -43,11 +59,24 @@ export function I18nInput({
   value,
   onChange,
   required,
+  requiredLocale = "pt",
   multiline,
   placeholder,
+  type = "text",
+  invalid,
+  fieldPath,
   className,
+  errors,
+  onClearError,
+  editorField,
+  editorControlRef,
+  availableLocales = I18N_LOCALES.map(({ id }) => id),
 }: I18nInputProps) {
-  const [active, setActive] = useState<Locale>("pt");
+  const [selectedLocale, setSelectedLocale] = useState<Locale>("pt");
+  const active = availableLocales.includes(selectedLocale)
+    ? selectedLocale
+    : (availableLocales[0] ?? "pt");
+  const inputId = useId();
   const current: I18nString = value ?? { pt: "" };
 
   function set(locale: Locale, text: string) {
@@ -58,68 +87,103 @@ export function I18nInput({
   }
 
   return (
-    <Field className={className}>
+    <Field
+      className={className}
+      data-editor-field={editorField}
+      data-i18n-field-path={fieldPath}
+    >
       <Tabs
         value={active}
-        onValueChange={(v) => setActive(v as Locale)}
+        onValueChange={(v) => {
+          const next = v as Locale;
+          setSelectedLocale(next);
+        }}
         className="gap-1.5"
       >
         <div className="flex items-end gap-2">
           {label && (
-            <FieldLabel className="mb-0">
+            <AdminLabel
+              htmlFor={`${inputId}-${active}`}
+              className="mb-0"
+              required={required}
+            >
               {label}
-              {required && <span className="text-destructive">*</span>}
-            </FieldLabel>
+            </AdminLabel>
           )}
-          <TabsList className="ml-auto gap-0.5">
-            {LOCALES.map((loc) => {
-              const filled = loc.id === "pt" ? !!current.pt : !!current[loc.id];
-              return (
-                <TabsTrigger
-                  key={loc.id}
-                  value={loc.id}
-                  className="flex cursor-pointer gap-1.5"
-                >
-                  <loc.Flag />
-                  <span className="text-xs leading-2 font-semibold uppercase">
-                    {loc.label}
-                  </span>
-                  {!filled && (
-                    <span className="size-1.5 rounded-full bg-primary" />
-                  )}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
+          <I18nLocaleTabs
+            value={current}
+            invalid={invalid}
+            errors={errors}
+            ariaLabel={label ? `Idioma de ${label}` : "Idioma do campo"}
+            locales={availableLocales}
+          />
         </div>
 
         {/* Only the active panel is mounted (keepMounted={false}). Keeping
             inactive fields mounted previously produced a full-width off-screen
             box that expanded the document's horizontal scroll. */}
-        {LOCALES.map((loc) => {
-          const fieldValue =
-            (loc.id === "pt" ? current.pt : current[loc.id]) ?? "";
-          return (
-            <TabsContent key={loc.id} value={loc.id} keepMounted={false}>
-              {multiline ? (
-                <Textarea
-                  className="min-h-24"
-                  required={loc.required && required}
-                  placeholder={placeholder}
-                  value={fieldValue}
-                  onChange={(e) => set(loc.id, e.target.value)}
+        {I18N_LOCALES.filter(({ id }) => availableLocales.includes(id)).map(
+          (loc) => {
+            const fieldValue =
+              (loc.id === "pt" ? current.pt : current[loc.id]) ?? "";
+            const localePlaceholder =
+              typeof placeholder === "string"
+                ? placeholder
+                : placeholder?.[loc.id];
+            const isInvalid = Boolean(invalid?.[loc.id] || errors?.[loc.id]);
+            return (
+              <TabsContent key={loc.id} value={loc.id} keepMounted={false}>
+                {multiline ? (
+                  <Textarea
+                    id={`${inputId}-${loc.id}`}
+                    className="min-h-24"
+                    data-editor-focus={editorField ? "true" : undefined}
+                    ref={editorControlRef}
+                    required={required && requiredLocale === loc.id}
+                    aria-invalid={isInvalid || undefined}
+                    aria-describedby={
+                      errors?.[loc.id]
+                        ? `${fieldPath ?? label ?? "field"}.${loc.id}-error`
+                        : undefined
+                    }
+                    name={fieldPath ? `${fieldPath}.${loc.id}` : undefined}
+                    placeholder={localePlaceholder}
+                    value={fieldValue}
+                    onChange={(e) => {
+                      onClearError?.(loc.id);
+                      set(loc.id, e.target.value);
+                    }}
+                  />
+                ) : (
+                  <Input
+                    id={`${inputId}-${loc.id}`}
+                    type={type}
+                    data-editor-focus={editorField ? "true" : undefined}
+                    ref={editorControlRef}
+                    required={required && requiredLocale === loc.id}
+                    aria-invalid={isInvalid || undefined}
+                    aria-describedby={
+                      errors?.[loc.id]
+                        ? `${fieldPath ?? label ?? "field"}.${loc.id}-error`
+                        : undefined
+                    }
+                    name={fieldPath ? `${fieldPath}.${loc.id}` : undefined}
+                    placeholder={localePlaceholder}
+                    value={fieldValue}
+                    onChange={(e) => {
+                      onClearError?.(loc.id);
+                      set(loc.id, e.target.value);
+                    }}
+                  />
+                )}
+                <AdminFieldError
+                  id={`${fieldPath ?? label ?? "field"}.${loc.id}-error`}
+                  message={errors?.[loc.id]}
                 />
-              ) : (
-                <Input
-                  required={loc.required && required}
-                  placeholder={placeholder}
-                  value={fieldValue}
-                  onChange={(e) => set(loc.id, e.target.value)}
-                />
-              )}
-            </TabsContent>
-          );
-        })}
+              </TabsContent>
+            );
+          },
+        )}
       </Tabs>
     </Field>
   );

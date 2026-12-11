@@ -13,6 +13,18 @@ applyTo: 'src/**/*.{ts,tsx}'
 - Props types in the same file, above the component
 - `React.ComponentPropsWithoutRef<"element">` to extend native HTML element props
 - No unnecessary barrel `index.ts` files — import directly from the source file
+- Prefer explicit, readable control flow. Avoid nested ternaries and dense
+  boolean expressions for workflow behavior. Use guard clauses, named
+  predicates, or a `switch` when they make branches easier to understand.
+- Keep functions and modules cohesive. Before adding behavior, check whether
+  the target already coordinates unrelated state, effects, validation, and
+  transport. Split along responsibilities instead of extending a monolith.
+- Use DRY to remove duplicated business rules and transitions. Do not create
+  generic helpers that obscure the feature's intent or add indirection without
+  repeated real use.
+- Keep dependency direction clear: UI calls feature workflows through named
+  functions or hooks, and HTTP concerns stay at the API/BFF boundary. Avoid
+  mixing transport, domain decisions, and presentation in a single component.
 
 ## Path Alias
 

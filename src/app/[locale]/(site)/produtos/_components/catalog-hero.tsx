@@ -4,14 +4,17 @@ import { Container } from "@/components/ui/container";
 import { useTranslations } from "next-intl";
 
 interface CatalogHeroProps {
+  /** Product count shown on the Novidades and per-line listing views. */
   totalProducts: number;
+  /** Line count — when set (category's line-cards step) it overrides `totalProducts`. */
+  totalLines?: number;
 }
 
-export function CatalogHero({ totalProducts }: CatalogHeroProps) {
+export function CatalogHero({ totalProducts, totalLines }: CatalogHeroProps) {
   const t = useTranslations("Catalog");
 
   return (
-    <section className="relative h-72 overflow-hidden bg-brand-dark">
+    <section className="relative hero-offset overflow-hidden bg-brand-dark">
       <div className="bg-radial-dark absolute inset-0" />
       <div className="bg-gradient-fade-black absolute inset-0" />
       <Container className="relative z-10 mx-auto flex h-full max-w-360 flex-col justify-end pb-4 md:flex-row md:items-end md:justify-between md:pb-6">
@@ -34,8 +37,8 @@ export function CatalogHero({ totalProducts }: CatalogHeroProps) {
         </div>
         <div className="flex justify-end">
           <span className="mt-2 block text-base text-text-subtle-dark uppercase md:text-base">
-            {t.rich("products", {
-              count: totalProducts,
+            {t.rich(totalLines !== undefined ? "lines" : "products", {
+              count: totalLines !== undefined ? totalLines : totalProducts,
               number: (chunks) => (
                 <strong className="text-4xl font-bold text-white">
                   {chunks}

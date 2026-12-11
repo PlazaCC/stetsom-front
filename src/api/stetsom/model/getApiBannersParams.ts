@@ -21,4 +21,9 @@ export type GetApiBannersParams = {
   offset?: number;
   status?: GetApiBannersStatus;
   locale?: LocaleInput;
+  /**
+   * Search banner names
+   * @maxLength 100
+   */
+  q?: string;
 };

@@ -14,6 +14,7 @@
 export * from "./model";
 
 // ── React Query hooks — CMS ───────────────────────────────────────────────────
+export * from "./endpoints/attribute-groups/attribute-groups";
 export * from "./endpoints/attributes/attributes";
 export * from "./endpoints/audit/audit";
 export * from "./endpoints/auth/auth";
@@ -22,6 +23,7 @@ export * from "./endpoints/categories/categories";
 export * from "./endpoints/config/config";
 export * from "./endpoints/contact/contact";
 export * from "./endpoints/dashboard/dashboard";
+export * from "./endpoints/analytics/analytics";
 export * from "./endpoints/faq/faq";
 export * from "./endpoints/legal-pages/legal-pages";
 export * from "./endpoints/library/library";
@@ -29,6 +31,7 @@ export * from "./endpoints/messages/messages";
 export * from "./endpoints/pages/pages";
 export * from "./endpoints/partner-locations/partner-locations";
 export * from "./endpoints/products/products";
+export * from "./endpoints/spec-sheets/spec-sheets";
 export * from "./endpoints/templates/templates";
 export * from "./endpoints/upload/upload";
 export * from "./endpoints/users/users";

@@ -1,5 +1,10 @@
 # CLAUDE.md
 
+## Local Sonar
+
+After implementing changes to code, tests, fixtures, dependencies, or analysis configuration, run `pnpm sonar` in each affected repository. Report the Quality Gate, coverage, and whether the analysis matches the changes. For read-only reviews, check the existing analysis and its freshness. See [the Sonar workflow](.agents/rules/sonar-workflow.md).
+
+
 Claude Code-specific guidance for this repository.
 Full stack reference and data schemas: `AGENTS.md`
 

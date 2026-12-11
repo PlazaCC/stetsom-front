@@ -79,14 +79,14 @@ export function LegalEditor({
     <ProseKit editor={editor}>
       <div
         className={cn(
-          "flex flex-col overflow-hidden rounded-md border border-border bg-background",
+          "flex min-w-0 flex-col overflow-clip rounded-md border border-border bg-background",
           className,
         )}
       >
         <LegalToolbar onInsertDocument={() => setPickerOpen(true)} />
         <div
           ref={editor.mount}
-          className="ProseMirror min-h-48 px-4 py-3 text-sm outline-none [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
+          className="ProseMirror min-h-48 min-w-0 px-4 py-3 text-sm wrap-anywhere outline-none [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold [&_img]:h-auto [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
         />
         <ChangeBridge onChange={onChange} />
       </div>

@@ -5,9 +5,20 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
+import type { PublicLegalPageKind } from "./publicLegalPageKind";
+import type { PublicLegalPageLocalizedSlugs } from "./publicLegalPageLocalizedSlugs";
+import type { PublicLegalPageSemanticKey } from "./publicLegalPageSemanticKey";
 
 export interface PublicLegalPage {
+  id: string;
+  /** @nullable */
+  semantic_key: PublicLegalPageSemanticKey;
+  kind: PublicLegalPageKind;
+  /** @nullable */
+  url: string | null;
   slug: string;
+  /** Editorial slugs by locale for canonical links */
+  localized_slugs: PublicLegalPageLocalizedSlugs;
   /** Title resolved to the requested locale */
   title: string;
   /** HTML body resolved to the requested locale */

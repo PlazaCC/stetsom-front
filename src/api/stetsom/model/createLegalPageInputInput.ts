@@ -5,17 +5,20 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
+import type { CreateLegalPageInputInputAvailableLocalesItem } from "./createLegalPageInputInputAvailableLocalesItem";
+import type { CreateLegalPageInputInputKind } from "./createLegalPageInputInputKind";
+import type { CreateLegalPageInputInputSlug } from "./createLegalPageInputInputSlug";
 import type { CreateLegalPageInputInputTitle } from "./createLegalPageInputInputTitle";
 import type { LegalHtmlI18nInput } from "./legalHtmlI18nInput";
 
 export interface CreateLegalPageInputInput {
-  /**
-   * @minLength 1
-   * @maxLength 200
-   */
-  slug: string;
+  kind?: CreateLegalPageInputInputKind;
+  url?: string;
+  slug?: CreateLegalPageInputInputSlug;
+  /** @minItems 1 */
+  available_locales?: CreateLegalPageInputInputAvailableLocalesItem[];
   title: CreateLegalPageInputInputTitle;
-  content: LegalHtmlI18nInput;
+  content?: LegalHtmlI18nInput;
   /**
    * @minimum 0
    * @maximum 9007199254740991

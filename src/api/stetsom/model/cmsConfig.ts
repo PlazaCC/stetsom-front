@@ -7,7 +7,10 @@
  */
 import type { CmsConfigLogoDark } from "./cmsConfigLogoDark";
 import type { CmsConfigLogoWhite } from "./cmsConfigLogoWhite";
+import type { CmsConfigSocialLinksItem } from "./cmsConfigSocialLinksItem";
 import type { DepartmentConfigItem } from "./departmentConfigItem";
+import type { SocialFeedConfig } from "./socialFeedConfig";
+import type { WarrantyFloatConfig } from "./warrantyFloatConfig";
 
 export interface CmsConfig {
   company_name: string;
@@ -15,15 +18,15 @@ export interface CmsConfig {
   company_phone: string;
   company_whatsapp: string;
   company_address: string;
-  social_instagram?: string;
-  social_facebook?: string;
-  social_youtube?: string;
-  social_linkedin?: string;
+  warranty_float: WarrantyFloatConfig;
+  /** The array order is preserved and determines the display order. */
+  social_links?: CmsConfigSocialLinksItem[];
+  social_feed: SocialFeedConfig;
   /** Contact form department routing — each entry maps a slug to an internal email */
   contact_departments?: DepartmentConfigItem[];
-  /** Logo variant for light backgrounds, by locale */
+  /** Shared light logo used over dark backgrounds; legacy locale values are stored in the pt/en/es shape */
   logo_dark?: CmsConfigLogoDark;
-  /** Logo variant for dark backgrounds, by locale */
+  /** Shared dark logo used over light backgrounds; legacy locale values are stored in the pt/en/es shape */
   logo_white?: CmsConfigLogoWhite;
   updated_at: string;
   updated_by: string;

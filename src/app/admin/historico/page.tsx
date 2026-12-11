@@ -1,19 +1,21 @@
 "use client";
 
 import {
-  AdminDataTable,
-  type AdminTableColumn,
-} from "@/app/admin/_components/crud/admin-data-table";
+  AdminFilterBar,
+  AdminFilterSelect,
+} from "@/app/admin/_components/crud/admin-filter-bar";
 import { AdminPageLayout } from "@/app/admin/_components/crud/admin-page-layout";
+import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { AdminPagination } from "@/app/admin/_components/crud/admin-pagination";
 import {
   FilterChips,
   type FilterChip,
 } from "@/app/admin/_components/crud/filter-chips";
 import { StatusBadge } from "@/app/admin/_components/crud/status-badge";
+import { ActivityIcon } from "@/app/admin/_components/activity-icon";
 import { useGetApiAudit } from "@/api/stetsom";
-import type { AuditEntry } from "@/api/stetsom/model";
-import { cn } from "@/lib/utils";
-import { Filter, History } from "lucide-react";
+import { formatAdminInstant, useAdminTimeZone } from "@/lib/admin-datetime";
+import { History, RotateCw } from "lucide-react";
 import { useState } from "react";
 
 // SSOT: must match the 13 entity keys from docs/frontend-contracts.md (AuditEntity type)
@@ -37,63 +39,10 @@ const ENTITY_OPTIONS = Object.keys(ENTITY_LABELS);
 
 const PAGE_SIZE = 20;
 
-const columns: AdminTableColumn<AuditEntry>[] = [
-  {
-    key: "user_name",
-    header: "Usuário",
-    render: (e) => (
-      <div className="flex items-center gap-2.5">
-        <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold text-foreground">
-          {e.user_avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={e.user_avatar}
-              alt={e.user_name}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            e.user_name.charAt(0).toUpperCase()
-          )}
-        </div>
-        <span className="text-sm font-medium text-foreground">
-          {e.user_name}
-        </span>
-      </div>
-    ),
-  },
-  {
-    key: "action",
-    header: "Ação",
-    render: (e) => <StatusBadge status={e.action} />,
-  },
-  {
-    key: "action_sentence",
-    header: "Detalhe",
-    render: (e) => (
-      <span className="text-sm text-foreground">{e.action_sentence}</span>
-    ),
-  },
-  {
-    key: "created_at",
-    header: "Data",
-    render: (e) => (
-      <span className="text-xs text-muted-foreground">
-        {new Date(e.created_at).toLocaleString("pt-BR", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })}
-      </span>
-    ),
-  },
-];
-
 export default function AdminHistoricoPage() {
+  const timeZone = useAdminTimeZone();
   const [entity, setEntity] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [filterOpen, setFilterOpen] = useState(false);
 
   const audit = useGetApiAudit({
     entity: entity ?? undefined,
@@ -108,82 +57,144 @@ export default function AdminHistoricoPage() {
 
   return (
     <AdminPageLayout>
-      <AdminDataTable
-        columns={columns}
-        data={entries}
-        isLoading={audit.isLoading}
-        keyExtractor={(e) => e.id}
-        emptyTitle={
-          entity
-            ? "Nenhuma alteração encontrada para esta entidade"
-            : "Nenhuma entrada registrada"
-        }
-        emptyDescription={
-          entity
-            ? "Remova o filtro para visualizar alterações de outras entidades."
-            : "As próximas alterações realizadas no CMS aparecerão aqui."
-        }
-        emptyIcon={History}
-        toolbar={
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setFilterOpen((o) => !o)}
-                  className="flex h-9 items-center gap-1.5 rounded-md bg-foreground px-3 text-sm font-medium text-background"
-                >
-                  <Filter className="size-4" />
-                  Filtrar por entidade
-                </button>
-                {filterOpen && (
-                  <div className="absolute top-10 left-0 z-10 w-48 rounded-md border border-border bg-card p-1 shadow-cms-card-lg">
-                    {ENTITY_OPTIONS.map((ent) => (
-                      <button
-                        key={ent}
-                        type="button"
-                        onClick={() => {
-                          setEntity(ent);
-                          setPage(1);
-                          setFilterOpen(false);
-                        }}
-                        className={cn(
-                          "block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted",
-                          entity === ent && "font-semibold text-primary",
-                        )}
-                      >
-                        {ENTITY_LABELS[ent]}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {audit.data && (
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {audit.data.total} entradas
-                </span>
-              )}
-            </div>
-            <FilterChips
-              chips={chips}
-              onRemove={() => {
-                setEntity(null);
+      <div className="mx-auto w-full max-w-6xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <AdminFilterBar
+            summary={
+              <FilterChips
+                chips={chips}
+                onRemove={() => {
+                  setEntity(null);
+                  setPage(1);
+                }}
+              />
+            }
+          >
+            <AdminFilterSelect
+              aria-label="Filtrar por entidade"
+              value={entity ?? ""}
+              onChange={(event) => {
+                setEntity(event.target.value || null);
                 setPage(1);
               }}
+            >
+              <option value="">Todas as entidades</option>
+              {ENTITY_OPTIONS.map((item) => (
+                <option key={item} value={item}>
+                  {ENTITY_LABELS[item]}
+                </option>
+              ))}
+            </AdminFilterSelect>
+            {audit.data && (
+              <span className="text-xs text-muted-foreground">
+                {audit.data.total} entradas
+              </span>
+            )}
+          </AdminFilterBar>
+        </div>
+        {audit.isError && !audit.data && (
+          <div
+            role="alert"
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-card p-4"
+          >
+            <div>
+              <h2 className="font-medium">
+                Não foi possível carregar o histórico
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Tente novamente para consultar as alterações recentes.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+              onClick={() => void audit.refetch()}
+            >
+              <RotateCw aria-hidden="true" className="size-4" />
+              Tentar novamente
+            </button>
+          </div>
+        )}
+        {audit.isLoading ? (
+          <div className="space-y-3" aria-label="Carregando histórico">
+            {[0, 1, 2].map((item) => (
+              <div
+                key={item}
+                className="h-24 animate-pulse rounded-xl border bg-card"
+              />
+            ))}
+          </div>
+        ) : entries.length === 0 ? (
+          <div className="rounded-xl border bg-card">
+            <AdminEmptyState
+              title={
+                entity
+                  ? "Nenhuma alteração encontrada para esta entidade"
+                  : "Nenhuma entrada registrada"
+              }
+              description={
+                entity
+                  ? "Remova o filtro para visualizar alterações de outras entidades."
+                  : "As próximas alterações realizadas no CMS aparecerão aqui."
+              }
+              icon={History}
             />
           </div>
-        }
-        pagination={
-          audit.data
-            ? {
-                page,
-                pageSize: PAGE_SIZE,
-                total: audit.data.total,
-                onPageChange: setPage,
-              }
-            : undefined
-        }
-      />
+        ) : (
+          <ol
+            className="divide-y overflow-hidden rounded-xl border bg-card"
+            aria-label="Alterações recentes"
+          >
+            {entries.map((entry) => (
+              <li key={entry.id} className="flex gap-3 p-4 sm:gap-4 sm:p-5">
+                <ActivityIcon action={entry.action} className="size-10" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <StatusBadge status={entry.action} />
+                    <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
+                      {entry.action_sentence}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-2">
+                      <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted font-semibold text-foreground">
+                        {entry.user_avatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={entry.user_avatar}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          entry.user_name.charAt(0).toUpperCase()
+                        )}
+                      </span>
+                      <span>{entry.user_name}</span>
+                    </span>
+                    <time dateTime={entry.created_at}>
+                      {formatAdminInstant(entry.created_at, timeZone, {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </time>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        {audit.data && (
+          <AdminPagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={audit.data.total}
+            onPageChange={setPage}
+          />
+        )}
+      </div>
     </AdminPageLayout>
   );
 }

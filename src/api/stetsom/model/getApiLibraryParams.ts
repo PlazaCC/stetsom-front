@@ -9,7 +9,15 @@ import type { GetApiLibraryType } from "./getApiLibraryType";
 
 export type GetApiLibraryParams = {
   type?: GetApiLibraryType;
+  /**
+   * Comma-separated asset types, e.g. MANUAL,PDF. Wins over type.
+   */
+  types?: string;
   q?: string;
+  /**
+   * Filter assets by whether they have tags.
+   */
+  tagged?: boolean;
   /**
    * @minimum 1
    * @maximum 200

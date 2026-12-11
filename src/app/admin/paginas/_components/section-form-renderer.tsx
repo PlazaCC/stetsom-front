@@ -1,9 +1,12 @@
 "use client";
 
 import type { I18nString, ProductCardItem } from "@/api/stetsom/model";
-import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import {
+  AdminInput as Input,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
+import { RichI18nInput } from "@/components/editor/block-text/rich-i18n-input";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,13 +32,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LibraryAssetPicker } from "@/app/admin/_components/crud/library-asset-picker";
-import type { LibraryUrlOnlyRef } from "@/app/admin/_components/crud/library-asset-ref";
+import { AdminUrlField } from "@/app/admin/_components/crud/admin-url-field";
+import type { LibraryAssetRef } from "@/app/admin/_components/crud/library-asset-ref";
+import { SocialPostsField } from "./social-posts-field";
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
 import { Plus, Trash2 } from "lucide-react";
-import { useGetApiCategories } from "@/api/stetsom";
+import { getApiProductsAdminId, useGetApiCategoriesAdmin } from "@/api/stetsom";
+import { useQueries } from "@tanstack/react-query";
 import { useGetApiProducts } from "@/api/stetsom";
 import type { FieldSpec } from "./section-field-spec";
+import { PageIconField } from "./page-icon-field";
 import { FaqItemsField } from "./faq-items-field";
+import {
+  featuredTabError,
+  type FeaturedTabDraft,
+} from "./featured-tabs-validation";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
+import { cn } from "@/lib/utils";
+import { decodeHtmlEntities, stripHtmlTags } from "@/lib/utils/plain-text";
+import { invalidLocales, VIDEO_LINK_ERROR } from "./section-field-validation";
+import { FieldError } from "@/components/ui/field";
 import { useEffect, useState } from "react";
 
 type Data = Record<string, unknown>;
@@ -55,13 +71,21 @@ function asStr(value: unknown): string {
 }
 
 function newId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    typeof globalThis.crypto.randomUUID === "function"
+  ) {
+    return globalThis.crypto.randomUUID();
   }
-  return `id-${Math.random().toString(36).slice(2)}`;
+  const randomBytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(randomBytes);
+  const randomId = Array.from(randomBytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `id-${randomId}`;
 }
 
-/** Stable drag id for a list item — uses its persisted id or a positional one. */
+/** Initial drag id; ListField keeps it attached to the item during edits. */
 function itemId(item: Item, index: number): string {
   const id = item.id;
   return typeof id === "string" && id ? id : `idx-${index}`;
@@ -71,21 +95,87 @@ interface FieldProps {
   field: FieldSpec;
   data: Data;
   onChange: (data: Data) => void;
+  /** Show validation messages — set after a blocked save attempt. */
+  showErrors?: boolean;
+  serverErrors?: Record<string, string>;
+  errorPathPrefix?: string;
+  onClearServerError?: (path: string) => void;
 }
 
-function Field({ field, data, onChange }: FieldProps) {
+function Field({
+  field,
+  data,
+  onChange,
+  showErrors,
+  serverErrors,
+  errorPathPrefix,
+  onClearServerError,
+}: FieldProps) {
+  const errorPath = errorPathPrefix
+    ? `${errorPathPrefix}.${field.key}`
+    : undefined;
+  const serverError = errorPath ? serverErrors?.[errorPath] : undefined;
+  if (
+    field.visibleWhen &&
+    data[field.visibleWhen.key] !== field.visibleWhen.value
+  ) {
+    return null;
+  }
   switch (field.kind) {
-    case "i18n":
+    case "i18n": {
+      const invalid = invalidLocales(field, data[field.key]);
+      const invalidLabels = Object.keys(invalid).map((l) => l.toUpperCase());
       return (
-        <I18nInput
-          label={field.label}
-          multiline={field.multiline}
-          value={asI18n(data[field.key])}
-          onChange={(v) => onChange({ ...data, [field.key]: v })}
-        />
+        <div className="space-y-1.5">
+          {field.rich ? (
+            <RichI18nInput
+              variant={field.rich}
+              label={field.label}
+              invalid={invalid}
+              value={asI18n(data[field.key])}
+              onChange={(v) => onChange({ ...data, [field.key]: v })}
+            />
+          ) : (
+            <I18nInput
+              label={field.label}
+              multiline={field.multiline}
+              type={field.inputType}
+              placeholder={field.placeholder}
+              invalid={invalid}
+              value={asI18n(data[field.key])}
+              onChange={(v) => onChange({ ...data, [field.key]: v })}
+            />
+          )}
+          {invalidLabels.length > 0 && (
+            <FieldError>
+              {invalidLabels.join(", ")}:{" "}
+              {field.validate === "video-link"
+                ? VIDEO_LINK_ERROR
+                : "Informe uma URL HTTPS válida, começando com https://."}
+            </FieldError>
+          )}
+        </div>
       );
+    }
 
     case "text":
+      if (field.inputType === "url") {
+        return (
+          <AdminUrlField
+            label={field.label}
+            value={asStr(data[field.key])}
+            placeholder={field.placeholder}
+            required={field.required}
+            allowRelative={field.allowRelative}
+            showValidationError={showErrors}
+            error={serverError}
+            name={errorPath}
+            fieldPath={errorPath}
+            onClearError={() => errorPath && onClearServerError?.(errorPath)}
+            onChange={(value) => onChange({ ...data, [field.key]: value })}
+          />
+        );
+      }
       return (
         <div>
           <AdminLabel>{field.label}</AdminLabel>
@@ -96,6 +186,15 @@ function Field({ field, data, onChange }: FieldProps) {
             onChange={(e) => onChange({ ...data, [field.key]: e.target.value })}
           />
         </div>
+      );
+
+    case "icon":
+      return (
+        <PageIconField
+          label={field.label}
+          value={asStr(data[field.key])}
+          onChange={(value) => onChange({ ...data, [field.key]: value })}
+        />
       );
 
     case "select":
@@ -124,19 +223,37 @@ function Field({ field, data, onChange }: FieldProps) {
       );
 
     case "asset": {
-      // Page-section `data` only persists a flat URL for this field kind —
-      // the public renderer never reads a sibling `library_id`.
-      const value: LibraryUrlOnlyRef = { file_url: asStr(data[field.key]) };
+      // Store the library ID as the source of truth and keep its current URL as
+      // a compatibility fallback for existing page renderers and previews.
+      const libraryIdKey =
+        field.key === "url"
+          ? "library_id"
+          : field.key.replace(/_url$/, "_library_id");
+      const value: LibraryAssetRef = {
+        library_id: asStr(data[libraryIdKey]),
+        file_url: asStr(data[field.key]),
+      };
       return (
         <LibraryAssetPicker
           label={field.label}
           type={field.assetType ?? "IMAGE"}
+          listTypes={field.listTypes}
           variant={field.variant ?? "image"}
           accept={field.accept}
+          hint={field.hint}
+          previewClassName={field.previewClassName}
           value={value}
-          onChange={(asset) =>
-            onChange({ ...data, [field.key]: asset?.file_url ?? "" })
-          }
+          onChange={(asset) => {
+            const next = { ...data };
+            if (asset) {
+              next[libraryIdKey] = asset.library_id;
+              next[field.key] = asset.file_url;
+            } else {
+              delete next[libraryIdKey];
+              delete next[field.key];
+            }
+            onChange(next);
+          }}
         />
       );
     }
@@ -156,6 +273,7 @@ function Field({ field, data, onChange }: FieldProps) {
               key={sub.key}
               field={sub}
               data={group}
+              showErrors={showErrors}
               onChange={(next) => onChange({ ...data, [field.key]: next })}
             />
           ))}
@@ -165,14 +283,41 @@ function Field({ field, data, onChange }: FieldProps) {
 
     case "featured-tabs":
       return (
-        <FeaturedTabsField data={data} field={field} onChange={onChange} />
+        <FeaturedTabsField
+          data={data}
+          field={field}
+          onChange={onChange}
+          showErrors={showErrors}
+        />
+      );
+
+    case "social-posts":
+      return (
+        <SocialPostsField
+          label={field.label}
+          posts={
+            Array.isArray(data[field.key]) ? (data[field.key] as unknown[]) : []
+          }
+          onChange={(posts) => onChange({ ...data, [field.key]: posts })}
+          serverErrors={serverErrors}
+          errorPathPrefix={errorPath}
+          onClearServerError={onClearServerError}
+          showValidationError={showErrors}
+        />
       );
 
     case "stringList":
       return <StringListField field={field} data={data} onChange={onChange} />;
 
     case "list":
-      return <ListField field={field} data={data} onChange={onChange} />;
+      return (
+        <ListField
+          field={field}
+          data={data}
+          onChange={onChange}
+          showErrors={showErrors}
+        />
+      );
 
     case "faq-items":
       return <FaqItemsField field={field} />;
@@ -186,41 +331,78 @@ function FeaturedTabsField({
   field,
   data,
   onChange,
+  showErrors,
 }: {
   field: Extract<FieldSpec, { kind: "featured-tabs" }>;
   data: Data;
   onChange: (data: Data) => void;
+  showErrors?: boolean;
 }) {
-  const categoriesQuery = useGetApiCategories({ locale: "pt" });
-  const tabs = Array.isArray(data[field.key])
-    ? (data[field.key] as Array<{ category_id: string; product_ids: string[] }>)
+  const categoriesQuery = useGetApiCategoriesAdmin();
+  const savedTabs = Array.isArray(data[field.key])
+    ? (data[field.key] as FeaturedTabDraft[])
     : [];
-  const categories = categoriesQuery.data ?? [];
-  const showNoveltiesTab = data.show_novelties_tab === true;
+  const categories = (categoriesQuery.data ?? []).map((category) => ({
+    id: category.id,
+    name: category.name.pt,
+    slug: category.slug.pt,
+  }));
+  const tabs: FeaturedTabDraft[] = [
+    ...(!savedTabs.some((tab) => tab.category_id === "novidades")
+      ? [
+          {
+            category_id: "novidades",
+            mode: "recent" as const,
+            hidden: data.show_novelties_tab !== true,
+            product_ids: [],
+          },
+        ]
+      : []),
+    ...savedTabs.filter(
+      (tab) =>
+        tab.category_id === "novidades" ||
+        categories.some((category) => category.id === tab.category_id),
+    ),
+    ...categories
+      .filter(
+        (category) => !savedTabs.some((tab) => tab.category_id === category.id),
+      )
+      .map((category) => ({
+        category_id: category.id,
+        mode: "recent" as const,
+        product_ids: [],
+      })),
+  ];
 
-  function setTabs(next: typeof tabs) {
+  function setTabs(next: FeaturedTabDraft[]) {
     onChange({ ...data, [field.key]: next });
+  }
+
+  if (categoriesQuery.isPending) {
+    return (
+      <p className="text-sm text-muted-foreground">Carregando categorias...</p>
+    );
+  }
+  if (categoriesQuery.isError) {
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="text-destructive">
+          Não foi possível carregar as categorias.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void categoriesQuery.refetch()}
+        >
+          Tentar novamente
+        </Button>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-4">
       <AdminLabel>{field.label}</AdminLabel>
-      <label className="flex items-start gap-3 rounded-md border border-border bg-muted/30 p-3">
-        <Checkbox
-          checked={showNoveltiesTab}
-          onCheckedChange={(checked) =>
-            onChange({ ...data, show_novelties_tab: checked === true })
-          }
-        />
-        <span className="space-y-0.5">
-          <span className="block text-sm font-medium">
-            Habilitar aba de Novidades
-          </span>
-          <span className="block text-xs text-muted-foreground">
-            Exibe automaticamente os 5 produtos publicados mais recentes.
-          </span>
-        </span>
-      </label>
       <SortableList
         items={tabs.map((tab, index) => ({
           tab,
@@ -230,18 +412,16 @@ function FeaturedTabsField({
         getId={(item) => item.key}
         onReorder={(items) => setTabs(items.map((item) => item.tab))}
         renderItem={({ tab, index }, handle) => {
-          const category = categories.find(
-            (item) => item.id === tab.category_id,
-          );
+          const category =
+            tab.category_id === "novidades"
+              ? { id: "novidades", name: "Novidades", slug: "" }
+              : categories.find((item) => item.id === tab.category_id);
           return (
             <FeaturedTabEditor
               tab={tab}
               category={category}
-              categories={categories}
-              selectedCategoryIds={
-                new Set(tabs.map((item) => item.category_id))
-              }
               handle={handle}
+              error={showErrors ? featuredTabError(tab) : null}
               onChange={(next) =>
                 setTabs(
                   tabs.map((item, itemIndex) =>
@@ -249,20 +429,10 @@ function FeaturedTabsField({
                   ),
                 )
               }
-              onRemove={() =>
-                setTabs(tabs.filter((_, itemIndex) => itemIndex !== index))
-              }
             />
           );
         }}
       />
-      <button
-        type="button"
-        onClick={() => setTabs([...tabs, { category_id: "", product_ids: [] }])}
-        className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-      >
-        <Plus className="size-4" /> Adicionar aba
-      </button>
     </div>
   );
 }
@@ -270,19 +440,15 @@ function FeaturedTabsField({
 function FeaturedTabEditor({
   tab,
   category,
-  categories,
-  selectedCategoryIds,
   handle,
+  error,
   onChange,
-  onRemove,
 }: {
-  tab: { category_id: string; product_ids: string[] };
+  tab: FeaturedTabDraft;
   category?: { id: string; name: string; slug: string };
-  categories: Array<{ id: string; name: string; slug: string }>;
-  selectedCategoryIds: Set<string>;
   handle: React.ReactNode;
-  onChange: (tab: { category_id: string; product_ids: string[] }) => void;
-  onRemove: () => void;
+  error?: string | null;
+  onChange: (tab: FeaturedTabDraft) => void;
 }) {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -290,72 +456,91 @@ function FeaturedTabEditor({
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(timer);
   }, [search]);
-  const productsQuery = useGetApiProducts({
-    category: category?.slug,
-    q: debouncedSearch || undefined,
-    status: "PUBLISHED",
-    page: 1,
-    pageSize: 100,
-    locale: "pt",
-  });
-  const selectedProductsQuery = useGetApiProducts({
-    category: category?.slug,
-    status: "PUBLISHED",
-    page: 1,
-    pageSize: 100,
-    locale: "pt",
+  const productsQuery = useGetApiProducts(
+    {
+      category: category?.slug || undefined,
+      q: debouncedSearch || undefined,
+      include_discontinued: false,
+      page: 1,
+      pageSize: 100,
+      locale: "pt",
+    },
+    {
+      query: {
+        enabled:
+          !!category && !tab.hidden && (tab.mode ?? "manual") === "manual",
+      },
+    },
+  );
+  const selectedResults = useQueries({
+    queries: tab.product_ids.map((id) => ({
+      queryKey: ["featured-product", id],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getApiProductsAdminId(id, signal),
+      enabled: !tab.hidden && (tab.mode ?? "manual") === "manual",
+    })),
   });
   const products = (productsQuery.data?.items ?? []).filter(
     (product) => !tab.product_ids.includes(product.id),
   );
-  const selectedProducts = selectedProductsQuery.data?.items ?? [];
-  const selected = tab.product_ids
-    .map((id) => selectedProducts.find((product) => product.id === id))
-    .filter(Boolean);
+  const selected = tab.product_ids.map((id, index) => {
+    const result = selectedResults[index];
+    const product = result?.data?.product;
+    return {
+      id,
+      name:
+        product?.name.pt ??
+        (result?.isError ? "Produto indisponível" : "Carregando produto..."),
+      thumbnail_url:
+        product?.images.find((image) => image.order === 0)?.image_url ??
+        product?.images[0]?.image_url ??
+        null,
+    };
+  });
   const hasReachedProductLimit = tab.product_ids.length >= 5;
 
   return (
-    <div className="space-y-3 rounded-md border border-border bg-muted/30 p-4">
+    <div
+      className={cn(
+        "space-y-3 rounded-md border bg-muted/30 p-4",
+        error ? "border-destructive" : "border-border",
+      )}
+    >
       <div className="flex items-center gap-2">
         <div className="[&_button]:cursor-grab [&_button]:active:cursor-grabbing">
           {handle}
         </div>
+        <span className="flex-1 font-medium">
+          {category?.name ?? "Categoria indisponível"}
+        </span>
+        <AdminLabel variant="control" className="cursor-pointer">
+          <Checkbox
+            checked={!tab.hidden}
+            onCheckedChange={(checked) =>
+              onChange({ ...tab, hidden: checked !== true })
+            }
+          />{" "}
+          Exibir
+        </AdminLabel>
+      </div>
+      {!tab.hidden && (
         <Select
-          value={tab.category_id}
-          onValueChange={(categoryId) =>
-            onChange({ category_id: categoryId ?? "", product_ids: [] })
-          }
+          value={tab.mode ?? "manual"}
+          onValueChange={(mode) => {
+            if (mode === "recent" || mode === "manual")
+              onChange({ ...tab, mode });
+          }}
         >
-          <SelectTrigger className="flex-1">
-            <SelectValue placeholder="Selecione a categoria">
-              {category?.name ?? "Selecione a categoria"}
-            </SelectValue>
+          <SelectTrigger className="w-full">
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {categories.map((item) => (
-              <SelectItem
-                key={item.id}
-                value={item.id}
-                disabled={
-                  selectedCategoryIds.has(item.id) &&
-                  item.id !== tab.category_id
-                }
-              >
-                {item.name}
-              </SelectItem>
-            ))}
+            <SelectItem value="recent">Últimos produtos</SelectItem>
+            <SelectItem value="manual">Selecionar produtos</SelectItem>
           </SelectContent>
         </Select>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label="Remover aba"
-          className="text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 className="size-4" />
-        </button>
-      </div>
-      {category && (
+      )}
+      {!tab.hidden && (tab.mode ?? "manual") === "manual" && category && (
         <Combobox
           items={products}
           value={null}
@@ -370,17 +555,19 @@ function FeaturedTabEditor({
         >
           {hasReachedProductLimit ? (
             <Tooltip>
-              <TooltipTrigger render={<span className="block" tabIndex={0} />}>
-                <Button
-                  variant="outline"
-                  disabled
-                  className="w-full justify-between font-normal"
-                >
-                  Adicionar produto publicado
-                </Button>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    aria-disabled="true"
+                    className="w-full cursor-not-allowed justify-between font-normal opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  />
+                }
+              >
+                Adicionar produto publicado
               </TooltipTrigger>
               <TooltipContent>
-                Você atingiu o limite de 5 produtos nesta categoria.
+                Você atingiu o limite de 5 produtos nesta aba.
               </TooltipContent>
             </Tooltip>
           ) : (
@@ -400,7 +587,7 @@ function FeaturedTabEditor({
           <ComboboxContent>
             <ComboboxInput
               showTrigger={false}
-              placeholder="Buscar por nome ou SKU"
+              placeholder="Buscar por nome ou EAN"
             />
             <ComboboxEmpty>Nenhum produto encontrado.</ComboboxEmpty>
             <ComboboxList>
@@ -428,46 +615,89 @@ function FeaturedTabEditor({
           </ComboboxContent>
         </Combobox>
       )}
-      <SortableList
-        items={selected.map((product) => product!).filter(Boolean)}
-        getId={(product) => product.id}
-        onReorder={(items) =>
-          onChange({ ...tab, product_ids: items.map((product) => product.id) })
-        }
-        renderItem={(product, handle) => (
-          <div className="flex items-center gap-2 rounded border border-border bg-card px-2 py-1.5 text-sm">
-            {handle}
-            <span className="size-11 shrink-0 overflow-hidden rounded bg-muted">
-              {product.thumbnail_url && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={product.thumbnail_url}
-                  alt=""
-                  className="size-full object-cover"
-                />
-              )}
-            </span>
-            <span className="truncate">{product.name}</span>
-            <button
-              type="button"
-              className="ml-auto text-muted-foreground hover:text-destructive"
-              onClick={() =>
-                onChange({
-                  ...tab,
-                  product_ids: tab.product_ids.filter(
-                    (id) => id !== product.id,
-                  ),
-                })
-              }
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </div>
-        )}
-      />
-      <p className="text-xs text-muted-foreground">
-        Selecione de 1 a 5 produtos. A ordem define destaque e grade.
-      </p>
+      {!tab.hidden && (tab.mode ?? "manual") === "manual" && (
+        <SortableList
+          items={selected.map((product) => product!).filter(Boolean)}
+          getId={(product) => product.id}
+          onReorder={(items) =>
+            onChange({
+              ...tab,
+              product_ids: items.map((product) => product.id),
+            })
+          }
+          renderItem={(product, handle) => (
+            <div className="rounded border border-border bg-card p-2 text-sm">
+              <div className="flex items-center gap-2">
+                {handle}
+                <span className="size-11 shrink-0 overflow-hidden rounded bg-muted">
+                  {product.thumbnail_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={product.thumbnail_url}
+                      alt=""
+                      className="size-full object-cover"
+                    />
+                  )}
+                </span>
+                <span className="truncate">{product.name}</span>
+                <button
+                  type="button"
+                  className="ml-auto text-muted-foreground hover:text-destructive"
+                  aria-label={`Remover ${product.name} da seleção`}
+                  onClick={() =>
+                    onChange({
+                      ...tab,
+                      product_ids: tab.product_ids.filter(
+                        (id) => id !== product.id,
+                      ),
+                      covers: tab.covers?.filter(
+                        (cover) => cover.product_id !== product.id,
+                      ),
+                    })
+                  }
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
+              <LibraryAssetPicker
+                className="mt-2"
+                label="Minicapa do destaque (opcional)"
+                type="FEATURED_PRODUCT_COVER"
+                value={{
+                  library_id: tab.covers?.find(
+                    (cover) => cover.product_id === product.id,
+                  )?.cover_library_id,
+                }}
+                hint="Capa 1:1, ideal 1200 × 1200 px. Com cover, zoom de 5% e cantos arredondados, reserve 13% de cada borda."
+                onChange={(asset) =>
+                  onChange({
+                    ...tab,
+                    covers: [
+                      ...(tab.covers ?? []).filter(
+                        (cover) => cover.product_id !== product.id,
+                      ),
+                      ...(asset
+                        ? [
+                            {
+                              product_id: product.id,
+                              cover_library_id: asset.library_id,
+                            },
+                          ]
+                        : []),
+                    ],
+                  })
+                }
+              />
+            </div>
+          )}
+        />
+      )}
+      {!tab.hidden && (tab.mode ?? "manual") === "manual" && (
+        <p className="text-xs text-muted-foreground">
+          Selecione de 1 a 5 produtos. A ordem define destaque e grade.
+        </p>
+      )}
+      <AdminFieldError message={error} />
     </div>
   );
 }
@@ -537,14 +767,19 @@ function ListField({
   field,
   data,
   onChange,
+  showErrors,
 }: {
   field: Extract<FieldSpec, { kind: "list" }>;
   data: Data;
   onChange: (data: Data) => void;
+  showErrors?: boolean;
 }) {
   const items: Item[] = Array.isArray(data[field.key])
     ? (data[field.key] as Item[])
     : [];
+  const [itemKeys, setItemKeys] = useState(() =>
+    items.map((item, index) => itemId(item, index)),
+  );
 
   function set(next: Item[]) {
     onChange({ ...data, [field.key]: next });
@@ -559,12 +794,12 @@ function ListField({
           : raw && typeof raw === "object"
             ? asI18n(raw).pt
             : "";
-      if (text) return text;
+      if (text) return decodeHtmlEntities(stripHtmlTags(text)).trim();
     }
     return `Item ${index + 1}`;
   }
 
-  const indexed = items.map((item, i) => ({ item, i, key: itemId(item, i) }));
+  const indexed = items.map((item, i) => ({ item, i, key: itemKeys[i] }));
 
   return (
     <div className="space-y-2">
@@ -572,7 +807,10 @@ function ListField({
       <SortableList
         items={indexed}
         getId={(it) => it.key}
-        onReorder={(next) => set(next.map((it) => it.item))}
+        onReorder={(next) => {
+          setItemKeys(next.map((it) => it.key));
+          set(next.map((it) => it.item));
+        }}
         renderItem={({ item, i }, handle) => (
           <div className="space-y-3 rounded-md border border-border bg-card p-3">
             <div className="flex items-center gap-2">
@@ -583,7 +821,10 @@ function ListField({
               <button
                 type="button"
                 aria-label="Remover"
-                onClick={() => set(items.filter((_, j) => j !== i))}
+                onClick={() => {
+                  setItemKeys((keys) => keys.filter((_, j) => j !== i));
+                  set(items.filter((_, j) => j !== i));
+                }}
                 className="text-muted-foreground hover:text-destructive"
               >
                 <Trash2 className="size-4" />
@@ -594,6 +835,7 @@ function ListField({
                 key={sub.key}
                 field={sub}
                 data={item}
+                showErrors={showErrors}
                 onChange={(next) =>
                   set(items.map((it, j) => (j === i ? next : it)))
                 }
@@ -604,7 +846,11 @@ function ListField({
       />
       <button
         type="button"
-        onClick={() => set([...items, { id: newId() }])}
+        onClick={() => {
+          const id = newId();
+          setItemKeys((keys) => [...keys, id]);
+          set([...items, { id }]);
+        }}
         className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
         <Plus className="size-4" />
@@ -618,17 +864,34 @@ interface SectionFormRendererProps {
   fields: FieldSpec[];
   data: Data;
   onChange: (data: Data) => void;
+  showErrors?: boolean;
+  serverErrors?: Record<string, string>;
+  errorPathPrefix?: string;
+  onClearServerError?: (path: string) => void;
 }
 
 export function SectionFormRenderer({
   fields,
   data,
   onChange,
+  showErrors,
+  serverErrors,
+  errorPathPrefix,
+  onClearServerError,
 }: SectionFormRendererProps) {
   return (
     <div className="space-y-4">
       {fields.map((field) => (
-        <Field key={field.key} field={field} data={data} onChange={onChange} />
+        <Field
+          key={field.key}
+          field={field}
+          data={data}
+          onChange={onChange}
+          showErrors={showErrors}
+          serverErrors={serverErrors}
+          errorPathPrefix={errorPathPrefix}
+          onClearServerError={onClearServerError}
+        />
       ))}
     </div>
   );

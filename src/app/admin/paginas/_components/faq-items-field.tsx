@@ -13,10 +13,14 @@ import {
 import type { I18nString } from "@/api/stetsom/model";
 import { AdminConfirmDialog } from "@/app/admin/_components/crud/admin-confirm-dialog";
 import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { AdminInlineSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
 import { SortableList } from "@/app/admin/_components/crud/sortable-list";
 import { Button } from "@/components/ui/button";
+import { useAdminToast } from "@/hooks/use-admin-toast";
+import { useApiFormErrors } from "@/lib/forms/api-form-errors";
 import { Check, CircleHelp, Plus, Trash2, X } from "lucide-react";
 import type { FieldSpec } from "./section-field-spec";
 
@@ -27,6 +31,8 @@ interface FaqItemsFieldProps {
 type FaqMutationBody = { q: I18nString; a: I18nString; order?: number };
 
 export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
+  const toast = useAdminToast();
+  const formErrors = useApiFormErrors();
   const queryClient = useQueryClient();
   const queryKey = getGetApiFaqsAdminQueryKey();
   const { data: items = [], isError, isLoading } = useGetApiFaqsAdmin();
@@ -46,6 +52,11 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
       setIsAdding(false);
       setNewQ({ pt: "" });
       setNewA({ pt: "" });
+      formErrors.clear();
+    },
+    onError: (error) => {
+      formErrors.capture(error);
+      toast.apiError(error, "Não foi possível adicionar a pergunta");
     },
   });
 
@@ -60,6 +71,11 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
       setEditingId(null);
+      formErrors.clear();
+    },
+    onError: (error) => {
+      formErrors.capture(error);
+      toast.apiError(error, "Não foi possível salvar a pergunta");
     },
   });
 
@@ -81,6 +97,7 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
   }
 
   function startEdit(item: (typeof items)[number]) {
+    formErrors.clear();
     setEditingId(item.id);
     setEditQ(item.q);
     setEditA(item.a);
@@ -88,6 +105,7 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
 
   function cancelEdit() {
     setEditingId(null);
+    formErrors.clear();
   }
 
   function saveEdit(id: string) {
@@ -115,12 +133,7 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
       <AdminLabel>{field.label}</AdminLabel>
 
       {isLoading ? (
-        <p
-          role="status"
-          className="py-6 text-center text-sm text-muted-foreground"
-        >
-          Carregando perguntas...
-        </p>
+        <AdminInlineSkeleton className="py-4" />
       ) : isError ? (
         <p role="alert" className="py-6 text-center text-sm text-destructive">
           Não foi possível carregar as perguntas.
@@ -144,16 +157,33 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
 
               {editingId === item.id ? (
                 <div className="flex-1 space-y-2">
+                  <AdminFieldError message={formErrors.formMessage} />
                   <I18nInput
                     label="Pergunta"
                     value={editQ}
                     onChange={setEditQ}
+                    fieldPath="q"
+                    errors={{
+                      pt: formErrors.get("q.pt"),
+                      en: formErrors.get("q.en"),
+                      es: formErrors.get("q.es"),
+                    }}
+                    onClearError={(locale) => formErrors.clear(`q.${locale}`)}
+                    required
                   />
                   <I18nInput
                     label="Resposta"
                     multiline
                     value={editA}
                     onChange={setEditA}
+                    fieldPath="a"
+                    errors={{
+                      pt: formErrors.get("a.pt"),
+                      en: formErrors.get("a.en"),
+                      es: formErrors.get("a.es"),
+                    }}
+                    onClearError={(locale) => formErrors.clear(`a.${locale}`)}
+                    required
                   />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={() => saveEdit(item.id)}>
@@ -176,7 +206,7 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
               )}
 
               <div className="flex gap-1">
-                {editingId !== item.id && (
+                {editingId !== item.id && !isAdding && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -188,6 +218,7 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
                 <Button
                   size="sm"
                   variant="ghost"
+                  aria-label={`Remover pergunta: ${item.q.pt}`}
                   onClick={() => setDeleteTarget(item.id)}
                 >
                   <Trash2 className="size-4" />
@@ -216,12 +247,33 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
 
       {isAdding ? (
         <div className="space-y-2 rounded border border-dashed border-border p-3">
-          <I18nInput label="Pergunta" value={newQ} onChange={setNewQ} />
+          <AdminFieldError message={formErrors.formMessage} />
+          <I18nInput
+            label="Pergunta"
+            value={newQ}
+            onChange={setNewQ}
+            fieldPath="q"
+            errors={{
+              pt: formErrors.get("q.pt"),
+              en: formErrors.get("q.en"),
+              es: formErrors.get("q.es"),
+            }}
+            onClearError={(locale) => formErrors.clear(`q.${locale}`)}
+            required
+          />
           <I18nInput
             multiline
             label="Resposta"
             value={newA}
             onChange={setNewA}
+            fieldPath="a"
+            errors={{
+              pt: formErrors.get("a.pt"),
+              en: formErrors.get("a.en"),
+              es: formErrors.get("a.es"),
+            }}
+            onClearError={(locale) => formErrors.clear(`a.${locale}`)}
+            required
           />
           <div className="flex gap-2">
             <Button size="sm" onClick={handleAdd}>
@@ -235,6 +287,7 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
                 setIsAdding(false);
                 setNewQ({ pt: "" });
                 setNewA({ pt: "" });
+                formErrors.clear();
               }}
             >
               <X className="size-4" />
@@ -242,7 +295,7 @@ export function FaqItemsField({ field }: Readonly<FaqItemsFieldProps>) {
             </Button>
           </div>
         </div>
-      ) : !isLoading && !isError && items.length > 0 ? (
+      ) : !isLoading && !isError && items.length > 0 && editingId === null ? (
         addButton
       ) : null}
     </div>

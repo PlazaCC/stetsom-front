@@ -12,6 +12,9 @@
 
 # testing
 /coverage
+/.sonar-local/
+/.scannerwork/
+/.pnpm-store/
 
 # next.js
 /.next/
@@ -63,3 +66,9 @@ package-lock.json
 
 # local analysis docs — working notes, not meant to ship with the repo
 docs/analises/
+
+graphify-out/.graphify_*
+
+# Rascunhos locais de entregas para stakeholders
+/docs/draft/*
+!/docs/draft/README.md

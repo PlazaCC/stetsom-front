@@ -39,6 +39,8 @@ Confirm: implementation complete, pushed to `develop`.
 
 Run `/code-review` to validate the diff from `develop` against `main`.
 
+For changes that affect Sonar, follow `.agents/rules/sonar-workflow.md`. Finish implementation and review fixes, then pass `pnpm test:coverage` before the final `pnpm sonar` scan.
+
 #### If review PASSES (no blocking issues):
 
 → Go to Step 4

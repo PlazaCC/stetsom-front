@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { useGetApiProducts } from "@/api/stetsom/endpoints/products-public/products-public";
 import type { ProductCardItem } from "@/api/stetsom/model";
-import { toApiLocale } from "@/lib/api/i18n-utils";
+import { toApiLocale } from "@/i18n/locale";
 
 /** Minimum characters before we hit the API. */
 export const MIN_QUERY_LENGTH = 2;
@@ -23,7 +23,7 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
 }
 
 export interface SearchSuggestionsResult {
-  /** Up to 3 products matching the query (by name or SKU). */
+  /** Up to 3 products matching the query (by name or EAN, stored as `sku`). */
   suggestions: ProductCardItem[];
   /** Total matches reported by the API (may exceed the 3 shown). */
   total: number;
@@ -37,31 +37,43 @@ export interface SearchSuggestionsResult {
 
 /**
  * Typeahead search for the header. Debounces the input, queries the public
- * products endpoint (name + SKU match, server-side), and returns at most 3
+ * products endpoint (name + EAN match on `sku`, server-side), and returns at most 3
  * suggestions plus the remaining count for the "view more" affordance.
  */
 export function useSearchSuggestions(query: string): SearchSuggestionsResult {
   const locale = useLocale();
-  const debounced = useDebouncedValue(query.trim(), DEBOUNCE_MS);
-  const isActive = debounced.length >= MIN_QUERY_LENGTH;
+  const normalizedQuery = query.trim();
+  const debounced = useDebouncedValue(normalizedQuery, DEBOUNCE_MS);
+  const isActive = normalizedQuery.length >= MIN_QUERY_LENGTH;
 
   const { data, isFetching } = useGetApiProducts(
     {
       q: debounced,
       pageSize: MAX_SUGGESTIONS + 1,
-      status: "PUBLISHED",
       locale: toApiLocale(locale),
+      include_discontinued: true,
     },
-    { query: { enabled: isActive } },
+    {
+      query: {
+        enabled:
+          isActive &&
+          normalizedQuery === debounced &&
+          debounced.length >= MIN_QUERY_LENGTH,
+      },
+    },
   );
 
-  const total = data?.total ?? 0;
+  const hasCurrentResults =
+    isActive && normalizedQuery === debounced && !isFetching;
+  const total = hasCurrentResults ? (data?.total ?? 0) : 0;
 
   return {
-    suggestions: data?.items.slice(0, MAX_SUGGESTIONS) ?? [],
+    suggestions: hasCurrentResults
+      ? (data?.items.slice(0, MAX_SUGGESTIONS) ?? [])
+      : [],
     total,
     remaining: Math.max(0, total - MAX_SUGGESTIONS),
-    isLoading: isActive && isFetching,
+    isLoading: isActive && (!hasCurrentResults || isFetching),
     isActive,
   };
 }

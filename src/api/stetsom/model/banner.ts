@@ -13,6 +13,7 @@ export interface Banner {
   name: string;
   product_id?: string;
   desktop_image_library_id: string;
+  desktop_image_url?: string;
   mobile_image_library_id?: string;
   title?: I18nString;
   label?: string;
@@ -20,8 +21,7 @@ export interface Banner {
   link_url?: string;
   status: BannerStatus;
   available_locales: string[];
-  display_from?: string;
-  display_until?: string;
+  scheduled_at?: string;
   /**
    * @minimum -9007199254740991
    * @maximum 9007199254740991

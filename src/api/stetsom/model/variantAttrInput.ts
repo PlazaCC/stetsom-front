@@ -6,14 +6,19 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { I18nStringInput } from "./i18nStringInput";
-import type { VariantAttrInputAttributeType } from "./variantAttrInputAttributeType";
+import type { ProductSpecValueInput } from "./productSpecValueInput";
 import type { VariantAttrInputDescription } from "./variantAttrInputDescription";
-import type { VariantAttrInputValue } from "./variantAttrInputValue";
 
 export interface VariantAttrInput {
   attribute_id: string;
   attribute_name?: I18nStringInput;
-  value: VariantAttrInputValue;
+  /**
+   * Attribute group the line renders under
+   * @nullable
+   */
+  group_id: string | null;
+  group_name?: I18nStringInput;
+  value: ProductSpecValueInput;
   /** @nullable */
   description?: VariantAttrInputDescription;
   /**
@@ -22,5 +27,4 @@ export interface VariantAttrInput {
    */
   order: number;
   highlighted?: boolean;
-  attribute_type?: VariantAttrInputAttributeType;
 }

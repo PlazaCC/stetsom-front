@@ -5,6 +5,7 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
+import type { I18nStringInput } from "./i18nStringInput";
 
 export interface DepartmentConfigItemInput {
   /**
@@ -12,11 +13,7 @@ export interface DepartmentConfigItemInput {
    * @minLength 1
    */
   slug: string;
-  /**
-   * Display name shown in the contact form
-   * @minLength 1
-   */
-  label: string;
+  label: I18nStringInput;
   /**
    * Internal recipient for this department
    * @pattern ^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$

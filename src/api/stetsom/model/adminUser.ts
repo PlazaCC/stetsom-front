@@ -12,6 +12,7 @@ export interface AdminUser {
   name: string;
   email: string;
   role: UserRole;
+  time_zone: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;

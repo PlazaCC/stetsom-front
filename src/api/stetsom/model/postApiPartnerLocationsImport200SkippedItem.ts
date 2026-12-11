@@ -7,6 +7,7 @@
  */
 
 export type PostApiPartnerLocationsImport200SkippedItem = {
+  sheet?: string;
   /**
    * @minimum -9007199254740991
    * @maximum 9007199254740991

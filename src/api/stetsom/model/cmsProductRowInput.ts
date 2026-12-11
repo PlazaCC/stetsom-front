@@ -9,6 +9,9 @@ import type { CmsProductRowInputStatus } from "./cmsProductRowInputStatus";
 
 export interface CmsProductRowInput {
   id: string;
+  category_id: string;
+  /** @nullable */
+  line_id?: string | null;
   /** @nullable */
   sku: string | null;
   slug: string;
@@ -19,6 +22,8 @@ export interface CmsProductRowInput {
   line?: string;
   languages: string[];
   status: CmsProductRowInputStatus;
+  /** @nullable */
+  launch_date: string | null;
   is_discontinued: boolean;
   is_export: boolean;
   updated_at: string;

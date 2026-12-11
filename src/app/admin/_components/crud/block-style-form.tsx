@@ -1,16 +1,14 @@
 "use client";
 
 import { BLOCK_BEM_CLASSES } from "@/lib/utils/product";
-import { Input } from "@/components/ui/input";
-import { AdminTextarea } from "./admin-input";
+import { AdminInput as Input, AdminLabel, AdminTextarea } from "./admin-input";
 import { LibraryAssetPicker } from "./library-asset-picker";
 import {
   readLibraryAssetRef,
   writeLibraryAssetRef,
   type LibraryAssetRef,
 } from "./library-asset-ref";
-
-const fieldLabel = "mb-1 block text-xs font-medium text-muted-foreground";
+import { useId } from "react";
 
 type StyleData = {
   fullWidth?: boolean;
@@ -49,6 +47,9 @@ export function BlockStyleForm({
   data,
   onChange,
 }: BlockStyleFormProps) {
+  const backgroundColorId = useId();
+  const customId = useId();
+  const customCssId = useId();
   const style: StyleData =
     data.style && typeof data.style === "object"
       ? (data.style as StyleData)
@@ -69,7 +70,7 @@ export function BlockStyleForm({
 
   return (
     <div className="space-y-3">
-      <label className="flex items-center gap-2 text-sm text-foreground">
+      <AdminLabel variant="control" className="cursor-pointer">
         <input
           type="checkbox"
           checked={style.fullWidth === true}
@@ -77,10 +78,10 @@ export function BlockStyleForm({
           className="size-4 rounded border-border accent-primary"
         />
         Preencher a tela toda
-      </label>
+      </AdminLabel>
 
       <div>
-        <label className={fieldLabel}>Cor de fundo</label>
+        <AdminLabel htmlFor={backgroundColorId}>Cor de fundo</AdminLabel>
         <div className="flex items-center gap-2">
           <input
             type="color"
@@ -90,6 +91,7 @@ export function BlockStyleForm({
             className="h-9 w-10 shrink-0 cursor-pointer rounded border border-border bg-card"
           />
           <Input
+            id={backgroundColorId}
             value={str(style.backgroundColor)}
             onChange={(e) => update({ backgroundColor: e.target.value })}
             placeholder="#121212"
@@ -98,10 +100,11 @@ export function BlockStyleForm({
       </div>
 
       <div>
-        <label className={fieldLabel}>Imagem de fundo</label>
         <LibraryAssetPicker
+          label="Imagem de fundo"
           type="IMAGE"
           variant="image"
+          hint="Fundo responsivo 16:9. Em celular, reserve 40% de cada lado e 10% acima/abaixo para o cover."
           value={
             readLibraryAssetRef(
               style as Record<string, unknown>,
@@ -121,8 +124,9 @@ export function BlockStyleForm({
       </div>
 
       <div>
-        <label className={fieldLabel}>Identificador (opcional)</label>
+        <AdminLabel htmlFor={customId}>Identificador (opcional)</AdminLabel>
         <Input
+          id={customId}
           value={str(style.customId)}
           onChange={(e) => update({ customId: e.target.value })}
           placeholder="Gerado automaticamente se vazio"
@@ -134,7 +138,7 @@ export function BlockStyleForm({
       </div>
 
       <div>
-        <label className={fieldLabel}>CSS do bloco</label>
+        <AdminLabel htmlFor={customCssId}>CSS do bloco</AdminLabel>
         {classes.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {classes.map((c) => (
@@ -150,6 +154,7 @@ export function BlockStyleForm({
           </div>
         )}
         <AdminTextarea
+          id={customCssId}
           rows={6}
           value={str(style.customCss)}
           onChange={(e) => update({ customCss: e.target.value })}

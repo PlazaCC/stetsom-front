@@ -1,8 +1,12 @@
 type TextBlockData = { title?: string; content?: string; align?: string };
 type ImageBlockData = {
-  images?: string[];
+  file_url?: string;
   caption?: string;
   layout?: "full" | "side";
+  /** Author-supplied alternative text (overrides the generated default). */
+  alt?: string;
+  /** Validated link target; when set the image renders as a link. */
+  url?: string;
 };
 type GalleryBlockData = { images: string[] };
 type Model3dBlockData = {
@@ -37,7 +41,7 @@ export type BlockStyle = {
 /**
  * BEM classes baked into each block's HTML structure. Authors target these in
  * the "Estilização" CSS field. Keep in sync with the block components under
- * `produtos/[slug]/_components/blocks/`.
+ * `produto/[slug]/_components/blocks/`.
  */
 export const BLOCK_BEM_CLASSES: Record<
   string,
@@ -54,6 +58,7 @@ export const BLOCK_BEM_CLASSES: Record<
       "blockImage__description",
       "blockImage__content",
       "blockImage__item",
+      "blockImage__link",
       "blockImage__image",
       "blockImage__caption",
     ],
@@ -82,16 +87,15 @@ export const BLOCK_BEM_CLASSES: Record<
   },
 };
 
-function isStringArray(v: unknown): v is string[] {
-  return (
-    Array.isArray(v) && v.every((i) => typeof i === "string" && i.length > 0)
-  );
+function nonBlankString(value: unknown, trim = false): string | undefined {
+  if (typeof value !== "string" || value.trim().length === 0) return undefined;
+  return trim ? value.trim() : value;
 }
 
 export function toTextBlockData(data: Record<string, unknown>): TextBlockData {
   return {
-    title: typeof data.title === "string" ? data.title : undefined,
-    content: typeof data.content === "string" ? data.content : undefined,
+    title: nonBlankString(data.title),
+    content: nonBlankString(data.content),
     align: typeof data.align === "string" ? data.align : undefined,
   };
 }
@@ -103,18 +107,53 @@ export function toBlockHeading(data: Record<string, unknown>): {
   title?: string;
   description?: string;
 } {
-  const str = (v: unknown): string | undefined =>
-    typeof v === "string" && v.length > 0 ? v : undefined;
-  return { title: str(data.title), description: str(data.description) };
+  return {
+    title: nonBlankString(data.title),
+    description: nonBlankString(data.description),
+  };
+}
+
+/**
+ * Validate an author-supplied link. Returns a safe, normalized href or
+ * `undefined` when the value is empty/invalid. Only `http(s)` URLs and
+ * site-relative paths (`/produtos/...`) are allowed — `javascript:`, `data:`
+ * and other schemes are rejected. A bare domain (`stetsom.com.br`) is
+ * normalized to `https://`.
+ */
+export function toSafeLinkUrl(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const value = raw.trim();
+  if (!value) return undefined;
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(value)
+    ? value
+    : `https://${value.replace(/^\/\//, "")}`;
+  try {
+    const url = new URL(candidate);
+    const isHttp = url.protocol === "http:" || url.protocol === "https:";
+    const hasDomain =
+      url.hostname.includes(".") || url.hostname === "localhost";
+    return isHttp && hasDomain ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** True when `href` leaves the site (so it should open in a new tab). */
+export function isExternalLink(href: string): boolean {
+  return /^https?:\/\//i.test(href);
 }
 
 export function toImageBlockData(
   data: Record<string, unknown>,
 ): ImageBlockData {
   return {
-    images: isStringArray(data.images) ? data.images : undefined,
+    file_url: nonBlankString(data.file_url, true),
     caption: typeof data.caption === "string" ? data.caption : undefined,
     layout: data.layout === "side" ? "side" : "full",
+    alt: nonBlankString(data.alt, true),
+    url: toSafeLinkUrl(data.url),
   };
 }
 
@@ -265,11 +304,92 @@ function prefixSelectors(css: string, scopePrefix: string): string {
  * declarations: `@import` (loads an external stylesheet) and `javascript:`/
  * `expression(...)` values (legacy CSS→script injection vectors).
  */
+function skipCssWhitespace(css: string, start: number): number {
+  let index = start;
+  while (index < css.length && /\s/.test(css[index])) index += 1;
+  return index;
+}
+
+function cssFunctionOpen(css: string, start: number, name: string) {
+  if (css.slice(start, start + name.length).toLowerCase() !== name) return -1;
+  const boundary = css[start + name.length];
+  if (boundary && /[a-z0-9_-]/i.test(boundary)) return -1;
+  const open = skipCssWhitespace(css, start + name.length);
+  return css[open] === "(" ? open : -1;
+}
+
+function cssFunctionEnd(css: string, open: number) {
+  let depth = 0;
+  let quote = "";
+  for (let index = open; index < css.length; index += 1) {
+    const character = css[index];
+    if (quote) {
+      if (character === "\\") index += 1;
+      else if (character === quote) quote = "";
+      continue;
+    }
+    if (character.charCodeAt(0) === 34 || character.charCodeAt(0) === 39)
+      quote = character;
+    else if (character === "(") depth += 1;
+    else if (character === ")") {
+      depth -= 1;
+      if (depth === 0) return index + 1;
+    }
+  }
+  return css.length;
+}
+
+function isJavascriptUrl(content: string) {
+  let start = 0;
+  let end = content.length;
+  while (
+    start < end &&
+    (content[start].trim() === "" ||
+      content[start].charCodeAt(0) === 34 ||
+      content[start].charCodeAt(0) === 39)
+  )
+    start += 1;
+  while (
+    end > start &&
+    (content[end - 1].trim() === "" ||
+      content[end - 1].charCodeAt(0) === 34 ||
+      content[end - 1].charCodeAt(0) === 39)
+  )
+    end -= 1;
+  return content.slice(start, start + 11).toLowerCase() === "javascript:";
+}
+
 function sanitizeBlockCss(css: string): string {
-  return css
-    .replace(/@import\s+[^;]+;/gi, "")
-    .replace(/expression\s*\([^)]*\)/gi, "")
-    .replace(/url\s*\(\s*['"]?\s*javascript:[^)]*\)/gi, "");
+  let safe = "";
+  let index = 0;
+  while (index < css.length) {
+    if (css.slice(index, index + 7).toLowerCase() === "@import") {
+      const semicolon = css.indexOf(";", index + 7);
+      index = semicolon < 0 ? css.length : semicolon + 1;
+      continue;
+    }
+    const expressionOpen = cssFunctionOpen(css, index, "expression");
+    if (expressionOpen >= 0) {
+      index = cssFunctionEnd(css, expressionOpen);
+      continue;
+    }
+    const urlOpen = cssFunctionOpen(css, index, "url");
+    if (urlOpen >= 0) {
+      const end = cssFunctionEnd(css, urlOpen);
+      if (
+        isJavascriptUrl(css.slice(urlOpen + 1, Math.max(urlOpen + 1, end - 1)))
+      ) {
+        index = end;
+        continue;
+      }
+      safe += css.slice(index, end);
+      index = end;
+      continue;
+    }
+    safe += css[index];
+    index += 1;
+  }
+  return safe;
 }
 
 export function scopeBlockCss(css: string | undefined, scope: string): string {

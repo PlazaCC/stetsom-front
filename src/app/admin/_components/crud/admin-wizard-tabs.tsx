@@ -15,9 +15,8 @@ interface AdminWizardTabsProps {
 }
 
 /**
- * In-page tab bar for the product wizard. Unlike the route-based `AdminTabs`,
- * these tabs switch the active panel via local state — any tab is reachable at
- * any time (free navigation), so there is no done/pending progression.
+ * In-page step control for the product wizard. This focused workflow pattern
+ * switches panels locally; sibling CMS routes remain in the sidebar.
  */
 export function AdminWizardTabs({
   tabs,

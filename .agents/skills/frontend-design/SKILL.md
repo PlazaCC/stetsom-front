@@ -8,6 +8,10 @@ This skill guides creation of distinctive, production-grade frontend interfaces 
 
 The user provides frontend requirements: a component, page, application, or interface to build. They may include context about the purpose, audience, or technical constraints.
 
+## Stetsom CMS
+
+For work under `src/app/admin/`, follow [Admin Components](../../rules/admin-components.md) and [CMS Architecture](../../rules/cms-architecture.md). Use Categories or Banners as the reference for both the table and editor. Reuse the CMS shell, components, spacing, typography, and color tokens. Use the sidebar for navigation between CMS areas and sibling routes, and breadcrumbs for hierarchy and return context; do not introduce route-navigation tabs. Reserve tabs for focused in-page contexts such as wizard steps or locale selection. Keep only one sidebar group expanded and switch the open group to match the current route. Use `AdminFilterBar` and its compact controls for list filters. Keep frequently used filters visible. Use the shared filter trigger and dialog from Products for advanced filters. Let controls wrap when space runs out. Use the same primary button variant as “Salvar alterações” for the main list action. Use `AdminPrimaryActionLink` when it opens another route. Review both widths. These rules take precedence over the aesthetic guidance below for CMS screens.
+
 ## Design Thinking
 
 Before coding, understand the context and commit to a BOLD aesthetic direction:

@@ -13,6 +13,7 @@ export interface BannerInput {
   name: string;
   product_id?: string;
   desktop_image_library_id: string;
+  desktop_image_url?: string;
   mobile_image_library_id?: string;
   title?: I18nStringInput;
   label?: string;
@@ -20,8 +21,7 @@ export interface BannerInput {
   link_url?: string;
   status: BannerInputStatus;
   available_locales: string[];
-  display_from?: string;
-  display_until?: string;
+  scheduled_at?: string;
   /**
    * @minimum -9007199254740991
    * @maximum 9007199254740991

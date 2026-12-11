@@ -13,15 +13,29 @@ import {
 } from "lucide-react";
 
 // Field spec interpreted by SectionFormRenderer; keys map 1:1 to block.data in page-blocks.ts.
-export type FieldSpec =
-  | { kind: "i18n"; key: string; label: string; multiline?: boolean }
+export type FieldSpec = (
+  | {
+      kind: "i18n";
+      key: string;
+      label: string;
+      multiline?: boolean;
+      rich?: "title" | "description";
+      inputType?: "text" | "url";
+      placeholder?: string;
+      allowRelative?: boolean;
+      /** Per-locale check run in the form and before saving. */
+      validate?: "video-link";
+    }
   | {
       kind: "text";
       key: string;
       label: string;
-      inputType?: "text" | "url" | "tel" | "email";
+      inputType?: "text" | "url" | "tel" | "email" | "date";
       placeholder?: string;
+      allowRelative?: boolean;
+      required?: boolean;
     }
+  | { kind: "icon"; key: string; label: string }
   | {
       kind: "select";
       key: string;
@@ -34,8 +48,14 @@ export type FieldSpec =
       key: string;
       label: string;
       assetType?: GetApiLibraryType;
+      /** Types the picker lists; defaults to `assetType`. */
+      listTypes?: GetApiLibraryType[];
       variant?: "image" | "file";
       accept?: string;
+      /** Instructions shown beside the selected asset and in the upload tab. */
+      hint?: string;
+      /** Optional preview sizing or shape for image assets. */
+      previewClassName?: string;
     }
   | {
       kind: "list";
@@ -55,6 +75,7 @@ export type FieldSpec =
     }
   | { kind: "group"; key: string; label: string; fields: FieldSpec[] }
   | { kind: "featured-tabs"; key: string; label: string }
+  | { kind: "social-posts"; key: string; label: string }
   | {
       kind: "faq-items";
       key: string;
@@ -62,7 +83,10 @@ export type FieldSpec =
       addLabel: string;
       itemFields: FieldSpec[];
       itemTitleKey?: string;
-    };
+    }
+) & {
+  visibleWhen?: { key: string; value: string };
+};
 
 export interface SectionDef {
   /** Persisted `section_id` — must match what the public page reads. */
@@ -76,30 +100,59 @@ export interface SectionDef {
   kind: "editable" | "auto";
   autoNote?: string;
   fields: FieldSpec[];
+  /**
+   * Splits one stored block into several editor tabs, for content the site
+   * shows in different places. Each view edits only its `fieldKeys`; the
+   * block is still saved whole.
+   */
+  views?: SectionView[];
 }
 
-const ICON_OPTIONS = [
-  { value: "zap", label: "Raio (Potência)" },
-  { value: "shield-check", label: "Escudo (Qualidade)" },
-  { value: "rocket", label: "Foguete (Inovação)" },
-];
+export interface SectionView {
+  /** Tab id is `${section_id}:${id}` — also the preview's editor target. */
+  id: string;
+  label: string;
+  description?: string;
+  icon?: LucideIcon;
+  fieldKeys: string[];
+}
 
-const FILE_TYPE_OPTIONS = [
-  { value: "PDF", label: "PDF" },
-  { value: "MANUAL", label: "Manual" },
-  { value: "CATALOG", label: "Catálogo" },
-  { value: "CERTIFICATE", label: "Certificado" },
-];
+/** One tab of the page editor: a whole section, or one view of it. */
+export interface SectionNavEntry {
+  id: string;
+  section_id: string;
+  label: string;
+  description?: string;
+  icon: LucideIcon;
+  fields: FieldSpec[];
+  def: SectionDef;
+}
+
+const VIDEO_ACCEPT = "video/mp4,video/webm";
 
 const socialFields: FieldSpec[] = [
+  {
+    kind: "asset",
+    key: "profile_image_url",
+    label: "Foto do perfil",
+    variant: "image",
+    hint: "Imagem quadrada, recomendada em 400 × 400 px. A foto será exibida em formato circular nos cards.",
+    previewClassName: "size-24 rounded-full",
+  },
   {
     kind: "text",
     key: "handle",
     label: "Perfil (@handle)",
     placeholder: "@stetsombrasil",
   },
-  { kind: "i18n", key: "title", label: "Título" },
-  { kind: "i18n", key: "subtitle", label: "Subtítulo", multiline: true },
+  { kind: "i18n", key: "title", label: "Título", rich: "title" },
+  {
+    kind: "i18n",
+    key: "subtitle",
+    label: "Subtítulo",
+    multiline: true,
+    rich: "description",
+  },
   { kind: "i18n", key: "ctaLabel", label: "Texto do botão" },
   {
     kind: "text",
@@ -107,7 +160,9 @@ const socialFields: FieldSpec[] = [
     label: "Link do botão",
     inputType: "url",
     placeholder: "https://instagram.com/...",
+    required: true,
   },
+  { kind: "social-posts", key: "posts", label: "Publicações" },
 ];
 
 // Fixed catalog per page — only known sections (renderable by the public site) are listed.
@@ -118,11 +173,11 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       type: "TEXT",
       label: "Destaques",
       description:
-        "Configure as categorias e os produtos publicados exibidos na Home.",
+        "Configure as abas e os produtos publicados exibidos na Home.",
       icon: List,
       kind: "editable",
       fields: [
-        { kind: "featured-tabs", key: "tabs", label: "Abas por categoria" },
+        { kind: "featured-tabs", key: "tabs", label: "Abas de destaque" },
       ],
     },
     {
@@ -132,11 +187,23 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       icon: LayoutTemplate,
       kind: "editable",
       fields: [
-        { kind: "asset", key: "image_url", label: "Imagem", variant: "image" },
+        {
+          kind: "asset",
+          key: "image_url",
+          label: "Imagem",
+          variant: "image",
+          hint: "Imagem 4:3. O layout corta até 4% acima/abaixo; reserve 5% nessas bordas.",
+        },
         { kind: "text", key: "imageAlt", label: "Texto alternativo da imagem" },
         { kind: "i18n", key: "label", label: "Rótulo" },
-        { kind: "i18n", key: "title", label: "Título" },
-        { kind: "i18n", key: "subtitle", label: "Subtítulo", multiline: true },
+        { kind: "i18n", key: "title", label: "Título", rich: "title" },
+        {
+          kind: "i18n",
+          key: "subtitle",
+          label: "Subtítulo",
+          multiline: true,
+          rich: "description",
+        },
         { kind: "i18n", key: "ctaLabel", label: "Texto do botão" },
         {
           kind: "text",
@@ -144,6 +211,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           label: "Link do botão",
           inputType: "url",
           placeholder: "/sobre",
+          allowRelative: true,
         },
       ],
     },
@@ -160,12 +228,13 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           label: "Cabeçalho da seção",
           fields: [
             { kind: "i18n", key: "label", label: "Rótulo" },
-            { kind: "i18n", key: "title", label: "Título" },
+            { kind: "i18n", key: "title", label: "Título", rich: "title" },
             {
               kind: "i18n",
               key: "subtitle",
               label: "Subtítulo",
               multiline: true,
+              rich: "description",
             },
             { kind: "i18n", key: "ctaLabel", label: "Texto do botão" },
             {
@@ -174,6 +243,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
               label: "Link do botão",
               inputType: "url",
               placeholder: "/suporte",
+              allowRelative: true,
             },
             {
               kind: "text",
@@ -201,10 +271,10 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       section_id: "social",
       type: "GALLERY",
       label: "Mídias sociais",
+      description:
+        "Conteúdo compartilhado pelas páginas Inicial e Sobre a Stetsom.",
       icon: Share2,
-      kind: "auto",
-      autoNote:
-        "As publicações são puxadas automaticamente do Instagram. Aqui você edita apenas os textos e o link do perfil.",
+      kind: "editable",
       fields: socialFields,
     },
   ],
@@ -212,7 +282,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
     {
       section_id: "hero",
       type: "IMAGE",
-      label: "Destaque (hero)",
+      label: "Apresentação",
       icon: ImageIcon,
       kind: "editable",
       fields: [
@@ -221,10 +291,23 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           key: "url",
           label: "Imagem de fundo",
           variant: "image",
+          hint: "Fundo 16:9. No celular, o cover corta até 33% de cada lado; mantenha o assunto na faixa central de 34%.",
         },
-        { kind: "text", key: "imageAlt", label: "Texto alternativo da imagem" },
+        { kind: "text", key: "imageAlt", label: "Texto alternativo" },
         { kind: "i18n", key: "label", label: "Rótulo" },
-        { kind: "i18n", key: "title", label: "Título" },
+        {
+          kind: "i18n",
+          key: "title",
+          label: "Título",
+          multiline: true,
+          rich: "title",
+        },
+        {
+          kind: "i18n",
+          key: "description",
+          label: "Descrição",
+          rich: "description",
+        },
         {
           kind: "text",
           key: "foundedYear",
@@ -250,7 +333,7 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
         {
           kind: "stringList",
           key: "milestones",
-          label: "Palavras-chave (marquee)",
+          label: "Palavras-chave",
           addLabel: "Adicionar palavra",
           placeholder: "POTÊNCIA",
         },
@@ -259,19 +342,59 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
     {
       section_id: "quality",
       type: "IMAGE",
-      label: "Qualidade",
+      label: "Quem somos",
+      description: "Vídeo institucional e valores da Stetsom.",
       icon: LayoutTemplate,
       kind: "editable",
       fields: [
-        { kind: "asset", key: "image_url", label: "Imagem", variant: "image" },
-        { kind: "text", key: "imageAlt", label: "Texto alternativo da imagem" },
-        { kind: "i18n", key: "label", label: "Rótulo" },
-        { kind: "i18n", key: "title", label: "Título" },
+        {
+          kind: "asset",
+          key: "video_url",
+          label: "Vídeo institucional de fundo",
+          variant: "file",
+          assetType: "VIDEO",
+          accept: VIDEO_ACCEPT,
+          hint: "Vídeo de fundo em loop, sem áudio, no formato 16:9. No celular, mantenha o assunto na faixa central de 36% da largura.",
+        },
+        {
+          kind: "asset",
+          key: "fullVideo_url",
+          label: "Vídeo aberto pelo botão",
+          variant: "file",
+          assetType: "VIDEO",
+          accept: VIDEO_ACCEPT,
+          hint: "Envie o vídeo completo em orientação horizontal. Inclua áudio se ele for necessário para a experiência.",
+        },
+        {
+          kind: "i18n",
+          key: "fullVideoLink",
+          label: "Link do vídeo",
+          inputType: "url",
+          placeholder: "https://www.youtube.com/watch?v=...",
+          validate: "video-link",
+        },
+        {
+          kind: "asset",
+          key: "image_url",
+          label: "Imagem de capa",
+          variant: "image",
+          hint: "Capa 16:9. No celular, o cover corta até 32% de cada lado; reserve essa margem.",
+        },
+        { kind: "text", key: "imageAlt", label: "Texto alternativo" },
+        {
+          kind: "i18n",
+          key: "title",
+          label: "Título",
+          multiline: true,
+          rich: "title",
+        },
+        { kind: "i18n", key: "playLabel", label: "Texto do botão" },
         {
           kind: "i18n",
           key: "description",
-          label: "Descrição",
+          label: "Texto abaixo do vídeo",
           multiline: true,
+          rich: "description",
         },
       ],
     },
@@ -281,7 +404,32 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       label: "Valores e bases",
       icon: List,
       kind: "editable",
+      // On the site the value cards sit under "Quem somos" and the bases come
+      // after the timeline, so each gets its own tab in that position.
+      views: [
+        {
+          id: "items",
+          label: "Valores",
+          description:
+            "Cards exibidos logo abaixo do texto de “Quem somos” (ex.: Potência, Qualidade, Inovação).",
+          fieldKeys: ["items"],
+        },
+        {
+          id: "bases",
+          label: "Bases",
+          description:
+            "Fundamentos exibidos depois da linha do tempo (ex.: Excelência, Compromisso, Inovação contínua).",
+          fieldKeys: ["basesLabel", "basesTitle", "bases"],
+        },
+      ],
       fields: [
+        { kind: "i18n", key: "basesLabel", label: "Rótulo da seção" },
+        {
+          kind: "i18n",
+          key: "basesTitle",
+          label: "Título da seção",
+          rich: "title",
+        },
         {
           kind: "list",
           key: "items",
@@ -290,17 +438,17 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           itemTitleKey: "title",
           itemFields: [
             {
-              kind: "select",
+              kind: "icon",
               key: "icon",
               label: "Ícone",
-              options: ICON_OPTIONS,
             },
-            { kind: "i18n", key: "title", label: "Título" },
+            { kind: "i18n", key: "title", label: "Título", rich: "title" },
             {
               kind: "i18n",
               key: "description",
               label: "Descrição",
               multiline: true,
+              rich: "description",
             },
           ],
         },
@@ -311,12 +459,13 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           addLabel: "Adicionar base",
           itemTitleKey: "title",
           itemFields: [
-            { kind: "i18n", key: "title", label: "Título" },
+            { kind: "i18n", key: "title", label: "Título", rich: "title" },
             {
               kind: "i18n",
               key: "description",
               label: "Descrição",
               multiline: true,
+              rich: "description",
             },
           ],
         },
@@ -329,6 +478,14 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       icon: LayoutTemplate,
       kind: "editable",
       fields: [
+        { kind: "i18n", key: "label", label: "Rótulo da seção" },
+        { kind: "i18n", key: "title", label: "Título da seção", rich: "title" },
+        {
+          kind: "i18n",
+          key: "description",
+          label: "Descrição da seção",
+          rich: "description",
+        },
         {
           kind: "list",
           key: "events",
@@ -342,19 +499,25 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
               label: "Ano",
               placeholder: "1989",
             },
-            { kind: "i18n", key: "title", label: "Título" },
-            { kind: "i18n", key: "shortTitle", label: "Título curto" },
+            {
+              kind: "i18n",
+              key: "title",
+              label: "Título do card",
+              rich: "title",
+            },
             {
               kind: "i18n",
               key: "description",
               label: "Descrição",
               multiline: true,
+              rich: "description",
             },
             {
               kind: "asset",
               key: "image_url",
               label: "Imagem",
               variant: "image",
+              hint: "Imagem 4:3. O card corta até 13% de cada lado; reserve 15% nas laterais e 5% acima/abaixo.",
             },
             {
               kind: "text",
@@ -369,10 +532,10 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       section_id: "social",
       type: "GALLERY",
       label: "Mídias sociais",
+      description:
+        "Conteúdo compartilhado pelas páginas Inicial e Sobre a Stetsom.",
       icon: Share2,
-      kind: "auto",
-      autoNote:
-        "As publicações são puxadas automaticamente do Instagram. Aqui você edita apenas os textos e o link do perfil.",
+      kind: "editable",
       fields: socialFields,
     },
     {
@@ -382,15 +545,22 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       icon: Building2,
       kind: "editable",
       fields: [
-        { kind: "asset", key: "image_url", label: "Imagem", variant: "image" },
+        {
+          kind: "asset",
+          key: "image_url",
+          label: "Imagem",
+          variant: "image",
+          hint: "Fundo 16:9. Em celular, reserve 40% de cada lado e 10% acima/abaixo para o cover.",
+        },
         { kind: "text", key: "imageAlt", label: "Texto alternativo da imagem" },
         { kind: "i18n", key: "label", label: "Rótulo" },
-        { kind: "i18n", key: "title", label: "Título" },
+        { kind: "i18n", key: "title", label: "Título", rich: "title" },
         {
           kind: "i18n",
           key: "description",
           label: "Descrição",
           multiline: true,
+          rich: "description",
         },
         { kind: "i18n", key: "buttonLabel", label: "Texto do botão" },
         {
@@ -416,16 +586,23 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           key: "image_url",
           label: "Imagem de fundo",
           variant: "image",
+          hint: "Fundo 16:9. Em celular, reserve 40% de cada lado e 10% acima/abaixo; a faixa esquerda mede 14 px.",
         },
         { kind: "text", key: "badge", label: "Selo (badge)" },
         { kind: "i18n", key: "label", label: "Rótulo" },
-        { kind: "i18n", key: "title", label: "Título" },
-        { kind: "i18n", key: "subtitle", label: "Subtítulo" },
+        { kind: "i18n", key: "title", label: "Título", rich: "title" },
+        {
+          kind: "i18n",
+          key: "subtitle",
+          label: "Subtítulo",
+          rich: "description",
+        },
         {
           kind: "i18n",
           key: "description",
           label: "Descrição",
           multiline: true,
+          rich: "description",
         },
         {
           kind: "text",
@@ -448,12 +625,34 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           addLabel: "Adicionar card",
           itemTitleKey: "title",
           itemFields: [
-            { kind: "i18n", key: "title", label: "Título" },
+            { kind: "icon", key: "icon", label: "Ícone" },
+            { kind: "i18n", key: "title", label: "Título", rich: "title" },
             {
               kind: "i18n",
               key: "description",
               label: "Descrição",
               multiline: true,
+              rich: "description",
+            },
+            {
+              kind: "select",
+              key: "action",
+              label: "Destino",
+              options: [
+                { value: "DOCUMENTATION", label: "Downloads e documentação" },
+                { value: "SERVICE_CENTERS", label: "Postos autorizados" },
+                { value: "CONTACT", label: "Fale conosco" },
+                { value: "WARRANTY", label: "Garantia" },
+                { value: "CUSTOM_URL", label: "URL personalizada" },
+              ],
+            },
+            {
+              kind: "i18n",
+              key: "href",
+              label: "URL personalizada",
+              inputType: "url",
+              visibleWhen: { key: "action", value: "CUSTOM_URL" },
+              allowRelative: true,
             },
           ],
         },
@@ -467,12 +666,13 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       kind: "editable",
       fields: [
         { kind: "i18n", key: "label", label: "Rótulo" },
-        { kind: "i18n", key: "title", label: "Título" },
+        { kind: "i18n", key: "title", label: "Título", rich: "title" },
         {
           kind: "i18n",
           key: "description",
           label: "Descrição",
           multiline: true,
+          rich: "description",
         },
         {
           kind: "text",
@@ -510,12 +710,13 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
           label: "Cabeçalho da seção",
           fields: [
             { kind: "i18n", key: "label", label: "Rótulo" },
-            { kind: "i18n", key: "title", label: "Título" },
+            { kind: "i18n", key: "title", label: "Título", rich: "title" },
             {
               kind: "i18n",
               key: "subtitle",
               label: "Subtítulo",
               multiline: true,
+              rich: "description",
             },
           ],
         },
@@ -539,78 +740,117 @@ export const PAGE_SECTIONS: Record<string, SectionDef[]> = {
       icon: FileText,
       kind: "editable",
       fields: [
+        { kind: "i18n", key: "label", label: "Rótulo" },
+        { kind: "i18n", key: "title", label: "Título", rich: "title" },
         {
-          kind: "list",
-          key: "categories",
-          label: "Categorias",
-          addLabel: "Adicionar categoria",
-          itemTitleKey: "slug",
-          itemFields: [
-            { kind: "i18n", key: "title", label: "Título" },
-            { kind: "text", key: "label", label: "Rótulo" },
-            {
-              kind: "text",
-              key: "slug",
-              label: "Slug",
-              placeholder: "manuais",
-            },
-          ],
-        },
-        {
-          kind: "list",
-          key: "files",
-          label: "Arquivos",
-          addLabel: "Adicionar arquivo",
-          itemTitleKey: "name",
-          itemFields: [
-            { kind: "text", key: "name", label: "Nome" },
-            {
-              kind: "asset",
-              key: "file_url",
-              label: "Arquivo",
-              variant: "file",
-              assetType: "PDF",
-              accept: "application/pdf",
-            },
-            {
-              kind: "select",
-              key: "type",
-              label: "Tipo",
-              options: FILE_TYPE_OPTIONS,
-            },
-            { kind: "text", key: "version", label: "Versão", placeholder: "1" },
-            {
-              kind: "text",
-              key: "category_slug",
-              label: "Slug da categoria",
-              placeholder: "manuais",
-            },
-          ],
+          kind: "i18n",
+          key: "description",
+          label: "Descrição",
+          multiline: true,
+          rich: "description",
         },
       ],
     },
     {
       section_id: "service_centers",
-      type: "IMAGE",
+      type: "TEXT",
       label: "Postos autorizados (mapa)",
       icon: MapPin,
       kind: "editable",
       autoNote:
-        "A lista de postos é puxada automaticamente da base de parceiros. Aqui você define apenas a imagem do mapa.",
+        "A lista e o mapa são puxados automaticamente da base de parceiros. Aqui você define apenas o cabeçalho.",
       fields: [
+        { kind: "i18n", key: "label", label: "Rótulo" },
+        { kind: "i18n", key: "title", label: "Título", rich: "title" },
         {
-          kind: "asset",
-          key: "mapImage",
-          label: "Imagem do mapa",
-          variant: "image",
+          kind: "i18n",
+          key: "description",
+          label: "Descrição",
+          multiline: true,
+          rich: "description",
         },
       ],
     },
   ],
 };
 
+/**
+ * Tab order that mirrors the public page, for pages whose stored block order
+ * drifted from it. Pages not listed keep the stored order.
+ */
+const PAGE_NAV_ORDER: Record<string, string[]> = {
+  about: [
+    "hero",
+    "quality",
+    "values:items",
+    "timeline",
+    "values:bases",
+    "social",
+    "jobs-cta",
+  ],
+};
+
 export function getPageSections(pageId: string): SectionDef[] {
   return PAGE_SECTIONS[pageId] ?? [];
+}
+
+/** Editor tabs for the stored sections, one per view where a section has views. */
+export function getSectionNavEntries(
+  pageId: string,
+  sectionIds: string[],
+): SectionNavEntry[] {
+  const entries = sectionIds.flatMap((sectionId): SectionNavEntry[] => {
+    const def = findSectionDef(pageId, sectionId);
+    if (!def) return [];
+    if (!def.views?.length) {
+      return [
+        {
+          id: def.section_id,
+          section_id: def.section_id,
+          label: def.label,
+          description: def.description,
+          icon: def.icon,
+          fields: def.fields,
+          def,
+        },
+      ];
+    }
+    return def.views.map((view) => ({
+      id: `${def.section_id}:${view.id}`,
+      section_id: def.section_id,
+      label: view.label,
+      description: view.description,
+      icon: view.icon ?? def.icon,
+      fields: def.fields.filter((f) => view.fieldKeys.includes(f.key)),
+      def,
+    }));
+  });
+
+  const order = PAGE_NAV_ORDER[pageId];
+  if (!order) return entries;
+  const rank = (id: string) => {
+    const index = order.indexOf(id);
+    return index === -1 ? order.length : index;
+  };
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => rank(a.entry.id) - rank(b.entry.id) || a.index - b.index)
+    .map(({ entry }) => entry);
+}
+
+/** The stored section a tab id belongs to (`values:bases` → `values`). */
+export function sectionIdOfTarget(target: string): string {
+  return target.split(":")[0];
+}
+
+/**
+ * Normalizes a section id coming from the preview or a new block to a tab id:
+ * a section with views opens on its first view.
+ */
+export function toNavTarget(pageId: string, target: string): string {
+  if (target.includes(":")) return target;
+  const view = findSectionDef(pageId, target)?.views?.[0];
+  return view ? `${target}:${view.id}` : target;
 }
 
 export function findSectionDef(

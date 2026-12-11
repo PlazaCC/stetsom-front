@@ -33,6 +33,8 @@ export function CareersCTA({ section }: Readonly<CareersCTAProps>) {
             <CTAButton
               href={section.buttonHref}
               label={section.buttonText}
+              analyticsId="careers-application"
+              analyticsSection="careers"
               variant="brand"
               size="md"
               external

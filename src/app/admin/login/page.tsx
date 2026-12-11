@@ -4,7 +4,26 @@
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { useEffect } from "react";
+import { getAdminPath } from "@/lib/admin-url";
+import {
+  AdminInput,
+  AdminLabel,
+} from "@/app/admin/_components/crud/admin-input";
+
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getActivationMessage() {
+  return new URLSearchParams(window.location.search).get("activated") === "1";
+}
+
+function getServerActivationMessage() {
+  return false;
+}
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -13,6 +32,20 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const activationMessage = useSyncExternalStore(
+    subscribeToLocation,
+    getActivationMessage,
+    getServerActivationMessage,
+  );
+
+  useEffect(() => {
+    void fetch("/api/auth/setup", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((state: { available?: boolean }) => {
+        if (state.available) router.replace(`${getAdminPath()}/setup`);
+      })
+      .catch(() => undefined);
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,7 +64,17 @@ export default function AdminLoginPage() {
         throw new Error(body?.error?.message ?? "Credenciais inválidas.");
       }
 
-      router.push("/admin");
+      // Back to the page the proxy bounced us from; only same-site admin paths.
+      const redirect = new URLSearchParams(window.location.search).get(
+        "redirect",
+      );
+      const activeAdminPath = getAdminPath();
+      router.push(
+        redirect?.startsWith(`${activeAdminPath}/`) &&
+          !redirect.startsWith(`${activeAdminPath}/login`)
+          ? redirect
+          : activeAdminPath,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao autenticar.");
     } finally {
@@ -40,65 +83,54 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="flex w-full max-w-224.5 overflow-hidden rounded-[16px] shadow-2xl">
-        {/* Form panel - full width on mobile, 112.25 on desktop */}
-        <div className="flex w-full flex-col justify-center bg-card p-8 sm:p-12 md:w-112.25">
-          <div className="mb-10 flex justify-start">
-            <Image
-              src="/logo.png"
-              alt="Stetsom"
-              width={120}
-              height={40}
-              className="h-10 w-auto"
-            />
-          </div>
-
+    <div className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background px-4 py-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_0%,rgba(232,19,42,0.08),transparent_34%)]"
+      />
+      <div className="relative z-10 flex w-full max-w-224.5 overflow-hidden rounded-2xl border border-black/5 bg-card shadow-[0_28px_80px_-32px_rgba(0,0,0,0.32)]">
+        {/* Form panel - full width on mobile, half width on desktop */}
+        <div className="flex w-full flex-col justify-center bg-card p-7 sm:p-12 md:w-1/2 lg:p-14">
           <h1 className="mb-1 text-2xl font-bold text-foreground">
             Bem-vindo de volta!
           </h1>
           <p className="mb-8 text-sm text-muted-foreground">
             Insira suas credenciais para acessar o painel.
           </p>
+          {activationMessage ? (
+            <p role="status" className="mb-4 text-sm text-foreground">
+              Conta ativada. Entre com sua nova senha.
+            </p>
+          ) : null}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label
-                htmlFor="email"
-                className="mb-1.5 block text-sm font-medium text-foreground"
-              >
-                E-mail
-              </label>
-              <input
+              <AdminLabel htmlFor="email">E-mail</AdminLabel>
+              <AdminInput
                 id="email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-primary focus:outline-none"
                 placeholder="seu@email.com"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="password"
-                className="mb-1.5 block text-sm font-medium text-foreground"
-              >
-                Senha
-              </label>
+              <AdminLabel htmlFor="password">Senha</AdminLabel>
               <div className="relative">
-                <input
+                <AdminInput
                   id="password"
                   type={showPassword ? "text" : "password"}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-md border border-border bg-card px-3 py-2 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                  className="pr-10"
                   placeholder="••••••••"
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
@@ -112,12 +144,12 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="flex justify-end">
-              <button
-                type="button"
+              <a
+                href={`${getAdminPath()}/esqueci-senha`}
                 className="text-xs text-primary hover:underline"
               >
                 Esqueci minha senha
-              </button>
+              </a>
             </div>
 
             {error && <p className="text-sm text-destructive">{error}</p>}
@@ -133,18 +165,27 @@ export default function AdminLoginPage() {
         </div>
 
         {/* Brand panel - hidden on mobile */}
-        <div className="relative hidden flex-1 flex-col items-center justify-center gap-6 overflow-hidden bg-surface-elevated md:flex">
-          <div className="absolute inset-0 bg-linear-to-br from-surface-elevated/0 via-surface-elevated/90 to-surface-elevated" />
-          <div className="relative z-10 flex flex-col items-center gap-4 px-10 text-center">
+        <div className="relative hidden flex-1 flex-col items-center justify-center overflow-hidden bg-[#101010] px-10 md:flex">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_18%,rgba(232,19,42,0.2),transparent_42%),linear-gradient(145deg,#181818,#090909)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-28 -bottom-24 h-80 w-80 rounded-full border border-white/5"
+          />
+          <div className="relative z-10 flex max-w-sm flex-col items-center gap-5 text-center">
             <Image
-              src="/logo.png"
+              src="/logo-pt-br-white.svg"
               alt="Stetsom"
-              width={100}
-              height={34}
-              className="h-8 w-auto brightness-0 invert"
+              width={239}
+              height={48}
+              className="h-auto w-52 object-contain"
             />
-            <p className="text-lg font-bold text-white">CMS Stetsom</p>
-            <p className="max-w-xs text-sm text-white/60">
+            <p className="text-xl font-semibold tracking-tight text-white">
+              CMS Stetsom
+            </p>
+            <p className="max-w-xs text-sm leading-6 text-white/65">
               Gerencie produtos, banners e conteúdo do site institucional.
             </p>
           </div>

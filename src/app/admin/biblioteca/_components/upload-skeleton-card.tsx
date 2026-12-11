@@ -30,6 +30,8 @@ export function UploadSkeletonCard({ entry }: { entry: UploadEntry }) {
         <img
           src={entry.previewUrl}
           alt={entry.fileName}
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 size-full object-cover opacity-40"
         />
       ) : (

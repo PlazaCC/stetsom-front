@@ -15,7 +15,10 @@ export type PostApiBannersBody = {
    * @maxLength 200
    */
   name: string;
-  /** @nullable */
+  /**
+   * @nullable
+   * @pattern ^[a-f\d]{24}$
+   */
   product_id?: string | null;
   /** @minLength 1 */
   desktop_image_library_id: string;
@@ -37,8 +40,8 @@ export type PostApiBannersBody = {
    */
   href?: string | null;
   /**
-   * @maxLength 2048
    * @nullable
+   * @pattern ^(\?[^\s#]*|#[^\s]*)$
    */
   link_url?: string | null;
   status?: PostApiBannersBodyStatus;
@@ -47,15 +50,5 @@ export type PostApiBannersBody = {
    * @nullable
    * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
    */
-  display_from?: string | null;
-  /**
-   * @nullable
-   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
-   */
-  display_until?: string | null;
-  /**
-   * @minimum -9007199254740991
-   * @maximum 9007199254740991
-   */
-  order?: number;
+  scheduled_at?: string | null;
 };

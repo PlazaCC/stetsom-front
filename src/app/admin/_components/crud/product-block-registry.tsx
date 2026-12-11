@@ -1,10 +1,11 @@
 "use client";
 
+import { BlockTextEditor } from "@/components/editor/block-text/block-text-editor";
 import { YouTubeEmbed } from "@/components/ui/youtube-embed";
-import { getYouTubeEmbedUrl } from "@/lib/utils/product";
+import { getYouTubeEmbedUrl, toSafeLinkUrl } from "@/lib/utils/product";
 import { Box, Code, FileText, ImageIcon, Images, Video } from "lucide-react";
 import type { BlockRegistry } from "./block-manager";
-import { Input } from "@/components/ui/input";
+import { AdminInput as Input, AdminLabel, AdminTextarea } from "./admin-input";
 import {
   Select,
   SelectContent,
@@ -12,17 +13,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AdminTextarea } from "./admin-input";
 import { AdminTextEditor } from "./admin-text-editor";
+import { HtmlBlockPreview } from "./html-block-preview";
+import { ImageGuidance } from "./image-guidance";
 import { LibraryAssetPicker } from "./library-asset-picker";
+import { useId } from "react";
 import {
   readLibraryAssetRef,
   writeLibraryAssetRef,
   type LibraryAssetRef,
   type LibraryPickedAsset,
 } from "./library-asset-ref";
-
-const fieldLabel = "mb-1 block text-xs font-medium text-muted-foreground";
 
 function str(data: Record<string, unknown>, key: string): string {
   return typeof data[key] === "string" ? (data[key] as string) : "";
@@ -54,19 +55,23 @@ function HeadingFields({
   data: Record<string, unknown>;
   onChange: (data: Record<string, unknown>) => void;
 }) {
+  const titleId = useId();
+  const descriptionId = useId();
   return (
     <>
       <div>
-        <label className={fieldLabel}>Título (opcional)</label>
+        <AdminLabel htmlFor={titleId}>Título (opcional)</AdminLabel>
         <Input
+          id={titleId}
           value={str(data, "title")}
           onChange={(e) => onChange({ ...data, title: e.target.value })}
           placeholder="Título do bloco"
         />
       </div>
       <div>
-        <label className={fieldLabel}>Descrição (opcional)</label>
+        <AdminLabel htmlFor={descriptionId}>Descrição (opcional)</AdminLabel>
         <AdminTextarea
+          id={descriptionId}
           rows={2}
           value={str(data, "description")}
           onChange={(e) => onChange({ ...data, description: e.target.value })}
@@ -77,10 +82,47 @@ function HeadingFields({
   );
 }
 
+/** Optional link for the IMAGE block — turns the image into a link. */
+function ImageLinkField({
+  data,
+  onChange,
+}: {
+  data: Record<string, unknown>;
+  onChange: (data: Record<string, unknown>) => void;
+}) {
+  const inputId = useId();
+  const url = str(data, "url");
+  const invalid = url.trim() !== "" && !toSafeLinkUrl(url);
+  return (
+    <div>
+      <AdminLabel htmlFor={inputId}>Link da imagem (opcional)</AdminLabel>
+      <Input
+        id={inputId}
+        inputMode="url"
+        value={url}
+        onChange={(e) => onChange({ ...data, url: e.target.value })}
+        placeholder="https://www.exemplo.com.br/pagina"
+        aria-invalid={invalid}
+      />
+      <p
+        className={
+          invalid
+            ? "mt-1 text-xs text-destructive"
+            : "mt-1 text-xs text-muted-foreground"
+        }
+      >
+        {invalid
+          ? "URL inválida — use um endereço http(s) ou um caminho do site (ex.: /produtos)."
+          : "Se preenchido, a imagem vira um link. Links externos abrem em nova aba."}
+      </p>
+    </div>
+  );
+}
+
 /**
  * Product page-block types and their editors. Data shapes follow the ClickUp
  * data model (products.page_blocks[].data):
- *   IMAGE   { library_id, file_url?, title?, description? }
+ *   IMAGE   { library_id, file_url?, title?, description?, alt?, url? }
  *   VIDEO   { url, title?, description? }
  *   HTML    { content }
  *   MODEL3D { modelFile, file_url?, backgroundColor, backgroundImage, backgroundImageUrl }
@@ -98,41 +140,49 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
     description: "Bloco de texto rico.",
     icon: FileText,
     defaultData: { content: "", title: "", align: "left" },
-    Form: ({ data, onChange }) => (
-      <div className="space-y-3">
-        <div>
-          <label className={fieldLabel}>Título (opcional)</label>
-          <Input
-            value={str(data, "title")}
-            onChange={(e) => onChange({ ...data, title: e.target.value })}
-            placeholder="Título do bloco"
-          />
+    Form: ({ data, onChange }) => {
+      const titleId = useId();
+      const alignId = useId();
+      return (
+        <div className="space-y-3">
+          <div>
+            <AdminLabel htmlFor={titleId}>Título (opcional)</AdminLabel>
+            <Input
+              id={titleId}
+              value={str(data, "title")}
+              onChange={(e) => onChange({ ...data, title: e.target.value })}
+              placeholder="Título do bloco"
+            />
+          </div>
+          <div>
+            <AdminLabel>Conteúdo</AdminLabel>
+            <BlockTextEditor
+              initialContent={str(data, "content")}
+              label="Conteúdo"
+              onChange={(html) => onChange({ ...data, content: html })}
+            />
+          </div>
+          <div>
+            <AdminLabel htmlFor={alignId}>Alinhamento</AdminLabel>
+            <Select
+              value={str(data, "align") || "left"}
+              onValueChange={(value) =>
+                onChange({ ...data, align: value ?? "left" })
+              }
+            >
+              <SelectTrigger id={alignId} className="w-full">
+                <SelectValue placeholder="Selecione..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="left">Esquerda</SelectItem>
+                <SelectItem value="center">Centro</SelectItem>
+                <SelectItem value="right">Direita</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <AdminTextEditor
-          value={str(data, "content")}
-          onChange={(v) => onChange({ ...data, content: v })}
-          placeholder="Conteúdo do bloco..."
-        />
-        <div>
-          <label className={fieldLabel}>Alinhamento</label>
-          <Select
-            value={str(data, "align") || "left"}
-            onValueChange={(value) =>
-              onChange({ ...data, align: value ?? "left" })
-            }
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Selecione..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="left">Esquerda</SelectItem>
-              <SelectItem value="center">Centro</SelectItem>
-              <SelectItem value="right">Direita</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-    ),
+      );
+    },
   },
   IMAGE: {
     label: "Imagem",
@@ -145,66 +195,94 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
       description: "",
       layout: "full",
     },
-    Form: ({ data, onChange }) => (
-      <div className="space-y-3">
-        <div>
-          <label className={fieldLabel}>Layout</label>
-          <Select
-            value={str(data, "layout") || "full"}
-            onValueChange={(value) =>
-              onChange({ ...data, layout: value ?? "full" })
+    Form: ({ data, onChange }) => {
+      const layoutId = useId();
+      const altId = useId();
+      return (
+        <div className="space-y-3">
+          <div>
+            <AdminLabel htmlFor={layoutId}>Layout</AdminLabel>
+            <Select
+              value={str(data, "layout") || "full"}
+              onValueChange={(value) =>
+                onChange({ ...data, layout: value ?? "full" })
+              }
+            >
+              <SelectTrigger id={layoutId} className="w-full">
+                <SelectValue placeholder="Selecione..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="full">Imagem Full</SelectItem>
+                <SelectItem value="side">Imagem Side</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <HeadingFields data={data} onChange={onChange} />
+          <ImageGuidance
+            variant={str(data, "layout") === "side" ? "side" : "full"}
+          />
+          <LibraryAssetPicker
+            type="IMAGE"
+            variant="image"
+            hint={
+              str(data, "layout") === "side"
+                ? "Imagem 4:3 ou 1:1; o layout mantém a proporção. Margem extra: 0%."
+                : "Imagem horizontal 16:9, ideal 1920 × 1080 px; o layout mantém a proporção. Margem extra: 0%."
             }
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Selecione..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="full">Imagem Full</SelectItem>
-              <SelectItem value="side">Imagem Side</SelectItem>
-            </SelectContent>
-          </Select>
+            value={
+              readLibraryAssetRef(
+                data,
+                IMAGE_BLOCK_ASSET_KEYS,
+              ) satisfies ProductImageBlockAsset
+            }
+            onChange={(a) =>
+              onChange(writeLibraryAssetRef(data, IMAGE_BLOCK_ASSET_KEYS, a))
+            }
+          />
+          <div>
+            <AdminLabel htmlFor={altId}>
+              Texto alternativo (acessibilidade)
+            </AdminLabel>
+            <Input
+              id={altId}
+              value={str(data, "alt")}
+              onChange={(e) => onChange({ ...data, alt: e.target.value })}
+              placeholder="Descreva a imagem para leitores de tela"
+            />
+          </div>
+          <ImageLinkField data={data} onChange={onChange} />
         </div>
-        <HeadingFields data={data} onChange={onChange} />
-        <LibraryAssetPicker
-          type="IMAGE"
-          variant="image"
-          value={
-            readLibraryAssetRef(
-              data,
-              IMAGE_BLOCK_ASSET_KEYS,
-            ) satisfies ProductImageBlockAsset
-          }
-          onChange={(a) =>
-            onChange(writeLibraryAssetRef(data, IMAGE_BLOCK_ASSET_KEYS, a))
-          }
-        />
-      </div>
-    ),
+      );
+    },
   },
   VIDEO: {
     label: "Vídeo",
     description: "Exibe um vídeo incorporado por link (youtube / vimeo).",
     icon: Video,
     defaultData: { url: "", title: "", description: "" },
-    Form: ({ data, onChange }) => (
-      <div className="space-y-3">
-        <HeadingFields data={data} onChange={onChange} />
-        <div>
-          <label className={fieldLabel}>URL do vídeo (YouTube)</label>
-          <Input
-            value={str(data, "url")}
-            onChange={(e) => onChange({ ...data, url: e.target.value })}
-            placeholder="https://www.youtube.com/watch?v=..."
-          />
-        </div>
-        {getYouTubeEmbedUrl(str(data, "url")) ? (
+    Form: ({ data, onChange }) => {
+      const urlId = useId();
+      return (
+        <div className="space-y-3">
+          <HeadingFields data={data} onChange={onChange} />
           <div>
-            <label className={fieldLabel}>Pré-visualização</label>
-            <YouTubeEmbed url={str(data, "url")} />
+            <AdminLabel htmlFor={urlId}>URL do vídeo (YouTube)</AdminLabel>
+            <Input
+              id={urlId}
+              value={str(data, "url")}
+              onChange={(e) => onChange({ ...data, url: e.target.value })}
+              placeholder="https://www.youtube.com/watch?v=..."
+            />
           </div>
-        ) : null}
-      </div>
-    ),
+          {getYouTubeEmbedUrl(str(data, "url")) ? (
+            <div>
+              <AdminLabel>Pré-visualização</AdminLabel>
+              <YouTubeEmbed url={str(data, "url")} />
+            </div>
+          ) : null}
+        </div>
+      );
+    },
   },
   HTML: {
     label: "Seção livre (HTML)",
@@ -212,11 +290,23 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
     icon: Code,
     defaultData: { content: "" },
     Form: ({ data, onChange }) => (
-      <AdminTextEditor
-        value={str(data, "content")}
-        onChange={(v) => onChange({ ...data, content: v })}
-        placeholder="<section>...</section>"
-      />
+      <div className="space-y-2">
+        <AdminTextEditor
+          value={str(data, "content")}
+          onChange={(v) => onChange({ ...data, content: v })}
+          placeholder="<section>...</section>"
+          rows={10}
+          monospace
+          renderPreview={(html) => <HtmlBlockPreview html={html} />}
+        />
+        <p className="text-xs text-muted-foreground">
+          Apenas HTML + CSS seguro. Animações CSS (<code>@keyframes</code>,{" "}
+          <code>transition</code>) funcionam, inclusive em{" "}
+          <code>&lt;style&gt;</code>. Scripts (<code>&lt;script&gt;</code>),
+          JavaScript e eventos inline (<code>onclick</code>, <code>onload</code>
+          …) são removidos por segurança.
+        </p>
+      </div>
     ),
   },
   MODEL3D: {
@@ -230,61 +320,69 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
       backgroundImage: "",
       backgroundImageUrl: "",
     },
-    Form: ({ data, onChange }) => (
-      <div className="space-y-3">
-        <LibraryAssetPicker
-          type="MODEL3D"
-          variant="file"
-          accept=".glb,model/gltf-binary"
-          value={
-            readLibraryAssetRef(
-              data,
-              MODEL3D_FILE_KEYS,
-            ) satisfies Model3DFileAsset
-          }
-          onChange={(a) =>
-            onChange(writeLibraryAssetRef(data, MODEL3D_FILE_KEYS, a))
-          }
-        />
-        <div>
-          <label className={fieldLabel}>Cor de fundo (opcional)</label>
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              aria-label="Selecionar cor de fundo"
-              value={str(data, "backgroundColor") || "#121212"}
-              onChange={(e) =>
-                onChange({ ...data, backgroundColor: e.target.value })
-              }
-              className="h-9 w-10 shrink-0 cursor-pointer rounded border border-border bg-card"
-            />
-            <Input
-              value={str(data, "backgroundColor")}
-              onChange={(e) =>
-                onChange({ ...data, backgroundColor: e.target.value })
-              }
-              placeholder="#121212"
-            />
-          </div>
-        </div>
-        <div>
-          <label className={fieldLabel}>Imagem de fundo (opcional)</label>
+    Form: ({ data, onChange }) => {
+      const backgroundColorId = useId();
+      return (
+        <div className="space-y-3">
           <LibraryAssetPicker
-            type="IMAGE"
-            variant="image"
+            type="MODEL3D"
+            variant="file"
+            accept=".glb,model/gltf-binary"
+            hint="Modelo 3D em .glb (até 100 MB). Verifique se o arquivo abre corretamente antes de publicar."
             value={
               readLibraryAssetRef(
                 data,
-                MODEL3D_BACKGROUND_KEYS,
-              ) satisfies Model3DBackgroundAsset
+                MODEL3D_FILE_KEYS,
+              ) satisfies Model3DFileAsset
             }
             onChange={(a) =>
-              onChange(writeLibraryAssetRef(data, MODEL3D_BACKGROUND_KEYS, a))
+              onChange(writeLibraryAssetRef(data, MODEL3D_FILE_KEYS, a))
             }
           />
+          <div>
+            <AdminLabel htmlFor={backgroundColorId}>
+              Cor de fundo (opcional)
+            </AdminLabel>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Selecionar cor de fundo"
+                value={str(data, "backgroundColor") || "#121212"}
+                onChange={(e) =>
+                  onChange({ ...data, backgroundColor: e.target.value })
+                }
+                className="h-9 w-10 shrink-0 cursor-pointer rounded border border-border bg-card"
+              />
+              <Input
+                id={backgroundColorId}
+                value={str(data, "backgroundColor")}
+                onChange={(e) =>
+                  onChange({ ...data, backgroundColor: e.target.value })
+                }
+                placeholder="#121212"
+              />
+            </div>
+          </div>
+          <div>
+            <LibraryAssetPicker
+              label="Imagem de fundo (opcional)"
+              type="IMAGE"
+              variant="image"
+              hint="Fundo 16:9. O visualizador preserva essa proporção; margem extra: 0%."
+              value={
+                readLibraryAssetRef(
+                  data,
+                  MODEL3D_BACKGROUND_KEYS,
+                ) satisfies Model3DBackgroundAsset
+              }
+              onChange={(a) =>
+                onChange(writeLibraryAssetRef(data, MODEL3D_BACKGROUND_KEYS, a))
+              }
+            />
+          </div>
         </div>
-      </div>
-    ),
+      );
+    },
   },
   GALLERY: {
     label: "Galeria",
@@ -304,6 +402,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
               key={i}
               type="IMAGE"
               variant="image"
+              hint="Miniatura 1:1, com cantos arredondados. Reserve 8% de cada borda."
               value={img}
               onChange={(a) => {
                 const next = [...images];
@@ -318,6 +417,7 @@ export const PRODUCT_BLOCK_REGISTRY: BlockRegistry = {
             type="IMAGE"
             variant="image"
             value={null}
+            hint="Miniatura 1:1, com cantos arredondados. Reserve 8% de cada borda."
             onChange={(a) => {
               if (a)
                 onChange({

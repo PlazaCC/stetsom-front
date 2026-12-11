@@ -1,89 +1,204 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import {
+  ANALYTICS_CONSENT_EVENT,
+  hasAnalyticsConsent,
+  recordSiteEvent,
+} from "@/lib/analytics";
+import { cva } from "class-variance-authority";
+import { Link } from "@/i18n/navigation";
 import Image from "next/image";
-import Link from "next/link";
-import { Check } from "lucide-react";
+import { GitCompareArrows } from "lucide-react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type MouseEvent,
+} from "react";
+
+type ProductCardHref = ComponentProps<typeof Link>["href"];
+
+/** Status tag pinned to the top of a product (e.g. NOVO, DESCONTINUADO). */
+export const productStatusBadgeVariants = cva(
+  "rounded-sm px-2 py-0.5 font-sans-condensed leading-tight text-white uppercase",
+  {
+    variants: {
+      tone: {
+        new: "bg-brand text-2xs font-black",
+        discontinued: "bg-neutral-500 text-[0.625rem] font-normal",
+      },
+    },
+    defaultVariants: { tone: "new" },
+  },
+);
 
 interface ProductCardProps {
+  analyticsProductId: string;
+  analyticsCategoryId?: string;
+  analyticsPosition?: number;
+  analyticsSource?: string;
+  analyticsSearchTerm?: string;
+  analyticsResultCount?: number;
   name: string;
   category: string;
   variants?: string[];
   badge?: string | null;
-  /** Visual tone of the status badge. "new" is the brand red, "discontinued" a neutral dark. */
+  /** Visual tone of the status badge. "new" is brand red, "discontinued" is neutral gray. */
   badgeTone?: "new" | "discontinued";
   img?: string;
-  href?: string;
+  href?: ProductCardHref;
   variantDirection?: "row" | "column";
-  /** When true, the entire card becomes a compare toggle instead of navigating. */
-  compareMode?: boolean;
-  isCompareSelected?: boolean;
-  compareDisabled?: boolean;
-  onCompareToggle?: () => void;
+  /**
+   * When provided, a "Comparar" button appears in the top-left corner on hover
+   * (always visible on touch devices) that opens the comparison popup instead
+   * of navigating. Only wired where a CompareProvider is present (the catalog).
+   */
+  onCompare?: () => void;
   compareLabel?: string;
-  compareSelectedLabel?: string;
 }
 
 export function ProductCard({
+  analyticsProductId,
+  analyticsCategoryId,
+  analyticsPosition,
+  analyticsSource,
+  analyticsSearchTerm,
+  analyticsResultCount,
   name,
   category,
   variants,
   badge,
   badgeTone = "new",
   img,
-  href = "/produtos",
+  href = { pathname: "/produtos" },
   variantDirection = "row",
-  compareMode = false,
-  isCompareSelected = false,
-  compareDisabled = false,
-  onCompareToggle,
+  onCompare,
   compareLabel = "Comparar",
-  compareSelectedLabel = "Selecionado",
 }: ProductCardProps) {
   const uniqueVariants = variants ? Array.from(new Set(variants)) : [];
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const impressionVisible = useRef(false);
+  const impressionTracked = useRef(false);
+  const productId = analyticsProductId;
+  const source = analyticsSource ?? (onCompare ? "catalog" : "product_list");
+  const analyticsDimensions = useMemo(
+    () => ({
+      productId,
+      source,
+      ...(analyticsCategoryId ? { categoryId: analyticsCategoryId } : {}),
+      ...(typeof analyticsPosition === "number" &&
+      Number.isInteger(analyticsPosition) &&
+      analyticsPosition > 0
+        ? { position: analyticsPosition }
+        : {}),
+    }),
+    [analyticsCategoryId, analyticsPosition, productId, source],
+  );
 
-  const cardContent = (
-    <>
+  useEffect(() => {
+    const element = cardRef.current;
+    if (!element || !productId || !("IntersectionObserver" in window)) return;
+    const recordImpression = () => {
+      if (
+        !impressionVisible.current ||
+        impressionTracked.current ||
+        !hasAnalyticsConsent()
+      ) {
+        return;
+      }
+      recordSiteEvent("product_impression", analyticsDimensions);
+      impressionTracked.current = true;
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        impressionVisible.current = Boolean(
+          entry?.isIntersecting && entry.intersectionRatio >= 0.5,
+        );
+        recordImpression();
+      },
+      { threshold: 0.5 },
+    );
+    window.addEventListener(ANALYTICS_CONSENT_EVENT, recordImpression);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener(ANALYTICS_CONSENT_EVENT, recordImpression);
+    };
+  }, [analyticsDimensions, productId]);
+
+  const handleCompare = (event: MouseEvent<HTMLButtonElement>) => {
+    // Sits inside the card's <Link>; keep it from navigating.
+    event.preventDefault();
+    event.stopPropagation();
+    onCompare?.();
+  };
+
+  return (
+    <Link
+      ref={cardRef}
+      href={href}
+      onClick={() => {
+        if (productId) {
+          recordSiteEvent("product_click", {
+            ...analyticsDimensions,
+          });
+          const term = analyticsSearchTerm?.trim();
+          if (source === "catalog" && term) {
+            recordSiteEvent("search_select", {
+              term: term.slice(0, 80),
+              productId,
+              context: "catalog",
+              resultCount: analyticsResultCount ?? 0,
+              resultPosition: analyticsPosition ?? 1,
+            });
+          }
+        }
+      }}
+      className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-white transition-all hover:border-brand hover:shadow-md"
+    >
       {/* Image area */}
-      <div className="relative flex flex-1 items-center justify-center p-4">
+      <div className="relative aspect-square w-full shrink-0">
         {img ? (
-          <div className="relative h-32.5 w-full">
-            <Image
-              src={img}
-              alt={name}
-              fill
-              sizes="160px"
-              className="object-contain"
-            />
-          </div>
+          <Image
+            src={img}
+            alt={name}
+            fill
+            sizes="(min-width: 1280px) 20vw, (min-width: 768px) 28vw, 45vw"
+            className="object-contain p-4"
+          />
         ) : (
-          <div className="h-20 w-24 rounded bg-muted" />
+          <div className="absolute inset-1/4 rounded bg-muted" />
         )}
 
-        {/* Status badge (e.g. NOVO, DESCONTINUADO) */}
-        {badge && !compareMode && (
+        {onCompare && (
+          <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-start justify-end gap-1">
+            <button
+              type="button"
+              onClick={handleCompare}
+              title={compareLabel}
+              className={cn(
+                "pointer-events-auto mr-auto flex items-center gap-1 rounded-sm bg-brand px-2 py-1 font-sans-condensed text-2xs leading-tight font-black text-white uppercase shadow-xs transition-opacity hover:bg-brand-dark",
+                "opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100",
+              )}
+            >
+              <GitCompareArrows size={12} />
+              {compareLabel}
+            </button>
+          </div>
+        )}
+        {badge && (
           <span
             className={cn(
-              "absolute top-2 left-2 rounded-sm px-2 py-0.5 font-sans-condensed text-2xs leading-tight font-black text-white uppercase",
-              badgeTone === "discontinued" ? "bg-brand-dark" : "bg-brand",
+              "absolute z-10",
+              badgeTone === "discontinued"
+                ? "bottom-2 left-2"
+                : "top-2 right-2",
+              productStatusBadgeVariants({ tone: badgeTone }),
             )}
           >
             {badge}
-          </span>
-        )}
-
-        {/* Compare badge overlay */}
-        {compareMode && (
-          <span
-            className={cn(
-              "absolute top-2 right-2 flex items-center gap-1 rounded-sm px-2 py-0.5 font-sans-condensed text-2xs leading-tight font-semibold uppercase transition-colors",
-              isCompareSelected
-                ? "bg-brand-dark text-white"
-                : compareDisabled
-                  ? "cursor-not-allowed bg-muted text-muted-foreground"
-                  : "bg-brand text-brand-dark",
-            )}
-          >
-            {isCompareSelected && <Check size={10} />}
-            {isCompareSelected ? compareSelectedLabel : compareLabel}
           </span>
         )}
       </div>
@@ -116,34 +231,6 @@ export function ProductCard({
           </div>
         )}
       </div>
-    </>
-  );
-
-  if (compareMode) {
-    return (
-      <button
-        type="button"
-        onClick={onCompareToggle}
-        disabled={compareDisabled}
-        className={cn(
-          "flex w-full cursor-pointer flex-col overflow-hidden rounded-lg border bg-white text-left transition-all",
-          isCompareSelected
-            ? "border-brand-dark ring-1 ring-brand-dark"
-            : "border-border hover:border-brand hover:shadow-md",
-          compareDisabled && "cursor-not-allowed opacity-60",
-        )}
-      >
-        {cardContent}
-      </button>
-    );
-  }
-
-  return (
-    <Link
-      href={href}
-      className="group flex flex-col overflow-hidden rounded-lg border border-border bg-white transition-all hover:border-brand hover:shadow-md"
-    >
-      {cardContent}
     </Link>
   );
 }

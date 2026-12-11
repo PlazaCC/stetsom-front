@@ -1,3 +1,5 @@
+import { adminPath } from "@/lib/admin-url";
+
 /**
  * Normalization + reserved-prefix rules for legacy manual redirect paths.
  *
@@ -8,6 +10,7 @@
 
 /** Route prefixes owned by the site — redirects must never shadow these. */
 export const RESERVED_REDIRECT_PREFIXES = [
+  "/produto",
   "/produtos",
   "/sobre",
   "/suporte",
@@ -36,7 +39,7 @@ export function normalizeRedirectPath(input: string): string {
 
   if (!raw.startsWith("/")) raw = `/${raw}`;
   raw = raw.toLowerCase();
-  if (raw.length > 1) raw = raw.replace(/\/+$/, "");
+  while (raw.length > 1 && raw.endsWith("/")) raw = raw.slice(0, -1);
 
   return raw + query;
 }
@@ -44,7 +47,7 @@ export function normalizeRedirectPath(input: string): string {
 /** Whether a (normalized) path falls under a reserved site route prefix. */
 export function isReservedRedirectPath(path: string): boolean {
   const pathname = path.split("?")[0] ?? path;
-  return RESERVED_REDIRECT_PREFIXES.some(
+  return [...RESERVED_REDIRECT_PREFIXES, adminPath].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }

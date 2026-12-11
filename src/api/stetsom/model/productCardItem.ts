@@ -13,13 +13,15 @@ export interface ProductCardItem {
   /** @nullable */
   sku: string | null;
   slug: string;
+  available_locales: string[];
   name: string;
   category: string;
   /** @nullable */
   line: string | null;
   /** @nullable */
   thumbnail_url: string | null;
-  href: string;
+  /** @nullable */
+  highlight_url: string | null;
   status: ProductCardItemStatus;
   is_discontinued: boolean;
   is_export: boolean;

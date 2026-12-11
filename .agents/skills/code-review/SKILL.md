@@ -9,6 +9,8 @@ description: Use before a release to validate the diff from develop against main
 
 Full review of current branch diff against `main`, grounded in actual file contents. No hallucination — every finding cites a file and line number.
 
+Follow `.agents/rules/sonar-workflow.md` for a read-only review. Check the existing analysis and its freshness without refreshing artifacts.
+
 **Core principle:** Read first, judge second. Every claim must be traceable to a real line in a real file.
 
 **Announce at start:** "Running code-review skill — analyzing branch `<name>` vs `main`."
@@ -94,6 +96,8 @@ Check each changed file against the rules in `.claude/rules/`:
 - `pnpm` — never `npm install` or `yarn add`
 - No comments unless WHY is non-obvious
 - No features beyond what the task requires
+- Apply i18n checks only to public-site UI; the CMS is pt-BR-only and its Portuguese
+  copy is intentional (`.claude/rules/i18n-multilanguage.md`).
 
 ---
 

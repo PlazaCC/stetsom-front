@@ -1,5 +1,5 @@
 "use client";
-
+import { adminHref } from "@/lib/admin-url";
 import { AdminLabel } from "@/app/admin/_components/crud/admin-input";
 import { useGetApiTemplates } from "@/api/stetsom";
 import { Plus } from "lucide-react";
@@ -22,7 +22,7 @@ export function CategoryTemplatesSection({
       <div className="mb-2 flex items-center justify-between">
         <AdminLabel className="mb-0">Templates</AdminLabel>
         <Link
-          href={`/admin/categorias/${categoryId}/templates/novo`}
+          href={adminHref(`/admin/templates/novo?categoryId=${categoryId}`)}
           className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-3 text-xs font-medium hover:bg-muted"
         >
           <Plus className="size-3.5" />
@@ -44,10 +44,12 @@ export function CategoryTemplatesSection({
               {template.name.pt}
             </span>
             <span className="text-xs text-muted-foreground">
-              {template.attributes.length} atributos
+              {template.groups.length} grupos ·{" "}
+              {template.groups.reduce((n, g) => n + g.attributes.length, 0)}{" "}
+              atributos
             </span>
             <Link
-              href={`/admin/categorias/${categoryId}/templates/${template.id}`}
+              href={adminHref(`/admin/templates/${template.id}`)}
               className="text-xs font-medium text-primary hover:underline"
             >
               Editar

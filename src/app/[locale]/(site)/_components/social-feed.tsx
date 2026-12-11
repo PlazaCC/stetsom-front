@@ -1,9 +1,9 @@
 "use client";
 
 import { PublicEmptyState } from "@/components/ui/public-empty-state";
-import { Link } from "@/i18n/navigation";
 import { Camera } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { Temporal } from "@js-temporal/polyfill";
 import Image from "next/image";
 import "swiper/css";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -13,23 +13,17 @@ import { SectionLabel } from "@/components/ui/section-label";
 
 type SocialPost = {
   id: string;
-  image: string;
-  permalink?: string;
-  media_type?: string;
   media_url?: string;
+  permalink?: string;
   caption?: string;
-  username?: string;
-  timestamp?: string;
   date?: string;
-  likes?: number;
-  opacity?: number;
-  href?: string;
 };
 
 export type { SocialPost };
 
 type SocialFeedSection = {
   handle: string;
+  profileImageUrl?: string;
   title: string;
   subtitle?: string;
   ctaHref: string;
@@ -39,14 +33,15 @@ type SocialFeedSection = {
 
 interface SocialFeedProps {
   section: SocialFeedSection;
+  rich?: boolean;
 }
 
-export function SocialFeed({ section }: Readonly<SocialFeedProps>) {
+export function SocialFeed({
+  section,
+  rich = false,
+}: Readonly<SocialFeedProps>) {
   const locale = useLocale();
   const t = useTranslations("SocialFeed");
-  const dateFormatter = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-  });
 
   const posts = section.posts;
 
@@ -55,17 +50,18 @@ export function SocialFeed({ section }: Readonly<SocialFeedProps>) {
       <Container>
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <SectionLabel
+            rich={rich}
             label={section.handle}
             title={section.title}
             subtitle={section.subtitle}
             className="max-w-180"
           />
-          <Link
+          <a
             href={section.ctaHref}
             className="w-fit font-sans-condensed text-base font-medium text-brand transition-colors hover:text-brand/80"
           >
             {section.ctaLabel} ›
-          </Link>
+          </a>
         </div>
         {posts.length === 0 && (
           <PublicEmptyState
@@ -82,35 +78,29 @@ export function SocialFeed({ section }: Readonly<SocialFeedProps>) {
             grabCursor
             className="social-feed-swiper w-full"
           >
-            {posts.map((post) => (
+            {posts.map((post, index) => (
               <SwiperSlide
                 key={post.id}
                 className="w-[calc(100vw-2.5rem)] max-w-62.5 sm:w-62.5"
               >
-                <Link
+                <a
                   href={post.permalink ?? "#"}
+                  data-analytics-id={`social-post-${post.id}`}
+                  data-analytics-section="social-feed"
+                  data-analytics-position={index + 1}
+                  data-analytics-impression-id={`social-post-${post.id}`}
                   className="relative flex aspect-292/356 w-full flex-col overflow-hidden"
                 >
                   {/* Background media */}
-                  {post.media_type === "VIDEO" && post.media_url ? (
-                    <video
-                      src={post.media_url}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="absolute inset-0 h-full w-full object-cover"
-                      style={{ opacity: post.opacity ?? 1 }}
-                    />
-                  ) : (
+                  {post.media_url ? (
                     <Image
-                      src={post.media_url ?? post.image}
+                      src={post.media_url}
                       alt={post.caption ?? ""}
                       fill
                       sizes="(min-width: 640px) 250px, calc(100vw - 40px)"
                       className="absolute inset-0 object-cover"
-                      style={{ opacity: post.opacity ?? 1 }}
                     />
-                  )}
+                  ) : null}
 
                   {/* Dark overlay for readability */}
                   <div className="absolute inset-0 bg-linear-to-b from-black/60 via-transparent to-black/60" />
@@ -118,18 +108,31 @@ export function SocialFeed({ section }: Readonly<SocialFeedProps>) {
                   {/* Top section: avatar + (name + date) */}
                   <div className="relative z-10 flex items-center gap-2 p-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white">
-                      @
+                      {section.profileImageUrl ? (
+                        <Image
+                          src={section.profileImageUrl}
+                          alt=""
+                          width={32}
+                          height={32}
+                          className="size-full rounded-full object-cover"
+                        />
+                      ) : (
+                        "@"
+                      )}
                     </div>
                     <div className="flex flex-col items-start">
                       <span className="font-sans-condensed text-xs font-semibold text-white">
-                        @{post.username ?? ""}
+                        {section.handle}
                       </span>
                       <time
-                        dateTime={post.timestamp ?? ""}
+                        dateTime={post.date ?? ""}
                         className="text-2xs text-white/70"
                       >
-                        {post.timestamp
-                          ? dateFormatter.format(new Date(post.timestamp))
+                        {post.date
+                          ? Temporal.PlainDate.from(post.date).toLocaleString(
+                              locale,
+                              { dateStyle: "medium" },
+                            )
                           : ""}
                       </time>
                     </div>
@@ -146,7 +149,7 @@ export function SocialFeed({ section }: Readonly<SocialFeedProps>) {
                       </span>
                     </div>
                   )}
-                </Link>
+                </a>
               </SwiperSlide>
             ))}
           </Swiper>

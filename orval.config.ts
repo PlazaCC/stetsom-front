@@ -56,6 +56,7 @@ export default defineConfig({
           "Config Public",
           "Contact",
           "FAQ Public",
+          "Downloads Public",
         ],
       },
     },
@@ -76,9 +77,6 @@ export default defineConfig({
           name: "serverOrvalClient",
         },
       },
-    },
-    hooks: {
-      afterAllFilesWrite: "prettier --write ./src/api/stetsom",
     },
   },
 });

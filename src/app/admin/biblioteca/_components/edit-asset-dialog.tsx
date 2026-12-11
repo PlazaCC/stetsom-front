@@ -1,20 +1,27 @@
 "use client";
 
 import { patchApiLibraryId } from "@/api/stetsom";
-import type { LibraryAsset } from "@/api/stetsom/model";
+import { LibraryAssetType, type LibraryAsset } from "@/api/stetsom/model";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import {
+  AdminInput as Input,
+  AdminLabel,
+  AdminSelect,
+} from "@/app/admin/_components/crud/admin-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { I18nInput } from "@/app/admin/_components/crud/i18n-input";
+import { AdminFieldError } from "@/app/admin/_components/crud/admin-field-error";
 import { useAdminToast } from "@/hooks/use-admin-toast";
+import { getApiError } from "@/lib/api/error-utils";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -23,16 +30,36 @@ import { z } from "zod";
 import { AssetRedirectsTab } from "./asset-redirects-tab";
 import { AssetTypeIcon } from "./asset-type-icon";
 import { AssetVersionsTab } from "./asset-versions-tab";
-import { assetAltText, getCurrentVersionUrl, isImageAsset } from "./lib";
+import {
+  assetAltText,
+  getCurrentVersionUrl,
+  isImageAsset,
+  isPdfShelf,
+  PDF_SHELF_OPTIONS,
+} from "./lib";
 
 // The file name is not editable: it comes from the uploaded file and shapes the
 // object key in the bucket, so a rename here would only desync the two.
+const altSchema = z
+  .object({
+    pt: z.string().trim().max(2000, "Use até 2000 caracteres."),
+    en: z.string().max(2000, "Use até 2000 caracteres.").optional(),
+    es: z.string().max(2000, "Use até 2000 caracteres.").optional(),
+  })
+  .superRefine((value, context) => {
+    if (!value.pt && (value.en || value.es)) {
+      context.addIssue({
+        code: "custom",
+        path: ["pt"],
+        message:
+          "Informe o texto em português antes de preencher outros idiomas.",
+      });
+    }
+  });
+
 const formSchema = z.object({
-  alt: z.object({
-    pt: z.string(),
-    en: z.string().optional(),
-    es: z.string().optional(),
-  }),
+  type: z.enum(LibraryAssetType),
+  alt: altSchema,
   tags: z.string(),
   redirect_paths: z.array(z.string()),
 });
@@ -57,6 +84,7 @@ export function EditAssetDialog({
   const form = useForm<FormValues>({
     resolver: standardSchemaResolver(formSchema),
     defaultValues: {
+      type: asset.type,
       alt: asset.alt ?? { pt: "" },
       tags: asset.tags.join(", "),
       redirect_paths: asset.redirect_paths ?? [],
@@ -72,6 +100,7 @@ export function EditAssetDialog({
       if (values.alt.es) alt.es = values.alt.es;
       const hasAnyAlt = Object.values(alt).some((v) => v.length > 0);
       return patchApiLibraryId(asset.id, {
+        type: values.type !== asset.type ? values.type : undefined,
         alt: hasAnyAlt ? alt : undefined,
         tags: values.tags
           .split(",")
@@ -86,7 +115,43 @@ export function EditAssetDialog({
       toast.success("Asset atualizado");
       onSaved();
     },
-    onError: (e) => toast.apiError(e, "Não foi possível salvar o asset"),
+    onError: (error) => {
+      const apiError = getApiError(error);
+      let hasFieldError = false;
+      let hasDataFieldError = false;
+      let hasRedirectPathsError = false;
+      for (const [path, message] of Object.entries(apiError.fields)) {
+        if (path === "alt.pt" || path === "alt.en" || path === "alt.es") {
+          form.setError(path, { type: "server", message });
+          hasFieldError = true;
+          hasDataFieldError = true;
+        } else if (
+          path === "type" ||
+          path === "tags" ||
+          path === "redirect_paths"
+        ) {
+          form.setError(path, { type: "server", message });
+          hasFieldError = true;
+          if (path === "redirect_paths") hasRedirectPathsError = true;
+          else hasDataFieldError = true;
+        }
+      }
+      if (hasDataFieldError) setTab("data");
+      else if (hasRedirectPathsError) setTab("redirects");
+      if (hasDataFieldError && hasRedirectPathsError) {
+        form.setError("root.serverError", {
+          type: "server",
+          message:
+            "Revise os campos indicados nas abas Dados e Redirecionamentos.",
+        });
+      } else if (!hasFieldError) {
+        form.setError("root.serverError", {
+          type: "server",
+          message: apiError.message,
+        });
+      }
+      toast.apiError(error, "Não foi possível salvar o asset");
+    },
   });
 
   const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
@@ -148,8 +213,31 @@ export function EditAssetDialog({
                   </TabsTrigger>
                 </TabsList>
 
-                <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                <DialogBody className="p-4">
+                  <AdminFieldError
+                    message={form.formState.errors.root?.serverError?.message}
+                  />
                   <TabsContent value="data" className="flex flex-col gap-4">
+                    {isPdfShelf(asset.type) && (
+                      <Field>
+                        <AdminLabel htmlFor="asset-type">Categoria</AdminLabel>
+                        <AdminSelect
+                          id="asset-type"
+                          aria-invalid={Boolean(form.formState.errors.type)}
+                          {...form.register("type")}
+                        >
+                          {PDF_SHELF_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </AdminSelect>
+                        <AdminFieldError
+                          message={form.formState.errors.type?.message}
+                        />
+                      </Field>
+                    )}
+
                     <Controller
                       control={form.control}
                       name="alt"
@@ -158,18 +246,31 @@ export function EditAssetDialog({
                           label="Texto alternativo (alt)"
                           value={field.value}
                           onChange={field.onChange}
+                          fieldPath="alt"
+                          errors={{
+                            pt: form.formState.errors.alt?.pt?.message,
+                            en: form.formState.errors.alt?.en?.message,
+                            es: form.formState.errors.alt?.es?.message,
+                          }}
+                          onClearError={(locale) =>
+                            form.clearErrors(`alt.${locale}`)
+                          }
                         />
                       )}
                     />
 
                     <Field>
-                      <FieldLabel htmlFor="asset-tags">
+                      <AdminLabel htmlFor="asset-tags">
                         Tags (separadas por vírgula)
-                      </FieldLabel>
+                      </AdminLabel>
                       <Input
                         id="asset-tags"
                         placeholder="hero, amplificador, 2024"
+                        aria-invalid={Boolean(form.formState.errors.tags)}
                         {...form.register("tags")}
+                      />
+                      <AdminFieldError
+                        message={form.formState.errors.tags?.message}
                       />
                     </Field>
                   </TabsContent>
@@ -179,6 +280,9 @@ export function EditAssetDialog({
                   </TabsContent>
 
                   <TabsContent value="redirects">
+                    <AdminFieldError
+                      message={form.formState.errors.redirect_paths?.message}
+                    />
                     <Controller
                       control={form.control}
                       name="redirect_paths"
@@ -190,7 +294,7 @@ export function EditAssetDialog({
                       )}
                     />
                   </TabsContent>
-                </div>
+                </DialogBody>
               </Tabs>
 
               <DialogFooter className="mx-0 mb-0 rounded-none">

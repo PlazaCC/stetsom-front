@@ -100,7 +100,9 @@ export function PagePreviewCanvas({
         <div
           className={cn(
             "h-full overflow-hidden bg-white",
-            device === "mobile" ? "w-[375px] rounded-md shadow-sm" : "w-full",
+            device === "mobile"
+              ? "w-[375px] max-w-full shrink-0 rounded-md shadow-sm"
+              : "w-full",
           )}
         >
           <iframe

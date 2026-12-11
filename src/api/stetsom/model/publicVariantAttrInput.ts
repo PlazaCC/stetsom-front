@@ -5,11 +5,13 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
-import type { PublicVariantAttrInputAttributeType } from "./publicVariantAttrInputAttributeType";
 
 export interface PublicVariantAttrInput {
   attribute_id: string;
   attribute_name?: string;
+  /** @nullable */
+  group_id: string | null;
+  group_name?: string;
   value: string;
   description?: string;
   /**
@@ -18,5 +20,4 @@ export interface PublicVariantAttrInput {
    */
   order: number;
   highlighted?: boolean;
-  attribute_type?: PublicVariantAttrInputAttributeType;
 }

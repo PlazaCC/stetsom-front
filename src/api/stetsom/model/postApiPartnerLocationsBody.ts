@@ -5,6 +5,7 @@
  * API documentation for Stetsom
  * OpenAPI spec version: 1.0.0
  */
+import type { PostApiPartnerLocationsBodyCountryCode } from "./postApiPartnerLocationsBodyCountryCode";
 import type { PostApiPartnerLocationsBodyType } from "./postApiPartnerLocationsBodyType";
 
 export type PostApiPartnerLocationsBody = {
@@ -14,6 +15,7 @@ export type PostApiPartnerLocationsBody = {
    * @maxLength 200
    */
   name: string;
+  country_code: PostApiPartnerLocationsBodyCountryCode;
   /**
    * @minLength 1
    * @maxLength 500
@@ -25,15 +27,15 @@ export type PostApiPartnerLocationsBody = {
    */
   city: string;
   /**
-   * @minLength 2
-   * @maxLength 2
+   * @maxLength 100
+   * @nullable
    */
-  state: string;
+  state?: string | null;
   /**
-   * @minLength 8
-   * @maxLength 9
+   * @maxLength 30
+   * @nullable
    */
-  zip: string;
+  zip?: string | null;
   /** @nullable */
   lat?: number | null;
   /** @nullable */

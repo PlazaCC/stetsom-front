@@ -6,7 +6,7 @@ description: 'Use when regenerating or querying the graphify knowledge graph, or
 
 ## Overview
 
-Graphify builds a codebase knowledge graph in `graphify-out/` (`graph.json`, `graph.html`, `GRAPH_REPORT.md`). PreToolUse hooks in `.claude/settings.json` enforce graphify-first queries before grep/find/read on source files — see "PreToolUse Hook Enforcement" below.
+Graphify can help orient work in unfamiliar areas. Treat its graph as optional, generated context: source code and tests remain authoritative. Check the manifest/report date before relying on it.
 
 **Stetsom Front specific:**
 - **God nodes:** `cn()` (41 edges), `Button()` (7 edges), `buttonVariants` (6 edges)
@@ -14,9 +14,10 @@ Graphify builds a codebase knowledge graph in `graphify-out/` (`graph.json`, `gr
 
 ## How to Use
 
-1. **Codebase orientation** — read `GRAPH_REPORT.md` first, identify the relevant community, check its god nodes.
-2. **Impact analysis** — find the target symbol in `graph.json`, check its edges; high-degree targets are ripple-effect risks.
-3. **Finding hidden dependencies** — check the "Surprising Connections" / INFERRED edges before refactoring.
+1. Check `graphify-out/manifest.json` and `GRAPH_REPORT.md` to confirm the graph is present and recent. This repo has frequent CMS and site changes, so a report that predates recent structural edits should be treated as stale.
+2. **Codebase orientation** — when the graph is recent, read `GRAPH_REPORT.md` first, identify the relevant community, and query the relevant symbols.
+3. **Impact analysis** — find the target symbol in `graph.json`, check its edges; high-degree targets are ripple-effect risks.
+4. **Finding hidden dependencies** — check the "Surprising Connections" / INFERRED edges before refactoring.
 
 ```bash
 graphify query "<question>"       # scoped subgraph
@@ -35,48 +36,43 @@ graphify path "<A>" "<B>"
 |---|---|---|---|
 | Claude Code CLI | Yes | Yes (`/graphify` skill or `graphify . --update`) | PreToolUse hooks in `.claude/settings.json` apply to all its tool calls |
 | VSCode Copilot Chat | Yes — reads `graph.json` / `GRAPH_REPORT.md` directly | No — ask Claude Code CLI to rebuild | Skills/rules auto-discovered from `.agents/skills/`, `.agents/rules/` |
-| Codex | Same as VSCode Copilot Chat | No | Depends on `multi_agent = true` in `~/.codex/config.toml`; use `AGENTS.md` for guidance |
+| Codex | Same as VSCode Copilot Chat | Yes when the local `graphify` CLI is installed; otherwise read the graph artifacts directly | Use `AGENTS.md` for guidance; multi-agent configuration is unrelated to graph queries |
 
-## PreToolUse Hook Enforcement
+## Optional Navigation Hint
 
 `.claude/settings.json` wires two PreToolUse hooks for Claude Code CLI:
 - **Bash matcher** — fires on commands containing `grep`, `rg`, `find`, `fd`, `ack`, `ag`
 - **Read/Glob matcher** — fires on reads/globs of source-like paths (`.ts`, `.js`, `.md`, etc.)
 
-Both inject additional context nudging toward `graphify query` first when `graphify-out/graph.json` exists. Include the same instruction in subagent prompts that explore code:
-
-```markdown
-Before using grep, run: `graphify query "<your question>"`
-```
+The hooks may suggest `graphify query` when the graph exists. They are advisory only: use source files directly when the graph or CLI is unavailable, stale, or unhelpful. Do not require a query for routine edits, test development, or focused searches.
 
 ## Regenerating the Graph
 
-Primary path, in Claude Code CLI:
+Primary path, in Claude Code CLI when `/graphify` is available:
 
 ```bash
 /graphify
 ```
 
-Under the hood (also runnable directly in a Claude Code CLI terminal):
+The AST-only build is local and does not use an LLM. Do not use the deep/semantic backend for routine coverage work. Under the hood (also runnable directly in a terminal with the CLI installed):
 
 ```bash
-graphify install --project
-graphify .
+graphify update .
 ```
 
-Recommended after: adding or removing 5+ source files, major refactor or modularization pass, before a full design-fidelity-audit.
+Recommended after: adding/removing 5+ source files, a major refactor, or before a substantial coverage tranche in an unfamiliar area. Do not rebuild the graph after each test or small edit.
 
-**Why graphify-first:** code extraction (AST via tree-sitter) is fast and needs no API key. Semantic extraction (INFERRED edges) needs an LLM call but is prioritized over plain AST edges — it captures business relationships grep can't see.
+AST extraction is local and needs no API key. Avoid semantic/LLM extraction for ordinary implementation and coverage work.
 
 ## If graphify-out Is Missing or Stale
 
-- **Missing** — Claude Code should rebuild with `/graphify`; VSCode Copilot / Codex should ask Claude Code to rebuild, or ask the user.
-- **Stale** — Claude Code should rebuild with `graphify . --update`; VSCode Copilot / Codex should notify the user with the last-run date and recommend a rebuild.
+- **Missing** — use source and tests; rebuild only when graph navigation would materially help.
+- **Stale** — use source and tests; rebuild after meaningful structural changes when the CLI is available.
 
 ## Performance Notes
 
 - AST extraction is fast. Semantic (INFERRED edge) extraction depends on the configured LLM backend and is slower.
-- `graphify-out/cache/ast/` holds parsed ASTs for incremental builds — commit it to speed up subsequent runs.
+- Keep generated cache artifacts out of version control unless the repository intentionally tracks them.
 
 ## Resources
 

@@ -10,8 +10,27 @@ import {
   getGetApiLibraryQueryKey,
   postApiLibraryIdVersions,
 } from "@/api/stetsom";
+import { fetchWithSessionRefresh } from "@/lib/api/session-refresh";
+import {
+  CMS_ALLOWED_MIME_TYPES,
+  CMS_UPLOAD_MAX_SIZES,
+} from "@/lib/cms/constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+
+const SESSION_EXPIRED_MESSAGE = "Sua sessão expirou. Faça login novamente.";
+
+/** Message for a failed /api/upload* response. The upstream 401 text ("Token
+ *  inválido ou ausente") is not meant for editors, so it is replaced. */
+async function readUploadError(res: Response, fallback: string) {
+  if (res.status === 401) return SESSION_EXPIRED_MESSAGE;
+  try {
+    const err = (await res.json()) as { error?: { message?: string } };
+    return err.error?.message ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 export type UploadStage =
   | "idle"
@@ -32,32 +51,19 @@ export type UploadEntry = {
   previewUrl?: string;
 };
 
+export type LibraryUploadItem = {
+  file: File;
+  type?: LibraryAssetType;
+};
+
 /** Object URL for image files (for an optimistic preview); `undefined` otherwise. */
 function makePreviewUrl(file: File): string | undefined {
   return file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
 }
 
-const ALLOWED_MIMES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/svg+xml",
-  "video/mp4",
-  "video/webm",
-  "application/pdf",
-  "model/gltf-binary",
-  "model/gltf+json",
-  "application/zip",
-  "application/x-zip-compressed",
-  // Documents — the "Outros" shelf. Must mirror ALLOWED_MIME_TYPES in the API.
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "text/plain",
-  "text/csv",
-]);
+const ALLOWED_MIMES = new Set<string>(
+  Object.values(CMS_ALLOWED_MIME_TYPES).flat(),
+);
 
 /** Canonical MIME by file extension. Browsers are inconsistent for these
  *  binary types — `.glb`/`.gltf`/`.zip` are often left empty or reported with
@@ -125,6 +131,31 @@ export function useLibraryUpload() {
     );
   }
 
+  function validateFile(entryId: string, file: File): string | undefined {
+    const mimeType = resolveMimeType(file);
+    if (!ALLOWED_MIMES.has(mimeType)) {
+      patch(entryId, {
+        status: "error",
+        error: `Tipo "${mimeType}" não permitido.`,
+      });
+      return undefined;
+    }
+
+    const mimeGroup = Object.entries(CMS_ALLOWED_MIME_TYPES).find(([, mimes]) =>
+      (mimes as readonly string[]).includes(mimeType),
+    )?.[0] as keyof typeof CMS_UPLOAD_MAX_SIZES | undefined;
+    const maxSize = mimeGroup ? CMS_UPLOAD_MAX_SIZES[mimeGroup] : undefined;
+    if (maxSize !== undefined && file.size > maxSize) {
+      patch(entryId, {
+        status: "error",
+        error: `Arquivo acima do limite de ${maxSize / 1048576} MB.`,
+      });
+      return undefined;
+    }
+
+    return mimeType;
+  }
+
   /** Steps 1–2 of the upload flow: presign + PUT to storage. Shared by the
    *  "create asset" and "add version" paths. */
   async function presignAndPut(
@@ -136,7 +167,7 @@ export function useLibraryUpload() {
   }> {
     patch(id, { status: "presigning", progress: 10 });
 
-    const presignRes = await fetch("/api/upload", {
+    const presignRes = await fetchWithSessionRefresh("/api/upload", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -148,17 +179,12 @@ export function useLibraryUpload() {
     });
 
     if (!presignRes.ok) {
-      let errorMessage: string;
-      try {
-        const err = (await presignRes.json()) as {
-          error?: { message?: string };
-        };
-        errorMessage =
-          err.error?.message ?? `Presign falhou (${presignRes.status})`;
-      } catch {
-        errorMessage = `Presign falhou (${presignRes.status})`;
-      }
-      throw new Error(errorMessage);
+      throw new Error(
+        await readUploadError(
+          presignRes,
+          `Presign falhou (${presignRes.status})`,
+        ),
+      );
     }
 
     const presign = (await presignRes.json()) as UploadPresignResponse;
@@ -191,14 +217,8 @@ export function useLibraryUpload() {
   ): Promise<boolean> {
     const { id } = entry;
 
-    const mimeType = resolveMimeType(file);
-    if (!ALLOWED_MIMES.has(mimeType)) {
-      patch(id, {
-        status: "error",
-        error: `Tipo "${mimeType}" não permitido.`,
-      });
-      return false;
-    }
+    const mimeType = validateFile(id, file);
+    if (!mimeType) return false;
 
     try {
       const { presign, dims } = await presignAndPut(id, file);
@@ -213,25 +233,22 @@ export function useLibraryUpload() {
         ...(dims ?? {}),
       };
 
-      const completeRes = await fetch("/api/upload/complete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(completeBody),
-      });
+      const completeRes = await fetchWithSessionRefresh(
+        "/api/upload/complete",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(completeBody),
+        },
+      );
 
       if (!completeRes.ok) {
-        let errorMessage: string;
-        try {
-          const err = (await completeRes.json()) as {
-            error?: { message?: string };
-          };
-          errorMessage =
-            err.error?.message ??
-            `Registro na biblioteca falhou (${completeRes.status})`;
-        } catch {
-          errorMessage = `Registro na biblioteca falhou (${completeRes.status})`;
-        }
-        throw new Error(errorMessage);
+        throw new Error(
+          await readUploadError(
+            completeRes,
+            `Registro na biblioteca falhou (${completeRes.status})`,
+          ),
+        );
       }
 
       const { asset } = (await completeRes.json()) as { asset: LibraryAsset };
@@ -256,14 +273,8 @@ export function useLibraryUpload() {
   ): Promise<boolean> {
     const { id } = entry;
 
-    const mimeType = resolveMimeType(file);
-    if (!ALLOWED_MIMES.has(mimeType)) {
-      patch(id, {
-        status: "error",
-        error: `Tipo "${mimeType}" não permitido.`,
-      });
-      return false;
-    }
+    const mimeType = validateFile(id, file);
+    if (!mimeType) return false;
 
     try {
       const { presign, dims } = await presignAndPut(id, file);
@@ -287,10 +298,10 @@ export function useLibraryUpload() {
     }
   }
 
-  async function upload(files: File[], type?: LibraryAssetType): Promise<void> {
-    if (files.length === 0) return;
+  function uploadItems(items: LibraryUploadItem[]): UploadEntry[] {
+    if (items.length === 0) return [];
 
-    const newEntries: UploadEntry[] = files.map((file) => ({
+    const newEntries: UploadEntry[] = items.map(({ file }) => ({
       id: generateId(),
       fileName: file.name,
       status: "idle" as UploadStage,
@@ -305,27 +316,33 @@ export function useLibraryUpload() {
     let idx = 0;
 
     let anySuccess = false;
-    const workers = new Array(Math.min(CONCURRENCY, files.length))
+    const workers = new Array(Math.min(CONCURRENCY, items.length))
       .fill(0)
       .map(async () => {
         while (true) {
           const i = idx++;
-          if (i >= files.length) return false;
-          const file = files[i];
+          if (i >= items.length) return false;
+          const item = items[i];
           const entry = newEntries[i];
-          if (!file || !entry) continue;
+          if (!item || !entry) continue;
           // Await each file processing to keep per-file error handling linear
-          const success = await processFile(entry, file, type);
+          const success = await processFile(entry, item.file, item.type);
           if (success) anySuccess = true;
         }
       });
 
-    await Promise.all(workers);
-    if (anySuccess) {
-      void queryClient.invalidateQueries({
-        queryKey: getGetApiLibraryQueryKey(),
-      });
-    }
+    void Promise.all(workers).then(() => {
+      if (anySuccess) {
+        void queryClient.invalidateQueries({
+          queryKey: getGetApiLibraryQueryKey(),
+        });
+      }
+    });
+    return newEntries;
+  }
+
+  function upload(files: File[], type?: LibraryAssetType): void {
+    uploadItems(files.map((file) => ({ file, type })));
   }
 
   /** Upload a new version for an existing asset and refresh the library. */
@@ -378,6 +395,7 @@ export function useLibraryUpload() {
 
   return {
     upload,
+    uploadItems,
     uploadVersion,
     entries,
     isUploading,

@@ -8,18 +8,40 @@ import {
   useState,
 } from "react";
 import { useSearchParams } from "next/navigation";
+import type { ProductCardItem } from "@/api/stetsom/model";
+import { recordSiteEvent } from "@/lib/analytics";
 
-export type CompareMode = "idle" | "selecting" | "comparing";
+/** Minimal product shape the compare flow needs to seed a column. */
+export type ComparePreview = Pick<
+  ProductCardItem,
+  "id" | "slug" | "name" | "category" | "thumbnail_url"
+>;
+
+export type CompareMode = "idle" | "comparing";
+
+/** Index of a comparison column (0 = left, 1 = right). */
+export type CompareSlotIndex = 0 | 1;
 
 export interface CompareContextValue {
   mode: CompareMode;
-  selectedSlugs: string[];
-  selectedCategory: string | null;
-  enterCompareMode: (preselectSlug?: string) => void;
-  exitCompareMode: () => void;
-  selectProduct: (slug: string) => void;
-  removeProduct: (slug: string) => void;
-  isProductSelected: (slug: string) => boolean;
+  /**
+   * The two comparison columns, as product slugs. `null` means the column is
+   * empty and should render its embedded same-category selector instead.
+   */
+  slots: [string | null, string | null];
+  /** Filter sidebar open state (shared across the catalog chrome). */
+  sidebarOpen: boolean;
+  setSidebarOpen: (open: boolean) => void;
+  /** Open the comparison popup seeded with `product` in the first column. */
+  openCompare: (product: ComparePreview) => void;
+  /** Open the comparison popup with both product columns empty. */
+  openCompareEmpty: () => void;
+  /** Close the popup and reset both columns. */
+  closeCompare: () => void;
+  /** Put a product into a column (fills an empty slot or replaces a filled one). */
+  setSlot: (index: CompareSlotIndex, product: ComparePreview) => void;
+  /** Empty a column, re-opening its embedded selector. */
+  clearSlot: (index: CompareSlotIndex) => void;
 }
 
 const CompareContext = createContext<CompareContextValue | null>(null);
@@ -35,84 +57,91 @@ export function useCompareContext(): CompareContextValue {
 export function CompareProvider({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
 
-  // URL bridge: initialize state synchronously from URL params so there's no
-  // flash of the "idle" UI when deep-linking from the product detail page.
-  const initialSlug = searchParams.get("first_comparation_product_slug");
-  const initialCategory = searchParams.get("category");
+  // URL bridge: deep-link from the product detail page ("Comparar" button)
+  // arrives with ?first_comparation_product_slug=<slug>. Seed the first column
+  // synchronously so the popup opens straight into comparison, with no flash of
+  // the idle catalog. The column fetches its own details from the slug.
+  const [initialSlug] = useState(() =>
+    searchParams.get("first_comparation_product_slug"),
+  );
 
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mode, setMode] = useState<CompareMode>(
-    initialSlug ? "selecting" : "idle",
+    initialSlug ? "comparing" : "idle",
   );
-  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(
-    initialSlug ? [initialSlug] : [],
-  );
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(
-    initialCategory ?? null,
+  const [slots, setSlots] = useState<[string | null, string | null]>(
+    initialSlug ? [initialSlug, null] : [null, null],
   );
 
-  const enterCompareMode = useCallback((preselectSlug?: string) => {
-    setSelectedSlugs(preselectSlug ? [preselectSlug] : []);
-    setSelectedCategory(null);
-    setMode("selecting");
+  const openCompare = useCallback((product: ComparePreview) => {
+    recordSiteEvent("compare", { context: "open", productId: product.id });
+    setSlots([product.slug, null]);
+    setMode("comparing");
   }, []);
 
-  const exitCompareMode = useCallback(() => {
+  const openCompareEmpty = useCallback(() => {
+    recordSiteEvent("compare", { context: "open_empty" });
+    setSlots([null, null]);
+    setMode("comparing");
+  }, []);
+
+  const closeCompare = useCallback(() => {
     setMode("idle");
-    setSelectedSlugs([]);
-    setSelectedCategory(null);
+    setSlots([null, null]);
   }, []);
 
-  const selectProduct = useCallback(
-    (slug: string) => {
-      if (selectedSlugs.includes(slug)) {
-        // Deselect
-        const next = selectedSlugs.filter((s) => s !== slug);
-        setSelectedSlugs(next);
-        if (next.length === 0) {
-          setSelectedCategory(null);
-        }
-        return;
-      }
-      if (selectedSlugs.length >= 2) return;
-      const next = [...selectedSlugs, slug];
-      setSelectedSlugs(next);
-      if (next.length === 2) {
-        setMode("comparing");
-      }
+  const setSlot = useCallback(
+    (index: CompareSlotIndex, product: ComparePreview) => {
+      recordSiteEvent("compare", {
+        context: "add",
+        productId: product.id,
+        comparisonSize: index + 1,
+      });
+      setSlots((prev) => {
+        const next: [string | null, string | null] = [...prev];
+        next[index] = product.slug;
+        // Guard against the same product occupying both columns.
+        const other = (1 - index) as CompareSlotIndex;
+        if (next[other] === product.slug) next[other] = null;
+        return next;
+      });
     },
-    [selectedSlugs],
+    [],
   );
 
-  const removeProduct = useCallback((slug: string) => {
-    setSelectedSlugs((prev) => prev.filter((s) => s !== slug));
-    setMode("selecting");
+  const clearSlot = useCallback((index: CompareSlotIndex) => {
+    recordSiteEvent("compare", {
+      context: "remove",
+      comparisonSize: index + 1,
+    });
+    setSlots((prev) => {
+      const next: [string | null, string | null] = [...prev];
+      next[index] = null;
+      return next;
+    });
   }, []);
-
-  const isProductSelected = useCallback(
-    (slug: string) => selectedSlugs.includes(slug),
-    [selectedSlugs],
-  );
 
   const value = useMemo<CompareContextValue>(
     () => ({
       mode,
-      selectedSlugs,
-      selectedCategory,
-      enterCompareMode,
-      exitCompareMode,
-      selectProduct,
-      removeProduct,
-      isProductSelected,
+      slots,
+      sidebarOpen,
+      setSidebarOpen,
+      openCompare,
+      openCompareEmpty,
+      closeCompare,
+      setSlot,
+      clearSlot,
     }),
     [
       mode,
-      selectedSlugs,
-      selectedCategory,
-      enterCompareMode,
-      exitCompareMode,
-      selectProduct,
-      removeProduct,
-      isProductSelected,
+      slots,
+      sidebarOpen,
+      openCompare,
+      openCompareEmpty,
+      closeCompare,
+      setSlot,
+      clearSlot,
     ],
   );
 

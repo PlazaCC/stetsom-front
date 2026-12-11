@@ -7,7 +7,7 @@
  */
 
 /**
- * Logo variant for dark backgrounds, by locale
+ * Shared dark logo used over light backgrounds; legacy locale values are stored in the pt/en/es shape
  */
 export type PatchApiConfigBodyLogoWhite = {
   /** @maxLength 2000 */

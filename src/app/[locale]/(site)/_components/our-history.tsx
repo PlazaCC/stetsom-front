@@ -32,6 +32,7 @@ export function OurHistory({ section }: Readonly<OurHistoryProps>) {
         </div>
         <div className="px-5 py-10 sm:px-8 sm:py-12">
           <SectionLabel
+            rich
             label={section.label}
             title={section.title}
             subtitle={section.subtitle}
@@ -40,6 +41,8 @@ export function OurHistory({ section }: Readonly<OurHistoryProps>) {
           <CTAButton
             href={section.ctaHref}
             label={section.ctaLabel}
+            analyticsId="history-cta"
+            analyticsSection="history"
             variant="brand"
             size="sm"
             className="mt-4"
@@ -49,8 +52,8 @@ export function OurHistory({ section }: Readonly<OurHistoryProps>) {
 
       {/* Desktop: image flush-left (no left padding), content padded right */}
       <div className="hidden lg:flex lg:min-h-132">
-        <div className="mx-auto flex">
-          <div className="relative w-182.75 shrink-0 self-stretch overflow-hidden">
+        <div className="mx-auto flex w-full max-w-360">
+          <div className="relative w-182.75 min-w-0 self-stretch overflow-hidden">
             <Image
               src={section.image}
               alt={section.imageAlt}
@@ -62,6 +65,7 @@ export function OurHistory({ section }: Readonly<OurHistoryProps>) {
           <div className="flex flex-1 items-center py-16 pr-42.5 pl-22.75">
             <div className="w-full max-w-122">
               <SectionLabel
+                rich
                 label={section.label}
                 title={section.title}
                 subtitle={section.subtitle}
@@ -70,6 +74,8 @@ export function OurHistory({ section }: Readonly<OurHistoryProps>) {
               <CTAButton
                 href={section.ctaHref}
                 label={section.ctaLabel}
+                analyticsId="history-cta"
+                analyticsSection="history"
                 variant="brand"
                 size="sm"
                 className="mt-5"

@@ -8,11 +8,14 @@
  */
 
 import { AdminPanel } from "@/app/admin/_components/admin-panel";
+import { AdminEmptyState } from "@/app/admin/_components/crud/admin-empty-state";
+import { AdminFormSkeleton } from "@/app/admin/_components/crud/admin-skeletons";
 import {
   AdminDataTable,
   type AdminTableColumn,
 } from "@/app/admin/_components/crud/admin-data-table";
 import {
+  AdminInput as Input,
   AdminLabel,
   AdminTextarea,
 } from "@/app/admin/_components/crud/admin-input";
@@ -20,7 +23,6 @@ import {
   AdminRowAction,
   AdminRowActions,
 } from "@/app/admin/_components/crud/admin-row-actions";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -159,7 +161,7 @@ export default function StyleguidePage() {
       </Section>
 
       <Section title="Cores">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {COLOR_TOKENS.map((t) => (
             <div key={t.name} className="space-y-1.5">
               <div
@@ -234,6 +236,24 @@ export default function StyleguidePage() {
             keyExtractor={(row) => row.id}
             emptyTitle="Nenhum registro"
           />
+        </div>
+      </Section>
+
+      <Section title="Carregamento e estados vazios">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="min-w-0">
+            <p className="mb-3 text-xs font-medium text-muted-foreground">
+              Skeleton de formulário
+            </p>
+            <AdminFormSkeleton sections={1} />
+          </div>
+          <div className="min-w-0 rounded-card border border-border bg-card">
+            <AdminEmptyState
+              title="Nenhum registro encontrado"
+              description="Ajuste os filtros ou cadastre o primeiro registro."
+              action={<CmsButton size="sm">Cadastrar registro</CmsButton>}
+            />
+          </div>
         </div>
       </Section>
     </div>

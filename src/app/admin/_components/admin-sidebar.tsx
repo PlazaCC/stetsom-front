@@ -1,67 +1,18 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { adminHref, internalAdminPath } from "@/lib/admin-url";
+import { useGetApiAuthMe } from "@/api/stetsom";
 import { useRouter } from "next/navigation";
-import {
-  Archive,
-  BarChart2,
-  Building2,
-  ChevronDown,
-  Clock,
-  FileText,
-  Home,
-  Image,
-  LayoutGrid,
-  LayoutTemplate,
-  ListChecks,
-  LogOut,
-  Mail,
-  Package,
-  Settings,
-  Tags,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { BarChart2, ChevronDown, ExternalLink, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-
-interface NavLeaf {
-  href: string;
-  label: string;
-  icon?: LucideIcon;
-  exact?: boolean;
-}
-
-interface NavNode extends NavLeaf {
-  children?: NavLeaf[];
-}
-
-const MAIN_NAV: NavNode[] = [
-  { href: "/admin", label: "Home", icon: Home, exact: true },
-  {
-    href: "/admin/produtos",
-    label: "Catálogo",
-    icon: LayoutGrid,
-    children: [
-      { href: "/admin/produtos", label: "Produtos", icon: Package },
-      { href: "/admin/categorias", label: "Categorias", icon: Tags },
-      { href: "/admin/templates", label: "Templates", icon: LayoutTemplate },
-      { href: "/admin/atributos", label: "Atributos", icon: ListChecks },
-    ],
-  },
-  { href: "/admin/paginas", label: "Páginas", icon: FileText },
-  { href: "/admin/biblioteca", label: "Biblioteca", icon: Archive },
-  { href: "/admin/banners", label: "Banners", icon: Image },
-  { href: "/admin/parceiros", label: "Parceiros", icon: Building2 },
-];
-
-const BOTTOM_NAV: NavNode[] = [
-  { href: "/admin/usuarios", label: "Usuários", icon: Users },
-  { href: "/admin/historico", label: "Histórico", icon: Clock },
-  { href: "/admin/mensagens", label: "Central de contato", icon: Mail },
-  { href: "/admin/configuracoes", label: "Opções", icon: Settings },
-];
+import {
+  getAuthorizedNavigation,
+  type NavLeaf,
+  type NavNode,
+} from "./admin-navigation";
 
 function isItemActive(pathname: string, href: string, exact?: boolean) {
   return exact ? pathname === href : pathname.startsWith(href);
@@ -78,16 +29,20 @@ function NavLink({
   onClose?: () => void;
 }) {
   const pathname = usePathname();
-  const active = isItemActive(pathname, item.href, item.exact);
+  const active = isItemActive(
+    internalAdminPath(pathname),
+    item.href,
+    item.exact,
+  );
   const Icon = item.icon;
 
   return (
     <Link
-      href={item.href}
+      href={adminHref(item.href)}
       onClick={onClose}
       className={cn(
         "flex items-center gap-2 rounded-md py-2 text-sm font-medium transition-colors",
-        indented ? "pr-2 pl-9" : "px-2",
+        indented ? "pr-2 pl-6" : "px-2",
         active
           ? "bg-cms-primary-subtle text-cms-primary"
           : "text-foreground/70 hover:bg-muted hover:text-foreground",
@@ -99,19 +54,28 @@ function NavLink({
   );
 }
 
-function NavGroup({ node, onClose }: { node: NavNode; onClose?: () => void }) {
+function NavGroup({
+  node,
+  onClose,
+  open,
+  onToggle,
+}: {
+  node: NavNode;
+  onClose?: () => void;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const pathname = usePathname();
   const Icon = node.icon;
+  const internalPathname = internalAdminPath(pathname);
   const childActive = node.children!.some((c) =>
-    isItemActive(pathname, c.href, c.exact),
+    isItemActive(internalPathname, c.href, c.exact),
   );
-  const [open, setOpen] = useState(childActive);
-
   return (
     <li>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={onToggle}
         aria-expanded={open}
         className={cn(
           "flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium transition-colors",
@@ -145,15 +109,25 @@ function NavGroup({ node, onClose }: { node: NavNode; onClose?: () => void }) {
 function NavItems({
   items,
   onClose,
+  openGroupHref,
+  onToggleGroup,
 }: {
   items: NavNode[];
   onClose?: () => void;
+  openGroupHref: string | null;
+  onToggleGroup: (href: string) => void;
 }) {
   return (
     <ul className="space-y-0.5">
       {items.map((item) =>
         item.children ? (
-          <NavGroup key={item.href} node={item} onClose={onClose} />
+          <NavGroup
+            key={item.href}
+            node={item}
+            onClose={onClose}
+            open={openGroupHref === item.href}
+            onToggle={() => onToggleGroup(item.href)}
+          />
         ) : (
           <li key={item.href}>
             <NavLink item={item} onClose={onClose} />
@@ -172,17 +146,43 @@ export function AdminSidebar({
   onClose?: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const currentUser = useGetApiAuthMe();
+  const navigation = getAuthorizedNavigation(currentUser.data?.role);
+  const allNodes = [...navigation.main, ...navigation.bottom];
+  const internalPathname = internalAdminPath(pathname);
+  const activeGroupHref =
+    allNodes.find((node) =>
+      node.children?.some((child) =>
+        isItemActive(internalPathname, child.href, child.exact),
+      ),
+    )?.href ?? null;
+  const [groupOverride, setGroupOverride] = useState<{
+    pathname: string;
+    href: string | null;
+  } | null>(null);
+  const openGroupHref =
+    groupOverride?.pathname === pathname ? groupOverride.href : activeGroupHref;
+
+  function toggleGroup(href: string) {
+    setGroupOverride({
+      pathname,
+      href: openGroupHref === href ? null : href,
+    });
+  }
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
+    router.push(adminHref("/admin/login"));
   }
 
   return (
     <>
       {/* Scrim para mobile */}
       {open && (
-        <div
+        <button
+          type="button"
+          aria-label="Fechar menu"
           className="fixed inset-0 z-40 bg-cms-overlay lg:hidden"
           onClick={onClose}
         />
@@ -209,11 +209,31 @@ export function AdminSidebar({
           <p className="mb-2 px-2 text-xs font-medium text-foreground/50">
             Funções
           </p>
-          <NavItems items={MAIN_NAV} onClose={onClose} />
+          <NavItems
+            items={navigation.main}
+            onClose={onClose}
+            openGroupHref={openGroupHref}
+            onToggleGroup={toggleGroup}
+          />
         </nav>
 
         <div className="border-t border-border px-2 py-2">
-          <NavItems items={BOTTOM_NAV} onClose={onClose} />
+          <NavItems
+            items={navigation.bottom}
+            onClose={onClose}
+            openGroupHref={openGroupHref}
+            onToggleGroup={toggleGroup}
+          />
+          <Link
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onClose}
+            className="mt-1 flex items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ExternalLink className="size-4 shrink-0" />
+            Abrir site
+          </Link>
           <button
             type="button"
             onClick={handleLogout}

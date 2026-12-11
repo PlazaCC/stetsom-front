@@ -6,7 +6,9 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   globalIgnores([
+    '.sonar-local/**',
     '.next/**',
+    'coverage/**',
     'out/**',
     'build/**',
     'next-env.d.ts',

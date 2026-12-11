@@ -11,8 +11,8 @@ import type { PostApiCategoriesIdLinesBodySlug } from "./postApiCategoriesIdLine
 export type PostApiCategoriesIdLinesBody = {
   name: PostApiCategoriesIdLinesBodyName;
   slug: PostApiCategoriesIdLinesBodySlug;
-  icon_library_id?: string;
   /**
+   * Zero-based position within the category
    * @minimum -9007199254740991
    * @maximum 9007199254740991
    */

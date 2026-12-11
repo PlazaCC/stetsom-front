@@ -1,7 +1,10 @@
 "use client";
 
+import { RichText } from "@/components/editor/block-text/rich-text";
+
 import { Container } from "@/components/ui/container";
 import { Progress } from "@/components/ui/progress";
+import { recordSiteEvent } from "@/lib/analytics";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -13,11 +16,17 @@ import {
 
 interface TimelineCarouselProps {
   events: TimelineCarouselEvent[];
+  label?: string;
+  title?: string;
+  description?: string;
   initialActiveIndex?: number;
 }
 
 export function TimelineCarousel({
   events,
+  label,
+  title,
+  description,
   initialActiveIndex = 0,
 }: TimelineCarouselProps) {
   const t = useTranslations("About");
@@ -162,38 +171,22 @@ export function TimelineCarousel({
               <div className="flex items-center gap-2">
                 <span className="inline-block h-px w-6 bg-brand" />
                 <span className="font-sans-condensed text-base font-normal text-brand uppercase">
-                  {t("timelineLabel")}
+                  {label}
                 </span>
               </div>
-              <h2 className="font-sans-condensed text-display-sm leading-none font-black text-white">
-                {t("timelineTitle")}
-              </h2>
+              <RichText
+                headingLevel={2}
+                className="font-sans-condensed text-display-sm leading-none font-black text-white"
+                content={title}
+              />
             </div>
 
-            {/* Right: description + nav */}
+            {/* Right: description */}
             <div className="flex flex-col gap-4 md:items-end lg:justify-center">
-              <p className="max-w-83.75 text-sm leading-normal text-text-subtle-dark">
-                {t("timelineDescription")}
-              </p>
-
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={handlePrevious}
-                  disabled={activeIndex === 0}
-                  className="flex h-9 w-9 items-center justify-center rounded-md border border-[#323232] bg-[#1B1B1B] transition-colors hover:border-brand hover:bg-brand disabled:cursor-not-allowed disabled:opacity-30"
-                  aria-label={t("timelinePrevious")}
-                >
-                  <ChevronLeft size={18} className="text-[#828282]" />
-                </button>
-                <button
-                  onClick={handleNext}
-                  disabled={activeIndex === totalEvents - 1}
-                  className="flex h-9 w-9 items-center justify-center rounded-md border border-[#323232] bg-[#1B1B1B] transition-colors hover:border-brand hover:bg-brand disabled:cursor-not-allowed disabled:opacity-30"
-                  aria-label={t("timelineNext")}
-                >
-                  <ChevronRight size={18} className="text-[#828282]" />
-                </button>
-              </div>
+              <RichText
+                className="max-w-83.75 text-sm leading-normal text-text-subtle-dark"
+                content={description}
+              />
             </div>
           </div>
 
@@ -221,6 +214,9 @@ export function TimelineCarousel({
                     return (
                       <motion.div
                         key={event.id ?? index}
+                        data-analytics-impression-id={`history-${event.id ?? event.year}`}
+                        data-analytics-section="history-timeline"
+                        data-analytics-position={index + 1}
                         className="shrink-0"
                         animate={{
                           width: isActive ? cardActiveW : cardInactiveW,
@@ -235,7 +231,15 @@ export function TimelineCarousel({
                         <TimelineCarouselCard
                           event={event}
                           isActive={isActive}
-                          onClick={() => goTo(index)}
+                          onClick={() => {
+                            recordSiteEvent("content_click", {
+                              elementId: `history-${event.id ?? event.year}`,
+                              section: "history-timeline",
+                              source: "history-timeline",
+                              position: index + 1,
+                            });
+                            goTo(index);
+                          }}
                         />
                       </motion.div>
                     );
@@ -245,15 +249,35 @@ export function TimelineCarousel({
             </div>
           </div>
 
-          {/* Progress bar */}
-          {totalEvents > 1 && (
-            <Progress
-              value={(activeIndex / (totalEvents - 1)) * 100}
-              className="flex-col items-stretch gap-0 px-3.75"
-              trackClassName="h-0.5 rounded-none bg-[#616161]"
-              indicatorClassName="bg-brand"
-            />
-          )}
+          {/* Progress and navigation */}
+          <div className="flex flex-col items-center gap-6 px-3.75 lg:flex-row lg:gap-16">
+            {totalEvents > 1 && (
+              <Progress
+                value={(activeIndex / (totalEvents - 1)) * 100}
+                className="w-full flex-col items-stretch gap-0 lg:flex-1"
+                trackClassName="h-0.5 rounded-none bg-[#616161]"
+                indicatorClassName="bg-brand"
+              />
+            )}
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handlePrevious}
+                disabled={activeIndex === 0}
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-[#323232] bg-[#1B1B1B] transition-colors hover:border-brand hover:bg-brand disabled:cursor-not-allowed disabled:opacity-30"
+                aria-label={t("timelinePrevious")}
+              >
+                <ChevronLeft size={18} className="text-[#828282]" />
+              </button>
+              <button
+                onClick={handleNext}
+                disabled={activeIndex === totalEvents - 1}
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-[#323232] bg-[#1B1B1B] transition-colors hover:border-brand hover:bg-brand disabled:cursor-not-allowed disabled:opacity-30"
+                aria-label={t("timelineNext")}
+              >
+                <ChevronRight size={18} className="text-[#828282]" />
+              </button>
+            </div>
+          </div>
         </div>
       </Container>
     </section>

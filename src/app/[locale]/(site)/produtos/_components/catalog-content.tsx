@@ -6,18 +6,20 @@ import type {
 } from "@/api/stetsom/model";
 import { Container } from "@/components/ui/container";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
+import { recordSiteEvent } from "@/lib/analytics";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CatalogHero } from "./catalog-hero";
+import {
+  CatalogLinesGrid,
+  type CatalogLineCardData,
+} from "./catalog-lines-grid";
 import { CatalogCategoryBar } from "./catalog-category-bar";
-import { CatalogMobileActions } from "./catalog-mobile-actions";
+import { CatalogActions } from "./catalog-actions";
 import { CatalogMobileFilterSheet } from "./catalog-mobile-filter-sheet";
 import { CatalogProductsList } from "./catalog-products-list";
 import { CatalogSidebar } from "./catalog-sidebar";
-import {
-  CompareProvider,
-  useCompareContext,
-} from "./product-compare/compare-provider";
+import { useCompareContext } from "./product-compare/compare-provider";
 import { CompareModal } from "./product-compare/compare-modal";
 
 interface CategoryOption {
@@ -25,8 +27,6 @@ interface CategoryOption {
   slug: string;
   iconUrl?: string | null;
 }
-
-const SEARCH_DEBOUNCE_MS = 400;
 
 function toCategoryOptions(
   categories: CategoryOption[],
@@ -38,9 +38,23 @@ function toCategoryOptions(
 interface CatalogContentProps {
   categories: PublicCategory[];
   catalog: ProductCatalogResponse;
+  analyticsContentId?: string;
+  /**
+   * Line cards for the intermediate category step (a category chosen, no line
+   * selected). When present the page renders the category's lines as cards
+   * instead of a product grid; `null`/absent on the Novidades and line views.
+   */
+  lineCards?: {
+    lines: CatalogLineCardData[];
+  } | null;
 }
 
-function CatalogContentInner({ categories, catalog }: CatalogContentProps) {
+function CatalogContentInner({
+  categories,
+  catalog,
+  analyticsContentId,
+  lineCards = null,
+}: CatalogContentProps) {
   const t = useTranslations("Catalog");
 
   const {
@@ -49,36 +63,34 @@ function CatalogContentInner({ categories, catalog }: CatalogContentProps) {
     search,
     sort,
     page,
-    sidebarOpen,
     showDiscontinued,
     showExport,
+    showAll,
     setActiveCategory,
     setActiveLine,
-    setSearch,
+    setShowAll,
     setSort,
     setPage,
-    setSidebarOpen,
     setShowDiscontinued,
     setShowExport,
     clearFilters,
   } = useCatalogFilters();
 
-  // Local input mirrors the URL `q`, debounced before pushing to the URL so a
-  // server re-fetch does not fire on every keystroke. When the URL `q` changes
-  // externally (clear filters, back navigation) we re-sync during render —
-  // React's recommended pattern instead of setState-in-effect.
-  const [searchInput, setSearchInput] = useState(search);
-  const [syncedSearch, setSyncedSearch] = useState(search);
-  if (search !== syncedSearch) {
-    setSyncedSearch(search);
-    setSearchInput(search);
-  }
+  const [isDesktop, setIsDesktop] = useState(false);
 
+  // The desktop drawer and the mobile bottom sheet are both portaled `Sheet`s
+  // bound to the same `sidebarOpen` state. Rendering both at once would open
+  // two overlapping drawers, and CSS breakpoint classes can't toggle portaled
+  // content — so the active drawer must be selected in JS. `min-width: 1024px`
+  // mirrors Tailwind's `lg` breakpoint used by the action bars below.
   useEffect(() => {
-    if (searchInput === search) return;
-    const id = setTimeout(() => setSearch(searchInput), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(id);
-  }, [searchInput, search, setSearch]);
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    const updateViewport = () => setIsDesktop(mediaQuery.matches);
+
+    updateViewport();
+    mediaQuery.addEventListener("change", updateViewport);
+    return () => mediaQuery.removeEventListener("change", updateViewport);
+  }, []);
 
   const categoryItems: CategoryOption[] = useMemo(
     () =>
@@ -117,83 +129,141 @@ function CatalogContentInner({ categories, catalog }: CatalogContentProps) {
     );
   }, [categories, activeCategorySlug]);
 
-  const productCards = catalog.items;
-  const hasActiveFilters =
-    activeCategory !== "todos" ||
-    activeLine !== "todas" ||
-    Boolean(search) ||
-    !showDiscontinued ||
-    showExport;
-  const isCatalogEmpty = catalog.total === 0 && !hasActiveFilters;
+  const { sidebarOpen, setSidebarOpen, openCompareEmpty } = useCompareContext();
+  const productCards = catalog?.items ?? [];
+  const lastEmptyCombination = useRef<string | null>(null);
+  const measuredSearch = useRef<string | null>(null);
 
-  // Build a slug → ProductCardItem lookup map for the compare modal
-  const catalogMap = useMemo(() => {
-    const map = new Map<string, (typeof productCards)[number]>();
-    for (const p of productCards) {
-      map.set(p.slug, p);
-    }
-    return map;
-  }, [productCards]);
-
-  // Compare context
-  const { mode, selectedSlugs } = useCompareContext();
-  const prevSelectedRef = useRef<string[]>([]);
-
-  // When first product is selected in compare mode, auto-filter by its category
   useEffect(() => {
-    if (mode !== "selecting") return;
-    const prev = prevSelectedRef.current;
-    const curr = selectedSlugs;
-
-    // A product was added (first one)
-    if (curr.length === 1 && prev.length === 0) {
-      const product = catalogMap.get(curr[0]);
-      if (product) {
-        // Find the category slug from the categories list by name
-        const catSlug = categories.find(
-          (c) => c.name === product.category,
-        )?.slug;
-        if (catSlug && catSlug !== activeCategory) {
-          setActiveCategory(catSlug);
-        }
-      }
+    const normalizedSearch = search.trim();
+    if (!normalizedSearch) {
+      measuredSearch.current = null;
+      return;
     }
+    if (
+      measuredSearch.current === normalizedSearch ||
+      !Number.isFinite(catalog.total)
+    )
+      return;
+    const timer = setTimeout(() => {
+      measuredSearch.current = normalizedSearch;
+      recordSiteEvent("search", { resultCount: catalog.total });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [catalog.total, search]);
+  const hasSearch = Boolean(search.trim());
+  const activeFilterCount = [
+    activeCategory !== "todos",
+    activeLine !== "todas",
+    showDiscontinued !== hasSearch,
+    showExport,
+  ].filter(Boolean).length;
+  const isCatalogEmpty =
+    catalog?.total === 0 && !hasSearch && !activeFilterCount;
+  // Etapa intermediária da taxonomia: categoria escolhida sem linha selecionada
+  // mostra as linhas da categoria em cards (em vez do grid de produtos). Com
+  // busca ou filtros ligados, vai direto aos produtos — mesma regra da página.
+  const hasLines = categories.some(
+    ({ slug, lines }) => slug === activeCategorySlug && lines.length > 0,
+  );
+  const isLineCardsView =
+    Boolean(lineCards?.lines.length) &&
+    activeCategory !== "todos" &&
+    activeLine === "todas" &&
+    !showAll &&
+    !search &&
+    !showDiscontinued &&
+    !showExport;
 
-    // All products removed — reset category
-    if (curr.length === 0 && prev.length > 0) {
-      if (activeCategory !== "todos") {
-        setActiveCategory("todos");
-      }
+  const activeCategoryRecord = categories.find(
+    (category) => category.slug === activeCategory,
+  );
+  const activeLineRecord = activeCategoryRecord?.lines.find(
+    (line) => line.slug === activeLine,
+  );
+
+  useEffect(() => {
+    if (catalog.total > 0 || (!search.trim() && activeFilterCount === 0)) {
+      lastEmptyCombination.current = null;
+      return;
     }
+    if (isLineCardsView) return;
 
-    prevSelectedRef.current = curr;
+    const combination = JSON.stringify([
+      activeCategory,
+      activeLine,
+      search.trim(),
+      sort,
+      showDiscontinued,
+      showExport,
+    ]);
+    if (lastEmptyCombination.current === combination) return;
+    lastEmptyCombination.current = combination;
+
+    recordSiteEvent("catalog_filter", {
+      filter: "results",
+      filterAction: "apply",
+      context: "catalog",
+      resultCount: 0,
+      outcome: "no_results",
+      ...(activeCategoryRecord ? { categoryId: activeCategoryRecord.id } : {}),
+      ...(activeLineRecord ? { lineId: activeLineRecord.line_id } : {}),
+    });
   }, [
-    selectedSlugs,
-    mode,
-    catalogMap,
-    categories,
     activeCategory,
-    setActiveCategory,
+    activeCategoryRecord,
+    activeFilterCount,
+    activeLine,
+    activeLineRecord,
+    catalog.total,
+    isLineCardsView,
+    search,
+    showDiscontinued,
+    showExport,
+    sort,
   ]);
 
+  const changeSidebarOpen = (open: boolean) => {
+    setSidebarOpen(open);
+    if (!open) {
+      requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLButtonElement>("[data-catalog-filter-trigger]")
+          ?.focus();
+      });
+    }
+  };
+
   return (
-    <div>
-      <CatalogHero totalProducts={catalog.total} />
+    <div
+      data-analytics-content-id={analyticsContentId}
+      data-analytics-category-id={activeCategoryRecord?.id}
+      data-analytics-line-id={activeLineRecord?.line_id}
+    >
+      <CatalogHero
+        totalProducts={catalog.total}
+        totalLines={isLineCardsView ? lineCards?.lines.length : undefined}
+      />
 
       <CatalogCategoryBar
         categories={categoryOptions}
         activeCategory={activeCategory}
         onCategoryChange={setActiveCategory}
-        disabled={isCatalogEmpty}
+        // Category navigation must remain available even when the
+        // product query is empty or temporarily fails. The category
+        // endpoint is the source of truth for this control.
+        disabled={categories.length === 0}
       />
 
       <section className="bg-white pt-6 pb-12">
         <Container>
+          {/* Filters stay available on the line step too, so the search can be
+              refined at every level of the taxonomy. */}
           <div className="flex gap-9">
-            {!isCatalogEmpty && (
+            {isDesktop && (
               <CatalogSidebar
-                search={searchInput}
-                onSearchChange={setSearchInput}
+                open={sidebarOpen}
+                onOpenChange={changeSidebarOpen}
                 activeCategory={activeCategory}
                 onCategoryChange={setActiveCategory}
                 activeLine={activeLine}
@@ -211,18 +281,21 @@ function CatalogContentInner({ categories, catalog }: CatalogContentProps) {
             )}
 
             <div className="min-w-0 flex-1">
-              {!isCatalogEmpty && (
-                <CatalogMobileActions
-                  onToggleFilters={() => setSidebarOpen(true)}
-                />
-              )}
+              <CatalogActions
+                filtersOpen={sidebarOpen}
+                activeFilterCount={activeFilterCount}
+                onToggleFilters={() => setSidebarOpen(true)}
+                onOpenCompare={openCompareEmpty}
+                hasCategory={hasLines}
+                showAll={showAll}
+                onShowAll={() => setShowAll(true)}
+                onBackToLines={() => setShowAll(false)}
+              />
 
-              {!isCatalogEmpty && (
+              {!isDesktop && (
                 <CatalogMobileFilterSheet
                   open={sidebarOpen}
-                  onOpenChange={setSidebarOpen}
-                  search={searchInput}
-                  onSearchChange={setSearchInput}
+                  onOpenChange={changeSidebarOpen}
                   activeCategory={activeCategory}
                   onCategoryChange={setActiveCategory}
                   activeLine={activeLine}
@@ -239,28 +312,47 @@ function CatalogContentInner({ categories, catalog }: CatalogContentProps) {
                 />
               )}
 
-              <CatalogProductsList
-                products={productCards}
-                currentPage={page}
-                totalPages={catalog.totalPages}
-                onPageChange={setPage}
-                isCatalogEmpty={isCatalogEmpty}
-              />
+              {isLineCardsView ? (
+                <CatalogLinesGrid
+                  lines={lineCards?.lines ?? []}
+                  onSelectLine={setActiveLine}
+                />
+              ) : (
+                <CatalogProductsList
+                  products={productCards}
+                  currentPage={page}
+                  categoryId={activeCategoryRecord?.id}
+                  positionOffset={
+                    (page - 1) * (catalog?.pageSize ?? productCards.length)
+                  }
+                  searchTerm={search.trim() || undefined}
+                  resultCount={catalog?.total ?? 0}
+                  totalPages={catalog?.totalPages ?? 0}
+                  onPageChange={setPage}
+                  isCatalogEmpty={isCatalogEmpty}
+                />
+              )}
             </div>
           </div>
         </Container>
       </section>
 
       {/* Compare modal overlay */}
-      <CompareModal catalogMap={catalogMap} />
+      <CompareModal />
     </div>
   );
 }
 
-export function CatalogContent({ categories, catalog }: CatalogContentProps) {
+export function CatalogContent({
+  categories,
+  catalog,
+  lineCards = null,
+}: CatalogContentProps) {
   return (
-    <CompareProvider>
-      <CatalogContentInner categories={categories} catalog={catalog} />
-    </CompareProvider>
+    <CatalogContentInner
+      categories={categories}
+      catalog={catalog}
+      lineCards={lineCards}
+    />
   );
 }

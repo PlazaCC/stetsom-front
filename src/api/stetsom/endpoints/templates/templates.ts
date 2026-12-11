@@ -49,7 +49,7 @@ export const getGetApiTemplatesQueryKey = (params?: GetApiTemplatesParams) => {
 
 export const getGetApiTemplatesQueryOptions = <
   TData = Awaited<ReturnType<typeof getApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params?: GetApiTemplatesParams,
   options?: {
@@ -80,11 +80,11 @@ export const getGetApiTemplatesQueryOptions = <
 export type GetApiTemplatesQueryResult = NonNullable<
   Awaited<ReturnType<typeof getApiTemplates>>
 >;
-export type GetApiTemplatesQueryError = unknown;
+export type GetApiTemplatesQueryError = ApiErrorPayload;
 
 export function useGetApiTemplates<
   TData = Awaited<ReturnType<typeof getApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params: undefined | GetApiTemplatesParams,
   options: {
@@ -110,7 +110,7 @@ export function useGetApiTemplates<
 };
 export function useGetApiTemplates<
   TData = Awaited<ReturnType<typeof getApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params?: GetApiTemplatesParams,
   options?: {
@@ -136,7 +136,7 @@ export function useGetApiTemplates<
 };
 export function useGetApiTemplates<
   TData = Awaited<ReturnType<typeof getApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params?: GetApiTemplatesParams,
   options?: {
@@ -158,7 +158,7 @@ export function useGetApiTemplates<
 
 export function useGetApiTemplates<
   TData = Awaited<ReturnType<typeof getApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   params?: GetApiTemplatesParams,
   options?: {
@@ -208,7 +208,7 @@ export const getPostApiTemplatesQueryKey = (
 
 export const getPostApiTemplatesQueryOptions = <
   TData = Awaited<ReturnType<typeof postApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   postApiTemplatesBody: PostApiTemplatesBody,
   options?: {
@@ -240,11 +240,11 @@ export const getPostApiTemplatesQueryOptions = <
 export type PostApiTemplatesQueryResult = NonNullable<
   Awaited<ReturnType<typeof postApiTemplates>>
 >;
-export type PostApiTemplatesQueryError = unknown;
+export type PostApiTemplatesQueryError = ApiErrorPayload;
 
 export function usePostApiTemplates<
   TData = Awaited<ReturnType<typeof postApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   postApiTemplatesBody: PostApiTemplatesBody,
   options: {
@@ -270,7 +270,7 @@ export function usePostApiTemplates<
 };
 export function usePostApiTemplates<
   TData = Awaited<ReturnType<typeof postApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   postApiTemplatesBody: PostApiTemplatesBody,
   options?: {
@@ -296,7 +296,7 @@ export function usePostApiTemplates<
 };
 export function usePostApiTemplates<
   TData = Awaited<ReturnType<typeof postApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   postApiTemplatesBody: PostApiTemplatesBody,
   options?: {
@@ -318,7 +318,7 @@ export function usePostApiTemplates<
 
 export function usePostApiTemplates<
   TData = Awaited<ReturnType<typeof postApiTemplates>>,
-  TError = unknown,
+  TError = ApiErrorPayload,
 >(
   postApiTemplatesBody: PostApiTemplatesBody,
   options?: {

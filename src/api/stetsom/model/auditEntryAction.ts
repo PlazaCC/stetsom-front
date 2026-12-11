@@ -16,4 +16,6 @@ export const AuditEntryAction = {
   LOGIN: "LOGIN",
   LOGOUT: "LOGOUT",
   PUBLISH: "PUBLISH",
+  DOWNLOAD: "DOWNLOAD",
+  EXPORT: "EXPORT",
 } as const;
