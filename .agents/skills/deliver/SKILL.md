@@ -72,7 +72,7 @@ Once the preview is approved:
 
 1. Merge the release PR
 2. Vercel deploys `main` to production
-3. `sync-develop.yml` auto-fast-forwards `develop` to `main`
+3. Check the `sync-develop.yml` run. If the branches have diverged, the fast-forward fails. Report the sync status with the release result.
 
 ### Step 6 — Report Done
 
@@ -95,4 +95,4 @@ Announce delivery complete:
 
 **Chains:** implement on `develop` → `/code-review` → `/release`
 **Optional pre-step:** `/refine-design` (if task has design pass flag)
-**After merge:** Vercel deploys production + sync-develop fast-forwards develop
+**After merge:** Verify the production deploy and the branch sync separately.

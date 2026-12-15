@@ -7,7 +7,7 @@ description: Opens a release pull request from develop into main after local val
 
 ## Purpose
 
-Open a pull request from `develop` into `main`. Merging it deploys production and fast-forwards `develop` to `main`.
+Open a pull request from `develop` into `main` and validate the Vercel preview before merging.
 
 Use this skill when `develop` is ready for production or when a release preview is needed.
 
@@ -79,7 +79,7 @@ gh pr create \
 ## After Merge
 
 1. Vercel deploys `main` to production.
-2. `sync-develop.yml` fast-forwards `develop` to `main`.
+2. `sync-develop.yml` attempts to fast-forward `develop` to `main`. Check the run before reporting the branches as synchronized. If they have diverged, Git rejects the push.
 
 The `main` ruleset must require the pull request, `build-and-lint`, and the Vercel deployment before merge.
 

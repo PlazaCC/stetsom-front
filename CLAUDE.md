@@ -91,7 +91,7 @@ Git Flow conventions are documented in `CONTRIBUTING.md`. Quick summary:
 
 - **`develop`** — active development, commit directly here (trunk-based)
 - **`main`** — production, only receives merges from `develop` or hotfix PRs; protected — requires the `build-and-lint` CI check to pass before merge
-- **Release:** `/release` opens a PR `develop`→`main`; merge triggers Vercel deploy + auto-sync
+- **Release.** `/release` opens a PR from `develop` to `main`. After merge, Vercel deploys and `sync-develop.yml` attempts to fast-forward `develop`. Check the sync result because divergent branches can block the push.
 - **Before releasing:** `/code-review` diffs `develop` against `main` to validate the release candidate — run it from `develop`, never from `main`
 
 ## Skills

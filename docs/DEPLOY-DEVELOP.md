@@ -13,13 +13,18 @@ Branch-specific variables in **Settings → Environment Variables**:
 
 | Variable | Scope | Value |
 |---|---|---|
-| `CMS_API_BASE_URL` | Preview / `develop` | Develop API endpoint |
-| `ADMIN_SLUG` | Preview / `develop` | `painel-web` |
-| `CMS_BFF_SECRET` | Preview / `develop` | Same private value as the develop API |
-| `USE_MOCK_DATA` | Preview / `develop` | `0` |
-| `STORAGE_PUBLIC_HOSTNAME` | Preview / `develop` | `stetsom-api-develop.s3.sa-east-1.amazonaws.com` |
-| `JWT_ACCESS_SECRET` | Preview / `develop` | Same as the develop API |
-| `JWT_REFRESH_SECRET` | Preview / `develop` | Same as the develop API |
+| `CMS_API_BASE_URL` | Preview and Production | HTTPS URL of the matching API, without a path |
+| `ADMIN_SLUG` | Preview and Production | `painel-web` by default. Match the path in the API's `CMS_PUBLIC_URL`. |
+| `CMS_BFF_SECRET`, `JWT_ACCESS_SECRET` | Preview and Production | Copy the same private values from the matching API. |
+| `USE_MOCK_DATA` | Preview and Production | `0` |
+| `STORAGE_PUBLIC_HOSTNAME` | Preview and Production | Hostname of the matching media bucket, for example `<bucket>.s3.<region>.amazonaws.com`. |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Public site URL for metadata. The default is `https://stetsom.com.br`. |
+| `NEXT_PUBLIC_APP_VERSION` | Optional | Version label in the CMS sidebar. |
+| `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional, Production only | Set up the frontend project through the Sentry integration. |
+
+[Vercel environment variables](https://vercel.com/docs/environment-variables) ·
+[S3 hostnames](https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html) ·
+[Sentry integration](https://docs.sentry.io/integrations/deployment/vercel/)
 
 The current site is
 [stetsom-develop.vercel.app](https://stetsom-develop.vercel.app). It is
@@ -37,8 +42,22 @@ setup-code procedure are documented in `stetsom-api/docs/DEPLOY-DEVELOP.md`.
 Set `CMS_API_BASE_URL` in the Vercel Preview configuration for `develop` to the
 develop API's HTTPS hostname. Provision DNS and TLS on the API host before
 enabling CMS traffic.
-Enable automatic exposure of Vercel system environment variables so the BFF
-can use the client IP verified by Vercel.
+Enable **Automatically expose System Environment Variables** so the BFF can
+identify Vercel and use its verified client IP.
+[Vercel system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables)
+
+### Optional staging
+
+For a repository that uses `homolog`, scope the staging API URL, bucket
+hostname, and matching secrets to Preview for `homolog`. These values apply
+only to that branch and take precedence over matching Preview defaults.
+If other branches need working previews, configure suitable Preview defaults
+without a branch filter. Keep `main` on Vercel Production.
+[Vercel Preview variables](https://vercel.com/docs/environment-variables#preview-environment-variables)
+
+Test CMS login and media before promoting to `main`.
+Update the pull request branch filter in `ci.yml`. If the team uses the
+fast-forward in `sync-develop.yml`, update its branch filter and push target.
 
 ## Pull Request Preview
 
@@ -61,9 +80,9 @@ pnpm install
 pnpm dev
 ```
 
-Set `CMS_API_BASE_URL` and matching JWT secrets to use a real API locally. Set
-`USE_MOCK_DATA=1` only when explicitly working offline. The mock provider is a
-temporary fallback and must stay contract-compatible.
+Set `CMS_API_BASE_URL` and the matching `JWT_ACCESS_SECRET` to use a real API
+locally. Set `USE_MOCK_DATA=1` to use the offline mock handlers. Their responses
+must follow the API contract.
 
 Local development defaults to `/painel-web`; no `ADMIN_SLUG` or
 `CMS_BFF_SECRET` entry is needed in `.env.local`. The API also supplies local
@@ -92,10 +111,11 @@ no products, banners, partners, templates, attributes, or library assets.
 
 ### CMS Login Does Not Work
 
-Confirm the frontend JWT secrets exactly match `/srv/stetsom-api/.env.develop`.
-For a database with no users, generate a one-time setup code on the API host
-with `docker exec -it stetsom-api-develop /nodejs/bin/node node_modules/tsx/dist/cli.mjs src/cli/cms-setup-code.ts`, then create the
-login redirects to the setup screen while the installation is eligible. Open
+Confirm that `JWT_ACCESS_SECRET` and `CMS_BFF_SECRET` match the values in
+`/srv/stetsom-api/.env`. For a new database, generate a one-time setup code on
+the API host with
+`docker exec -it stetsom-api-develop /nodejs/bin/node node_modules/tsx/dist/cli.mjs src/cli/cms-setup-code.ts`.
+The login redirects to the setup screen while the installation is eligible. Open
 `https://stetsom-develop.vercel.app/painel-web/setup`, enter the printed code,
 and create the first administrator. If no valid code exists yet, generate one
 with `docker exec -it stetsom-api-develop /nodejs/bin/node node_modules/tsx/dist/cli.mjs src/cli/cms-setup-code.ts`, then choose **Verificar novamente**. Locally, run
@@ -109,18 +129,15 @@ The SMTP health check verifies connection, TLS, and authentication but does not
 send a message. Local development uses Mailpit by default. To verify delivery,
 use **Esqueci minha senha** for a local active account and inspect Mailpit at
 `http://localhost:8025`. To test a different provider locally, set its SMTP
-values in the API `.env` and restart the API; password-recovery and test emails
-then use that provider. For Mailtrap live sending, messages can reach real
-inboxes. See the API setup guide for the Mailtrap values and Mailpit CA details.
+values in the API `.env` and restart the API. Password recovery and test emails
+then use that provider. See the API setup guide for Mailpit CA details.
 
-### Develop Password Recovery Email
+### Staging Password Recovery Email
 
-The hosted develop API sends test messages to the Mailtrap Email Sandbox.
-Trigger **Esqueci minha senha** for an active account and inspect the message in
-the configured Mailtrap sandbox; sandbox messages are not delivered to real
-inboxes. SMTP credentials are configured only on the API host. See the
-[API develop guide](../../stetsom-api/docs/DEPLOY-DEVELOP.md#environment) for
-the SMTP settings.
+Hosted staging and production use the same SMTP settings. Both send real email.
+Trigger **Esqueci minha senha** for an authorized test account. Check its inbox
+for the recovery message. Configure SMTP credentials only on the API host.
+See the **SMTP** section in `stetsom-api/docs/DEPLOY.md`.
 
 ### Images Fail to Load
 

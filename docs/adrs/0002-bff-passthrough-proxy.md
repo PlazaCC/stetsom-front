@@ -23,6 +23,9 @@ The browser never calls stetsom-api directly. Server-rendered pages call stetsom
 
 ## Consequences
 
-`ALLOWED_ORIGINS`/CORS on stetsom-api does not gate whether data loads on the site. CORS is a restriction the browser enforces on cross-origin calls, and the browser only ever talks to this app's own domain in this flow. Restricting `ALLOWED_ORIGINS` on the API is still good defense-in-depth, but it is not what makes data appear on the site. If pages load without data, the cause is `CMS_API_BASE_URL` or the JWT secrets, not CORS.
+Page data calls reach the API from the frontend server. If a page loads without
+data, check `CMS_API_BASE_URL`, `USE_MOCK_DATA`, API availability, and the
+upstream response and logs. For authenticated requests returning `401` or
+`403`, also check the CMS session, user permissions, and JWT configuration.
 
 The one exception is file upload. The admin panel requests a presigned URL through an internal route, then the browser issues the `PUT` directly to the S3 bucket. That is the only direct browser-to-third-party call in the system, and it is why CORS must be configured on the S3 bucket, not on stetsom-api.

@@ -129,13 +129,14 @@ Navigation links, `useRouter`, and `usePathname` must be imported from `@/i18n/n
 > **Offline fallback:** Develop and PR previews use the dedicated API. Mock mode
 > exists only for local work without API access and must remain contract-compatible.
 
-Set `USE_MOCK_DATA=1` in `.env.local` to serve GET requests from local fixtures without a running API. Mutations return `{ _mock: true }`.
+Set `USE_MOCK_DATA=1` in `.env.local` for offline work. The server Orval
+client and the BFF share the dispatcher in `src/lib/mock/handlers/index.ts`.
+It resolves reads through registered handlers or fixtures in
+`src/lib/mock/data.json`. Mock writes do not persist.
 
-- Fixtures: `src/lib/mock/*.ts`, consumed by `src/lib/api/providers/mock-provider.ts`
-- Mock payloads conform to Orval-generated types from `@/api/stetsom/model`
-- Refresh: `pnpm mock:dump` (requires real API credentials in `.env.local`)
-
-The mock provider is active by default when `CMS_API_BASE_URL` is unset (local dev without backend).
+Use `pnpm mock:dump` to refresh fixtures from the API. Include credentials to
+capture authenticated CMS endpoints. See [ADR 0004](adrs/0004-mock-fixtures-provider-pattern.md)
+for the dispatch contract.
 
 ---
 
@@ -169,6 +170,6 @@ Architectural rationale is recorded as ADRs in `docs/adrs/`:
 | [0001](adrs/0001-orval-generated-api-client.md) | Orval-generated API client |
 | [0002](adrs/0002-bff-passthrough-proxy.md) | BFF passthrough proxy |
 | [0003](adrs/0003-server-components-by-default.md) | Server Components by default |
-| [0004](adrs/0004-mock-fixtures-provider-pattern.md) | Mock fixtures via provider pattern |
+| [0004](adrs/0004-mock-fixtures-provider-pattern.md) | Mock fixtures and shared dispatch |
 | [0005](adrs/0005-sentry-without-replay-or-profiling.md) | Sentry without Session Replay or Profiling |
 | [0006](adrs/0006-scoped-css-per-block-instance.md) | Scoped CSS per block instance |

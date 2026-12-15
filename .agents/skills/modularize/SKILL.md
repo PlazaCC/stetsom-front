@@ -103,7 +103,6 @@ Verify: ProductGrid still renders correctly at /produtos; no prop type errors.
 
 ## References
 
-- [Component Architecture](./.claude/rules/component-architecture.md)
-- [Code Conventions](./.claude/rules/code-conventions.md)
-- [Tailwind v4](./.claude/rules/tailwind.md)
-- [LLM Context Changelog](./.claude/rules/llm-owned-context-json.md)
+- [Component Architecture](../../rules/component-architecture.md)
+- [Code Conventions](../../rules/code-conventions.md)
+- [Tailwind v4](../../rules/tailwind.md)
