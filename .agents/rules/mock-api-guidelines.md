@@ -1,5 +1,5 @@
 ---
-description: 'Use when maintaining the offline local mock fallback. Mocks are auto-fallback when CMS_API_BASE_URL is unset and must stay contract-compatible.'
+description: 'Use when maintaining offline fixtures and mock handlers enabled by USE_MOCK_DATA. Keep their payloads aligned with the Orval contract.'
 applyTo: 'src/lib/mock/**/*'
 ---
 
@@ -11,20 +11,14 @@ Develop and PR previews use the dedicated API. Maintain this fallback only for
 offline local work and contract verification; do not add mock-only features or
 expand its surface.
 
-## Two Patterns Coexist
+## Activation and callers
 
-| Pattern | Used for | Type source |
-|---|---|---|
-| Mock provider (`createMockCmsProvider`) | Public site RSC pages (no auth needed) | Orval models in `src/api/stetsom/model/` |
-| Orval React Query hooks + BFF | Admin/CMS client components | Orval models in `src/api/stetsom/model/` |
-
-Both patterns share the same Orval-generated types as their contract.
-
-## Mock Fallback (public site)
-
-- Active when `CMS_API_BASE_URL` is unset (default for local dev without backend)
-- Fixtures: `src/lib/mock/*.ts` → consumed by `src/lib/api/providers/mock-provider.ts`
-- Mock payloads must conform to Orval-generated types — import from `@/api/stetsom/model`
+- Enable offline mode with `USE_MOCK_DATA=1` in `.env.local`. With
+  mock mode off, an unset `CMS_API_BASE_URL` defaults API calls to
+  `http://localhost:3333`.
+- The server Orval client (`src/api/stetsom/orval-server.ts`) and the BFF
+  (`src/app/api/bff/[...path]/route.ts`) use the same mock dispatcher.
+- Keep payloads aligned with the Orval-generated types in `@/api/stetsom/model`.
 
 ## Data Quality Rules
 

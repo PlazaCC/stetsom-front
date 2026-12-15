@@ -44,31 +44,12 @@ const name = product.name[key] ?? product.name.pt  // always fall back to pt
 
 Mock data with I18nString fields must use `{ pt: '...', en?: '...', es?: '...' }` (never `pt-BR` as key).
 
-## Locale Threading (public site / provider pattern)
+## Locale Threading
 
-```
-[locale] page param → server.ts (tryGetLocale)
-  → provider-contract.ts (locale?: string)
-    → mock-provider / remote-provider
-      → *-i18n.ts helpers
-```
-
-- API routes have no next-intl context — read locale from `?locale=xx` query param
-- Orval React Query hooks: include locale in `queryKey` so data re-fetches on locale switch
-
-## Mock Localization Structure
-
-```
-src/lib/mock/
-  *.ts          → base data in pt (source of truth)
-  *-i18n.ts     → get*ForLocale(locale?) with en/es variants
-```
-
-- `mock-provider.ts` always calls `-i18n` functions, never raw arrays for user-visible data
-- Product badges: translate (`LANÇAMENTO` → `NEW`/`LANZAMIENTO`)
-- Product names (brand names like "ST-4000EQ") are not translated
-- Slugs and IDs are never translated
-- Public endpoint values use flat strings (backend resolves locale); CMS endpoints use `I18nString`
+- Public pages pass the API locale from `src/i18n/locale.ts` to the generated server Orval calls.
+- Route handlers receive locale through the request. Keep locale in the React Query key for localized data.
+- Localized strings in public mock fixtures keep the values captured by `pnpm mock:dump`. CMS fixtures preserve `I18nString` fields.
+- Translate product badges such as `LANÇAMENTO` in the UI. Preserve product names, global product slugs, and IDs across locales.
 
 ## Message Namespaces
 

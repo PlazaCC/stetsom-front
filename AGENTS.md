@@ -59,7 +59,9 @@ Use focused tests during implementation and apply the repository’s Sonar quali
 
 **Cycle:** `/brainstorm` → implement on `develop` → `/release` (PR develop→main) → preview → merge.
 
-All development happens directly on `develop` (trunk-based). No feature branches by default. The only PR is the release PR from `develop` into `main`. Vercel deploys on push to `main`. Branches stay synchronized automatically via `sync-develop.yml`.
+All development happens directly on `develop` (trunk-based). No feature branches by default. The only PR is the release PR from `develop` into `main`. Vercel deploys on push to `main`.
+
+After the release merge, `sync-develop.yml` attempts to fast-forward `develop` to `main`. If the branches have diverged, Git rejects the push. Check the sync run before assuming the branches match.
 
 See `CONTRIBUTING.md` for the full Git Flow and branching conventions.
 
@@ -67,6 +69,6 @@ See `CONTRIBUTING.md` for the full Git Flow and branching conventions.
 
 Admin UI is shadcn/ui (base-nova) with custom CMS primitives in `src/app/admin/_components/`.
 
-Architectural rationale is recorded as ADRs in `docs/adrs/`, covering the Orval-generated client, the BFF passthrough proxy, Server Components by default, the mock fixture provider, Sentry scope, and scoped block CSS.
+Architectural rationale is recorded as ADRs in `docs/adrs/`, covering the Orval-generated client, the BFF passthrough proxy, Server Components by default, mock fixtures and shared dispatch, Sentry scope, and scoped block CSS.
 
 Root conventions: `docs/ARCHITECTURE.md` + `.agents/rules/*.md`.

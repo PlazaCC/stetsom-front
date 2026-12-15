@@ -17,10 +17,12 @@ deployed only after the release pull request is reviewed and merged.
 ```mermaid
 flowchart LR
     Dev[Developer] -->|work and push| Develop[develop]
-    Develop -->|CI and deploy| Preview[Develop site + dedicated API]
-    Develop -->|release pull request| Main[main]
-    Main -->|review, merge, deploy| Production[Production site + API]
-    Main -->|sync after release| Develop
+    Develop -->|Vercel Preview| Preview[Site using develop API]
+    Develop -->|open| ReleasePR[Release pull request]
+    ReleasePR -->|runs checks| CI[GitHub Actions CI]
+    ReleasePR -->|review and merge| Main[main]
+    Main -->|Vercel Production| Production[Site using production API]
+    Main -->|attempt fast-forward after release| Develop
 ```
 
 ## Checks
@@ -45,5 +47,6 @@ work and fixes should start from the current `develop` branch.
 
 Pull requests should include a summary, validation results, and any deployment
 or environment changes. Do not commit credentials, tokens, or local environment
-files. See [Develop Environment Setup](./docs/DEPLOY-DEVELOP.md) for branch
-variables, local setup, and deployment troubleshooting.
+files. See [Develop Environment Setup](./docs/DEPLOY-DEVELOP.md) for environment
+variables and troubleshooting. To adapt the Stetsom TI repository to `homolog`,
+follow [Optional staging](./docs/DEPLOY-DEVELOP.md#optional-staging).
